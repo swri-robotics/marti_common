@@ -28,12 +28,10 @@
 # *****************************************************************************
 
 import math
-import os
 import re
 import time
 import unittest
 
-import ament_index_python
 from geometry_msgs.msg import PoseStamped
 from gps_msgs.msg import GPSFix
 import launch
@@ -87,17 +85,10 @@ def pose_stamped_origin():
 @pytest.mark.launch_test
 @launch_testing.parametrize('origin', [gps_fix_origin(), pose_stamped_origin()])
 def generate_test_description(origin):
-    # lat_lon_tf_echo is installed to bin/ rather than lib/<package>, so it is
-    # launched by path instead of as a launch_ros Node.
-    echo = launch.actions.ExecuteProcess(
-        cmd=[
-            os.path.join(
-                ament_index_python.get_package_prefix('swri_transform_util'),
-                'bin', 'lat_lon_tf_echo'),
-            'far_field',
-            'base_link',
-        ],
-        name='lat_lon_tf_echo',
+    echo = Node(
+        package='swri_transform_util',
+        executable='lat_lon_tf_echo',
+        arguments=['far_field', 'base_link'],
         # The node reports with printf, which a pipe would buffer indefinitely.
         emulate_tty=True,
         output='screen',

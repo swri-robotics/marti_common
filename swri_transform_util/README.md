@@ -65,5 +65,5 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
 Command-line utility that subscribes to `/tf`, `/tf_static`, and `/local_xy_origin` and prints the latitude, longitude, and heading of `target_frame_id` relative to `fixed_frame_id` at 1 Hz:
 
 ```bash
-lat_lon_tf_echo <fixed_frame_id> <target_frame_id>
+ros2 run swri_transform_util lat_lon_tf_echo <fixed_frame_id> <target_frame_id>
 ```
