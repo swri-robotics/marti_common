@@ -1,0 +1,25 @@
+# include-what-you-use mappings for marti_common, used by tools/iwyu_check.py.  That script
+# also generates mappings for OpenCV, ROS 2 interface headers, rclcpp, yaml-cpp and gtest from
+# the headers installed on the machine; the mappings here take precedence over those.
+[
+  # C++ spellings of the C headers, as cpplint asks for.  (IWYU already maps <stddef.h> and
+  # <stdint.h> as public headers, so this is done per symbol.)
+  { symbol: ["size_t", "private", "<cstddef>", "public"] },
+  { symbol: ["ptrdiff_t", "private", "<cstddef>", "public"] },
+  { symbol: ["int8_t", "private", "<cstdint>", "public"] },
+  { symbol: ["int16_t", "private", "<cstdint>", "public"] },
+  { symbol: ["int32_t", "private", "<cstdint>", "public"] },
+  { symbol: ["int64_t", "private", "<cstdint>", "public"] },
+  { symbol: ["uint8_t", "private", "<cstdint>", "public"] },
+  { symbol: ["uint16_t", "private", "<cstdint>", "public"] },
+  { symbol: ["uint32_t", "private", "<cstdint>", "public"] },
+  { symbol: ["uint64_t", "private", "<cstdint>", "public"] },
+
+  # libstdc++ 15 declares these in several headers; IWYU 0.23 sometimes picks the wrong one.
+  { symbol: ["std::pair", "private", "<utility>", "public"] },
+  { symbol: ["std::vector", "private", "<vector>", "public"] },
+  { symbol: ["std::tuple", "private", "<tuple>", "public"] },
+
+  # libstdc++ 11 (Humble) keeps std::abs in a private header.
+  { include: ["<bits/std_abs.h>", "private", "<cmath>", "public"] },
+]
