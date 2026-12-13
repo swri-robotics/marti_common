@@ -164,6 +164,4 @@ typedef std::shared_ptr<Route const> RouteConstPtr;
 
 }  // namespace swri_route_util
 
-// #include "route_serializer.h"
-
 #endif  // SWRI_ROUTE_UTIL__ROUTE_H_
