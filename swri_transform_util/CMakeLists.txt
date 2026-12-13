@@ -257,10 +257,13 @@ install(TARGETS
 
 install(TARGETS
   ${PROJECT_NAME}_nodes
-  lat_lon_tf_echo
   RUNTIME DESTINATION bin
   LIBRARY DESTINATION lib
   ARCHIVE DESTINATION lib)
+
+install(TARGETS
+  lat_lon_tf_echo
+  RUNTIME DESTINATION lib/${PROJECT_NAME})
 
 ### Install Python Nodes/Scripts ###
 install(PROGRAMS nodes/initialize_origin.py
