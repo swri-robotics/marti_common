@@ -27,16 +27,23 @@
 // *****************************************************************************
 
 #include <atomic>
+#include <chrono>
+#include <cstddef>
 #include <memory>
+#include <string>
 #include <thread>
 
 #include "gtest/gtest.h"
 
 #include <rclcpp/rclcpp.hpp>
-#include <tf2/transform_datatypes.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
+#include <tf2/time.hpp>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_listener.hpp>
 
-#include "swri_transform_util/transform_manager.h"
 #include "swri_transform_util/frames.h"
+#include "swri_transform_util/transform.h"
+#include "swri_transform_util/transform_manager.h"
 
 static std::shared_ptr<rclcpp::Node> _node;
 static std::shared_ptr<tf2_ros::TransformListener> _tf_listener;

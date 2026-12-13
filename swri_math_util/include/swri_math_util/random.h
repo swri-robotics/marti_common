@@ -29,6 +29,7 @@
 #ifndef SWRI_MATH_UTIL__RANDOM_H_
 #define SWRI_MATH_UTIL__RANDOM_H_
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <random>

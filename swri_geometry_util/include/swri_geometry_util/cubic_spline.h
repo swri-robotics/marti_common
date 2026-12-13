@@ -30,8 +30,8 @@
 #define SWRI_GEOMETRY_UTIL__CUBIC_SPLINE_H_
 
 #include <vector>
-#include <opencv2/core/core.hpp>
-#include <tf2/transform_datatypes.hpp>
+
+#include <opencv2/core.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
 namespace swri_geometry_util

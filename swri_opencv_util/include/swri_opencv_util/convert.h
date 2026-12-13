@@ -29,7 +29,9 @@
 #ifndef SWRI_OPENCV_UTIL__CONVERT_H_
 #define SWRI_OPENCV_UTIL__CONVERT_H_
 
-#include <opencv2/core/core.hpp>
+#include <cstdint>
+
+#include <opencv2/core.hpp>
 
 namespace swri_opencv_util
 {

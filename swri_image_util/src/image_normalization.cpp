@@ -34,6 +34,14 @@
 
 #include "swri_image_util/image_normalization.h"
 
+#include <sys/types.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+
+#include <opencv2/imgproc.hpp>
+
 namespace swri_image_util
 {
 void normalize_illumination(

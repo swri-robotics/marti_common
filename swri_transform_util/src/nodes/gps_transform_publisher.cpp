@@ -28,18 +28,27 @@
 
 #include <cmath>
 #include <functional>
+#include <memory>
 #include <string>
 
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <gps_msgs/msg/gps_fix.hpp>
 #include <gps_msgs/msg/gps_status.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
+#include <tf2/LinearMath/Transform.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
+#include <tf2/time.hpp>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_broadcaster.hpp>
+#include <tf2_ros/transform_listener.hpp>
+
 #include "swri_math_util/constants.h"
 #include "swri_math_util/trig_util.h"
 #include "swri_transform_util/frames.h"
+#include "swri_transform_util/transform.h"
 #include "swri_transform_util/transform_manager.h"
-#include <tf2/transform_datatypes.hpp>
-#include <tf2_ros/transform_broadcaster.hpp>
 
 namespace swri_transform_util
 {

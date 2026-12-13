@@ -28,7 +28,7 @@
 
 #include "swri_image_util/replace_colors.h"
 
-#include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/imgproc.hpp>
 
 namespace swri_image_util
 {

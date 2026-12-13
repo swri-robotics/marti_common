@@ -29,13 +29,12 @@
 #include "swri_transform_util/georeference.h"
 
 // C++ standard libraries
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
-#include <fstream>
 
 #include <opencv2/calib3d.hpp>
 
-// ROS libraries
-#include <rclcpp/logging.hpp>
 #include "yaml-cpp/yaml.h"
 
 namespace swri_transform_util

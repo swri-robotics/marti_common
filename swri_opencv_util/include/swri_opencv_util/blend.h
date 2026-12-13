@@ -29,7 +29,7 @@
 #ifndef SWRI_OPENCV_UTIL__BLEND_H_
 #define SWRI_OPENCV_UTIL__BLEND_H_
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
 namespace swri_opencv_util
 {

@@ -29,9 +29,10 @@
 #ifndef SWRI_IMAGE_UTIL__DRAW_UTIL_H_
 #define SWRI_IMAGE_UTIL__DRAW_UTIL_H_
 
+#include <cstdint>
 #include <string>
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
 namespace swri_image_util
 {

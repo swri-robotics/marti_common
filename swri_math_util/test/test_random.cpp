@@ -26,8 +26,13 @@
 //
 // *****************************************************************************
 
+#include <cstdint>
 #include <random>
+#include <string>
+#include <vector>
+
 #include "gtest/gtest.h"
+
 #include "swri_math_util/random.h"
 
 TEST(RandomTests, GetUniformRandomSample)

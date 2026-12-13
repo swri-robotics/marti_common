@@ -28,12 +28,14 @@
 #ifndef SWRI_ROUTE_UTIL__ROUTE_H_
 #define SWRI_ROUTE_UTIL__ROUTE_H_
 
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include <marti_nav_msgs/msg/route.hpp>
+#include <std_msgs/msg/header.hpp>
 #include "swri_route_util/route_point.h"
 
 namespace swri_route_util

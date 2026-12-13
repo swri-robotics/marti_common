@@ -29,7 +29,7 @@
 #ifndef SWRI_IMAGE_UTIL__REPLACE_COLORS_H_
 #define SWRI_IMAGE_UTIL__REPLACE_COLORS_H_
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
 namespace swri_image_util
 {

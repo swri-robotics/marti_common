@@ -27,17 +27,20 @@
 // *****************************************************************************
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <string>
 #include <vector>
 
 #include "gtest/gtest.h"
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
-#include <tf2/transform_datatypes.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 
-#include "swri_math_util/constants.h"
 #include "swri_image_util/geometry_util.h"
+#include "swri_math_util/constants.h"
 
 TEST(GeometryUtilTests, Intersects_0)
 {

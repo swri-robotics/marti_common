@@ -22,4 +22,10 @@
 
   # libstdc++ 11 (Humble) keeps std::abs in a private header.
   { include: ["<bits/std_abs.h>", "private", "<cmath>", "public"] },
+
+  # Eigen internal headers (included via <Eigen/Dense>).
+  { include: ["@[\"<](Eigen/)?src/.*[\">]", "private", "<Eigen/Dense>", "public"] },
+
+  # glibc private termios headers (included via <termios.h>).
+  { include: ["@[\"<]bits/termios-.*\\.h[\">]", "private", "<termios.h>", "public"] },
 ]

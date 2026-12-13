@@ -29,8 +29,8 @@
 #ifndef SWRI_SERIAL_UTIL__SERIAL_PORT_H_
 #define SWRI_SERIAL_UTIL__SERIAL_PORT_H_
 
+#include <cstddef>
 #include <cstdint>
-
 #include <string>
 #include <vector>
 

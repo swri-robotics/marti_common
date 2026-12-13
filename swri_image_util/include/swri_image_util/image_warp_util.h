@@ -29,17 +29,15 @@
 #ifndef SWRI_IMAGE_UTIL__IMAGE_WARP_UTIL_H_
 #define SWRI_IMAGE_UTIL__IMAGE_WARP_UTIL_H_
 
+#include <cstddef>
+#include <string>
 #include <vector>
 
 // OpenCV Libraries
-#include <opencv2/core/core.hpp>
-#include <opencv2/features2d/features2d.hpp>
-#include <opencv2/calib3d/calib3d.hpp>
-#include <opencv2/stitching/detail/warpers.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/stitching.hpp>
 
-#include "swri_image_util/image_matching.h"
-
-#include <rclcpp/logger.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 namespace swri_image_util
 {

@@ -26,10 +26,22 @@
 //
 // *****************************************************************************
 #include "swri_route_util/util.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <map>
+#include <utility>
+
+#include <tf2/LinearMath/Matrix3x3.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
+
 #include "swri_route_util/route.h"
 #include "swri_route_util/route_point.h"
-
 #include "swri_transform_util/frames.h"
+#include "swri_transform_util/transform.h"
 #include "swri_transform_util/transform_util.h"
 
 namespace mnm = marti_nav_msgs;

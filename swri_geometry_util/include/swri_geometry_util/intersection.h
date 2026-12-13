@@ -30,7 +30,8 @@
 #define SWRI_GEOMETRY_UTIL__INTERSECTION_H_
 
 #include <vector>
-#include <opencv2/core/core.hpp>
+
+#include <opencv2/core.hpp>
 
 #define HAVE_INT64_T_64  // Prevents conflict with OpenCV typedef of int64
 #include <geos_c.h>  // NOLINT(build/include_order)

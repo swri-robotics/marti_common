@@ -30,7 +30,8 @@
 #define SWRI_OPENCV_UTIL__SHOW_H_
 
 #include <string>
-#include <opencv2/core/core.hpp>
+
+#include <opencv2/core.hpp>
 
 namespace swri_opencv_util
 {

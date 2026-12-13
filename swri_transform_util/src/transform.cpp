@@ -28,6 +28,10 @@
 
 #include "swri_transform_util/transform.h"
 
+#include <chrono>
+
+#include <tf2/LinearMath/QuadWord.hpp>
+
 namespace swri_transform_util
 {
 Transform::Transform()

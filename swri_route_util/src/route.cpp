@@ -26,6 +26,12 @@
 //
 // *****************************************************************************
 #include "swri_route_util/route.h"
+
+#include <utility>
+
+#include <marti_common_msgs/msg/key_value.hpp>
+#include <marti_nav_msgs/msg/route_point.hpp>
+
 #include "swri_route_util/route_point.h"
 
 namespace mnm = marti_nav_msgs;

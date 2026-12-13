@@ -25,10 +25,27 @@
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // *****************************************************************************
+#include "swri_route_util/visualization.h"
+
 #include <chrono>
 #include <string>
+#include <vector>
 
-#include "swri_route_util/visualization.h"
+#include <geometry_msgs/msg/point.hpp>
+#include <marti_nav_msgs/msg/obstacle.hpp>
+#include <marti_nav_msgs/msg/obstacle_array.hpp>
+#include <marti_nav_msgs/msg/route_position.hpp>
+#include <marti_nav_msgs/msg/route_speed.hpp>
+#include <marti_nav_msgs/msg/route_speed_array.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/color_rgba.hpp>
+#include <tf2/LinearMath/Transform.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
+#include <visualization_msgs/msg/marker.hpp>
+#include <visualization_msgs/msg/marker_array.hpp>
+
+#include "swri_route_util/route.h"
+#include "swri_route_util/route_point.h"
 #include "swri_route_util/util.h"
 
 namespace swri_route_util

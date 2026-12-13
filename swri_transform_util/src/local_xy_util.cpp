@@ -27,20 +27,20 @@
 // *****************************************************************************
 
 
+#include "swri_transform_util/local_xy_util.h"
+
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <string>
+
+#include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/quaternion.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 #include "GeographicLib/LocalCartesian.hpp"
-
-#include <tf2/utils.hpp>
-#include "rcutils/logging_macros.h"
-
 #include "swri_math_util/constants.h"
 #include "swri_math_util/trig_util.h"
-#include "swri_transform_util/earth_constants.h"
-#include "swri_transform_util/local_xy_util.h"
-#include "swri_transform_util/transform_util.h"
 
 namespace swri_transform_util
 {

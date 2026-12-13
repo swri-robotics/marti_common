@@ -29,16 +29,16 @@
 #ifndef SWRI_TRANSFORM_UTIL__WGS84_TRANSFORMER_H_
 #define SWRI_TRANSFORM_UTIL__WGS84_TRANSFORMER_H_
 
-#include <map>
+#include <map>  // IWYU pragma: keep
 #include <memory>
 #include <string>
-#include <vector>
+#include <vector>  // IWYU pragma: keep
 
-#include <tf2/transform_datatypes.hpp>
-#include <tf2_ros/buffer.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
+#include <tf2/time.hpp>
 
 #include "swri_transform_util/local_xy_util.h"
+#include "swri_transform_util/transform.h"
 #include "swri_transform_util/transformer.h"
 
 namespace swri_transform_util

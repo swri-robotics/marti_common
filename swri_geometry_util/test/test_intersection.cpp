@@ -26,7 +26,12 @@
 //
 // *****************************************************************************
 
+#include <string>
+#include <vector>
+
 #include "gtest/gtest.h"
+
+#include <opencv2/core.hpp>
 
 #include "swri_geometry_util/intersection.h"
 

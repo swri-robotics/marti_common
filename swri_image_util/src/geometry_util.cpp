@@ -28,14 +28,14 @@
 
 #include "swri_image_util/geometry_util.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <utility>
 #include <vector>
 
-#include <opencv2/imgproc/imgproc.hpp>
-
 #include "Eigen/Dense"
-#include "Eigen/SVD"
 
 #include "swri_geometry_util/intersection.h"
 #include "swri_math_util/constants.h"

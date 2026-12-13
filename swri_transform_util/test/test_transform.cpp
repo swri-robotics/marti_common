@@ -27,10 +27,14 @@
 // *****************************************************************************
 
 #include <memory>
+#include <string>
 
 #include "gtest/gtest.h"
 
 #include <geometry_msgs/msg/transform_stamped.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
+#include <tf2/LinearMath/Transform.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 
 #include "swri_transform_util/local_xy_util.h"
 #include "swri_transform_util/transform.h"

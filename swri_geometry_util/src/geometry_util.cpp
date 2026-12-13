@@ -28,6 +28,10 @@
 
 #include "swri_geometry_util/geometry_util.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+
 namespace swri_geometry_util
 {
 double DistanceFromPlane(

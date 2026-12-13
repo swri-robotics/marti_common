@@ -28,16 +28,20 @@
 #ifndef SWRI_ROUTE_UTIL__ROUTE_SPEEDS_H_
 #define SWRI_ROUTE_UTIL__ROUTE_SPEEDS_H_
 
+#include <cstddef>
+#include <string>
 #include <vector>
+
 #include <rclcpp/rclcpp.hpp>
 #include <marti_common_msgs/msg/key_value_array.hpp>
 #include <marti_nav_msgs/msg/obstacle_array.hpp>
+#include <marti_nav_msgs/msg/route_position.hpp>
 #include <marti_nav_msgs/msg/route_speed_array.hpp>
 #include <marti_nav_msgs/msg/tracked_object_array.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 #include "swri_math_util/interpolation_1d.h"
 #include "swri_route_util/route.h"
 #include "swri_transform_util/transform.h"
-#include <tf2/LinearMath/Vector3.hpp>
 
 namespace swri_route_util
 {

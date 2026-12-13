@@ -26,6 +26,8 @@
 //
 // *****************************************************************************
 
+#include <string>
+
 #include "gtest/gtest.h"
 
 #include "swri_math_util/constants.h"

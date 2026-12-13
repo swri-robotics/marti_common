@@ -28,6 +28,7 @@
 #ifndef SWRI_MATH_UTIL__INTERPOLATION_1D_H_
 #define SWRI_MATH_UTIL__INTERPOLATION_1D_H_
 
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>

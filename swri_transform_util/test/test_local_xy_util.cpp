@@ -26,6 +26,9 @@
 //
 // *****************************************************************************
 
+#include <cmath>
+#include <initializer_list>
+#include <memory>
 #include <string>
 
 #include "gtest/gtest.h"

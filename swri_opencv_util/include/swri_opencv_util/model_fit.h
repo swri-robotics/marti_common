@@ -29,9 +29,11 @@
 #ifndef SWRI_OPENCV_UTIL__MODEL_FIT_H_
 #define SWRI_OPENCV_UTIL__MODEL_FIT_H_
 
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
 #include "swri_math_util/random.h"
 #include "swri_math_util/ransac.h"

@@ -28,7 +28,10 @@
 
 #include "swri_opencv_util/convert.h"
 
-#include <opencv2/imgproc/imgproc.hpp>
+#include <algorithm>
+#include <cfloat>
+
+#include <opencv2/imgproc.hpp>
 
 namespace swri_opencv_util
 {
