@@ -38,7 +38,7 @@ endif()
 
 # tf2_ros 0.46.1 removed the deprecated TransformListener/TransformBroadcaster
 # constructor overloads that accepted a Node::SharedPtr, requiring a bare node
-# reference instead. Older tf2_ros releases (e.g. on Kilted) don't provide
+# reference instead. Older tf2_ros releases (e.g. on Humble and Jazzy) don't provide
 # tf2_ros/version.h at all, so this has to be a CMake-time check rather than a
 # runtime TF2_ROS_VERSION_GTE macro.
 if("${tf2_ros_VERSION}" VERSION_GREATER_EQUAL "0.46.1")
