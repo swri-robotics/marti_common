@@ -4,11 +4,13 @@
   <name>swri_image_util</name>
   <version>3.12.0</version>
   <description>
-    A package of commonly image manipulation utilities.
+    A package of commonly used image manipulation utilities and composable nodes.
   </description>
   <maintainer email="swri-robotics@swri.org">Southwest Research Institute</maintainer>
   <license>BSD</license>
-  <url>https://github.com/swri-robotics/marti_common</url>
+  <url type="website">https://github.com/swri-robotics/marti_common</url>
+  <url type="repository">https://github.com/swri-robotics/marti_common</url>
+  <url type="bugtracker">https://github.com/swri-robotics/marti_common/issues</url>
   <author>Kris Kozak</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

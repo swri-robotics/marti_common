@@ -1,24 +1,42 @@
 MARTI Common
 --------
 
-This repository provides various utility packages created at [Southwest Reseach Institute](http://www.swri.org)'s [Intelligent Vehicle Systems](http://www.swri.org/4org/d10/isd/ivs/default.htm) section for working with [Robot Operating System (ROS)](http://www.ros.org).
+This repository provides utility packages created at [Southwest Research Institute](https://www.swri.org) for working with [ROS 2](https://www.ros.org).
+
+Packages
+--------
+
+| Package | Description |
+| :--- | :--- |
+| [`swri_cli_tools`](swri_cli_tools/README.md) | `ros2 swri` CLI extension for introspecting running ROS 2 systems. |
+| [`swri_console_util`](swri_console_util/README.md) | C++ terminal progress bar utility with elapsed/remaining time estimates and pause/resume. |
+| [`swri_dbw_interface`](swri_dbw_interface/README.md) | Drive-by-wire (DBW) ROS topic interface specification and shared state constants. |
+| [`swri_geometry_util`](swri_geometry_util/README.md) | C++ geometry routines for lines, planes, polygons (GEOS), and cubic splines. |
+| [`swri_image_util`](swri_image_util/README.md) | C++ image manipulation library and composable ROS 2 image processing nodes. |
+| [`swri_math_util`](swri_math_util/README.md) | C++ math utilities: angle wrapping, 1D interpolation, RANSAC, random sampling, and ring/stat buffers. |
+| [`swri_opencv_util`](swri_opencv_util/README.md) | C++ OpenCV utilities for image blending, color conversion, and 2D/3D RANSAC model fitting. |
+| [`swri_route_util`](swri_route_util/README.md) | C++ utilities and visualization node for working with `marti_nav_msgs` routes and obstacles. |
+| [`swri_serial_util`](swri_serial_util/README.md) | C++ POSIX/termios serial port wrapper library. |
+| [`swri_transform_util`](swri_transform_util/README.md) | Coordinate frame transforms (TF2, WGS84, UTM, local XY), georeferencing, and origin management nodes. |
 
 Installation (ROS 2 Humble, Jazzy, Kilted, Lyrical)
 ------------
 
-If you have installed ROS 2, you can install any of the packages in this repository with apt-get:
+If you have installed ROS 2, you can install any of the packages in this repository with `apt`:
 
-    sudo apt-get install ros-${ROS_DISTRO}-<package>
+```bash
+sudo apt-get install ros-${ROS_DISTRO}-<package>
+```
 
 Building From Source (ROS 2 Humble, Jazzy, Kilted, Lyrical)
 ------------
 
-These directions assume you have already set up rosdep. See the [rosdep documentation](http://wiki.ros.org/rosdep) on the ROS wiki for help setting up rosdep.
+These directions assume you have already set up `rosdep`. See the [rosdep documentation](https://docs.ros.org/en/rolling/Tutorials/Intermediate/Rosdep.html) for help setting up `rosdep`.
 
 1. If you don't have a colcon workspace, create one:
 
     ```bash
-    mkdir $HOME/workspace/src
+    mkdir -p $HOME/workspace/src
     cd $HOME/workspace/src
     ```
 

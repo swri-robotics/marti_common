@@ -7,7 +7,10 @@
 
   <maintainer email="swri-robotics@swri.org">Southwest Research Institute</maintainer>
 
-  <license>BSD 3 Clause</license>
+  <license>BSD-3-Clause</license>
+  <url type="website">https://github.com/swri-robotics/marti_common</url>
+  <url type="repository">https://github.com/swri-robotics/marti_common</url>
+  <url type="bugtracker">https://github.com/swri-robotics/marti_common/issues</url>
   <author email="david.anthony@swri.org">David Anthony</author>
 
   <exec_depend>marti_introspection_msgs</exec_depend>
