@@ -49,7 +49,7 @@ target_link_libraries(my_target PRIVATE swri_image_util::swri_image_util_display
 | `swri_image_util::DummyImagePublisherNode` (`dummy_image_publisher`) | — | `image` | `encoding` (`"mono8"`), `width` (`640`), `height` (`480`), `rate` (`10.0`) |
 | `swri_image_util::ImagePubNode` (`image_pub`) | — | `image` (transient local) | `image_file` (`""`), `mode` (`"bgr8"`), `rate` (`1.0`) |
 | `swri_image_util::NormalizationImageNode` (`image_normalization_node`) | `image` | *(writes PNG file)* | `num_to_skip` (`20`), `filename` (`"normalization_image.png"`), `max_num_to_average` (`100`) |
-| `swri_image_util::NormalizeResponseNodelet` (`normalize_response`) | `image` (`mono8`) | `normalized_image` | `filter_size` (`9`), `filter_cap` (`31`) |
+| `swri_image_util::NormalizeResponseNode` (`normalize_response`) | `image` (`mono8`) | `normalized_image` | `filter_size` (`9`), `filter_cap` (`31`) |
 | `swri_image_util::ReplaceColorsNode` (`replace_colors`) | `image` (`mono8`) | `modified_image` (`rgb8`) | `colormap` (`""`), `num_colors` (`256`), `colors` (flat `[gray, r, g, b, ...]` int array) |
 | `swri_image_util::RotateImageNode` (`rotate_image`) | `image` | `rotated_image` | `angle` (`0.0`, snapped to nearest 90 deg) |
 | `swri_image_util::ScaleImageNode` (`scale_image`) | `image` | `scaled_image` | `scale` (`1.0`) |
