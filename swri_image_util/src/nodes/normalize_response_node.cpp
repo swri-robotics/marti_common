@@ -44,10 +44,10 @@
 
 namespace swri_image_util
 {
-class NormalizeResponseNodelet : public rclcpp::Node
+class NormalizeResponseNode : public rclcpp::Node
 {
 public:
-  explicit NormalizeResponseNodelet(const rclcpp::NodeOptions & options)
+  explicit NormalizeResponseNode(const rclcpp::NodeOptions & options)
   : rclcpp::Node("normalize_response", options)
 #ifndef USE_LEGACY_IMAGE_TRANSPORT_API
     , it_(image_transport::RequiredInterfaces{*this})
@@ -102,4 +102,4 @@ private:
 }  // namespace swri_image_util
 
 #include <rclcpp_components/register_node_macro.hpp>
-RCLCPP_COMPONENTS_REGISTER_NODE(swri_image_util::NormalizeResponseNodelet)
+RCLCPP_COMPONENTS_REGISTER_NODE(swri_image_util::NormalizeResponseNode)
