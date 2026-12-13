@@ -141,6 +141,6 @@ private:
 };  // class RoutePoint
 }  // namespace swri_route_util
 
-#include "swri_route_util/route_point_inline.h"
+#include "swri_route_util/route_point_inline.h"  // IWYU pragma: export
 
 #endif  // SWRI_ROUTE_UTIL__ROUTE_POINT_H_

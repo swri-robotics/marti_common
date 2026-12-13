@@ -26,12 +26,19 @@
 //
 // *****************************************************************************
 
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <string>
+#include <utility>
 
 // ROS Libraries
+#include <image_transport/image_transport.hpp>
+#include <rcl_interfaces/msg/parameter_descriptor.hpp>
+#include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
-#include <image_transport/image_transport.hpp>
 
 namespace swri_image_util
 {

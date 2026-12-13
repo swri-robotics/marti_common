@@ -33,11 +33,14 @@
 #include "swri_image_util/image_warp_util.h"
 
 #include <chrono>
+#include <string>
 
-#include <opencv2/highgui/highgui.hpp>
-#include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/stitching.hpp>
 
-#include <rclcpp/logging.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 namespace swri_image_util
 {

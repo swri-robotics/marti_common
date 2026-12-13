@@ -29,7 +29,10 @@
 #ifndef SWRI_CONSOLE_UTIL__PROGRESS_BAR_H_
 #define SWRI_CONSOLE_UTIL__PROGRESS_BAR_H_
 
+#include <sys/select.h>
 #include <termios.h>
+
+#include <cstdint>
 #include <string>
 
 #include <rclcpp/rclcpp.hpp>

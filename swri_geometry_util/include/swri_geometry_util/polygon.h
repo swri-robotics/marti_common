@@ -29,8 +29,6 @@
 #ifndef SWRI_GEOMETRY_UTIL__POLYGON_H_
 #define SWRI_GEOMETRY_UTIL__POLYGON_H_
 
-#include <sstream>
-
 #ifndef DEG_TO_RAD
 #define DEG_TO_RAD 0.0174532925
 #endif

@@ -26,7 +26,14 @@
 //
 // *****************************************************************************
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 #ifdef USE_CVBRIDGE_H_FILES
 #include "cv_bridge/cv_bridge.h"
@@ -34,7 +41,10 @@
 #include <cv_bridge/cv_bridge.hpp>
 #endif
 #include <image_transport/image_transport.hpp>
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <rcl_interfaces/msg/parameter_descriptor.hpp>
+#include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 

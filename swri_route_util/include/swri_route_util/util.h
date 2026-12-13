@@ -30,7 +30,10 @@
 
 #include <string>
 #include <vector>
+
 #include <marti_nav_msgs/msg/route_position.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 #include "swri_transform_util/transform.h"
 
 namespace swri_route_util

@@ -26,25 +26,26 @@
 //
 // *****************************************************************************
 
+#include <cstdint>
+#include <exception>
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 // ROS Libraries
-#include <ament_index_cpp/get_package_prefix.hpp>
-#include <rclcpp/rclcpp.hpp>
-#include <sensor_msgs/msg/image.hpp>
 #ifdef USE_CVBRIDGE_H_FILES
 #include "cv_bridge/cv_bridge.h"
 #else
 #include <cv_bridge/cv_bridge.hpp>
 #endif
-
-// OpenCV Libraries
-#include <opencv2/core/core.hpp>
+#include <image_transport/image_transport.hpp>
+#include <opencv2/core.hpp>
 #include <opencv2/imgcodecs.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/msg/image.hpp>
 
 #include "swri_image_util/image_normalization.h"
-#include <image_transport/image_transport.hpp>
 
 namespace swri_image_util
 {

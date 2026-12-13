@@ -27,11 +27,28 @@
 // *****************************************************************************
 #include "swri_route_util/route_speeds.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <limits>
+#include <memory>
 #include <unordered_map>
+#include <utility>
+
+#include <geometry_msgs/msg/pose.hpp>
+#include <marti_common_msgs/msg/key_value.hpp>
+#include <marti_nav_msgs/msg/obstacle.hpp>
+#include <marti_nav_msgs/msg/route_speed.hpp>
+#include <marti_nav_msgs/msg/tracked_object.hpp>
+#include <tf2/LinearMath/Transform.hpp>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
 #include "swri_geometry_util/geometry_util.h"
+#include "swri_math_util/interpolation_1d.h"
+#include "swri_route_util/route_point.h"
 #include "swri_route_util/util.h"
+#include "swri_transform_util/transform.h"
 
 namespace smu = swri_math_util;
 namespace stu = swri_transform_util;

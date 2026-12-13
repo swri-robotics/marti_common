@@ -28,12 +28,11 @@
 
 #include "swri_image_util/draw_util.h"
 
-#include <cstdlib>
 #include <algorithm>
+#include <cmath>
 #include <random>
 
-#include <opencv2/imgproc/imgproc.hpp>
-#include <opencv2/calib3d/calib3d.hpp>
+#include <opencv2/imgproc.hpp>
 
 namespace swri_image_util
 {

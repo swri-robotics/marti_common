@@ -29,10 +29,15 @@
 #include "swri_image_util/image_warp_util.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <exception>
 
+#include <opencv2/features2d.hpp>
+#include <opencv2/imgproc.hpp>
+
+#include "swri_image_util/image_matching.h"
 #include "swri_opencv_util/model_fit.h"
-
-#include <rclcpp/logging.hpp>
 
 namespace swri_image_util
 {

@@ -28,13 +28,15 @@
 
 #include "swri_serial_util/serial_port.h"
 
-#include <errno.h> // NOLINT
-#include <sys/ioctl.h>
+#include <errno.h>  // NOLINT
 #include <fcntl.h>
-#include <unistd.h>
-#include <poll.h>
-#include <termios.h>
 #include <linux/serial.h>
+#include <linux/tty_flags.h>
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <termios.h>
+#include <unistd.h>
+
 #include <cstring>
 
 namespace swri_serial_util

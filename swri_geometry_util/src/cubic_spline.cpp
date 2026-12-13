@@ -28,7 +28,11 @@
 
 #include "swri_geometry_util/cubic_spline.h"
 
-#include <Eigen/Dense>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+
+#include <Eigen/Dense>  // NOLINT(build/include_order)
 
 namespace swri_geometry_util
 {

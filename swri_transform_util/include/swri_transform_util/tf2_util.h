@@ -29,7 +29,8 @@
 #ifndef SWRI_TRANSFORM_UTIL__TF2_UTIL_H_
 #define SWRI_TRANSFORM_UTIL__TF2_UTIL_H_
 
-#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <geometry_msgs/msg/quaternion.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
 
 namespace tf2
 {

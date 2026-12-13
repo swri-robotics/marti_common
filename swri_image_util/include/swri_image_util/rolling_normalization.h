@@ -29,11 +29,10 @@
 #ifndef SWRI_IMAGE_UTIL__ROLLING_NORMALIZATION_H_
 #define SWRI_IMAGE_UTIL__ROLLING_NORMALIZATION_H_
 
-#include <vector>
+#include <cstdint>
 
 // OpenCV Libraries
-#include <opencv2/core/core.hpp>
-#include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/core.hpp>
 
 namespace swri_image_util
 {

@@ -29,11 +29,11 @@
 #ifndef SWRI_IMAGE_UTIL__GEOMETRY_UTIL_H_
 #define SWRI_IMAGE_UTIL__GEOMETRY_UTIL_H_
 
+#include <cstdint>
 #include <vector>
 
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
 
-#include <tf2/transform_datatypes.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
 namespace swri_image_util

@@ -31,14 +31,8 @@
 
 #include <string>
 
-#include "yaml-cpp/yaml.h"
-
-#include <rclcpp/logger.hpp>
-
-// opencv includes
-#include <opencv2/core/core.hpp>
-#include <opencv2/imgproc/imgproc.hpp>
-#include <opencv2/video/video.hpp>
+#include <opencv2/core.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 namespace swri_transform_util
 {

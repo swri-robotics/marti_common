@@ -26,11 +26,21 @@
 //
 // *****************************************************************************
 
-#include <rclcpp/rclcpp.hpp>
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
+#include <geometry_msgs/msg/point.hpp>
 #include <marti_nav_msgs/msg/obstacle.hpp>
 #include <marti_nav_msgs/msg/obstacle_array.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <tf2/LinearMath/Transform.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
+#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
+#include "swri_transform_util/transform.h"
 #include "swri_transform_util/transform_manager.h"
 
 namespace swri_transform_util

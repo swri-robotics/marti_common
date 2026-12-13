@@ -28,11 +28,9 @@
 
 #include "swri_image_util/image_matching.h"
 
-#include <algorithm>
 #include <vector>
 
-#include <opencv2/imgproc/imgproc.hpp>
-#include <opencv2/calib3d/calib3d.hpp>
+#include <opencv2/calib3d.hpp>
 
 namespace swri_image_util
 {

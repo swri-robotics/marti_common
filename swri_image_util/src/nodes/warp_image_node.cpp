@@ -26,16 +26,20 @@
 //
 // *****************************************************************************
 
-#include <algorithm>
+#include <functional>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
 #ifdef USE_CVBRIDGE_H_FILES
 #include "cv_bridge/cv_bridge.h"
 #else
 #include <cv_bridge/cv_bridge.hpp>
 #endif
 #include <image_transport/image_transport.hpp>
-#include <image_transport/publisher.hpp>
-#include <image_transport/subscriber.hpp>
-#include <opencv2/core/core.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
@@ -87,7 +91,8 @@ public:
         if (use_input_size_) {
           output_size_ = cv_image->image.size();
         }
-        cv::warpPerspective(cv_image->image, cv_warped->image, m_, output_size_, CV_INTER_LANCZOS4);
+        cv::warpPerspective(
+          cv_image->image, cv_warped->image, m_, output_size_, cv::INTER_LANCZOS4);
 
         cv_warped->encoding = cv_image->encoding;
         cv_warped->header = cv_image->header;

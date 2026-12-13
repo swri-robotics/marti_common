@@ -28,8 +28,10 @@
 
 #include "swri_console_util/progress_bar.h"
 
+#include <sys/time.h>
+
 #include <chrono>
-#include <ctime>
+#include <cstdio>
 #include <iomanip>
 #include <sstream>
 

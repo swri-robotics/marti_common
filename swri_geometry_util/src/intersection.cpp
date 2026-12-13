@@ -26,14 +26,21 @@
 //
 // *****************************************************************************
 
-#include <stdint.h>
-#include <stdio.h>  /* for printf */
-#include <stdarg.h> /* for va_list */
-
-#include <exception>
-
-#include "swri_geometry_util/geometry_util.h"
 #include "swri_geometry_util/intersection.h"
+
+#include <stdarg.h> /* for va_list */
+#include <stdio.h>  /* for printf */
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <exception>
+#include <limits>
+#include <utility>
+#include <vector>
+
+#include <opencv2/core.hpp>
+
 #include "util.hpp"
 
 #define HAVE_INT64_T_64  // Prevents conflict with OpenCV typedef of int64

@@ -32,8 +32,6 @@
 #include <cstdio>
 #include <mutex>
 
-#include "swri_math_util/constants.h"
-
 namespace swri_transform_util
 {
 namespace

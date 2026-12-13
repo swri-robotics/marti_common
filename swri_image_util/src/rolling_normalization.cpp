@@ -28,6 +28,8 @@
 
 #include "swri_image_util/rolling_normalization.h"
 
+#include <opencv2/imgproc.hpp>
+
 namespace swri_image_util
 {
 RollingNormalization::RollingNormalization(int32_t size)

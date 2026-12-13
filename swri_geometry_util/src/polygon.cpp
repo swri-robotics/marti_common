@@ -28,6 +28,8 @@
 
 #include "swri_geometry_util/polygon.h"
 
+#include <cstddef>
+
 namespace swri_geometry_util
 {
 // Constructor - create and undefined polygon

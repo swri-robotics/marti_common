@@ -27,6 +27,8 @@
 // *****************************************************************************
 #include "swri_math_util/interpolation_1d.h"
 
+#include <map>
+
 namespace swri_math_util
 {
 Interpolation1D::Interpolation1D(rclcpp::Node & node)

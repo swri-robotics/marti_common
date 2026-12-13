@@ -28,12 +28,14 @@
 
 #include "swri_opencv_util/show.h"
 
+#include <algorithm>
+#include <cfloat>
 #include <map>
-#include <memory>
+#include <mutex>
 #include <string>
 
-#include <opencv2/highgui/highgui.hpp>
-#include <opencv2/imgproc/imgproc.hpp>
+#include <opencv2/highgui.hpp>
+#include <opencv2/imgproc.hpp>
 
 namespace swri_opencv_util
 {

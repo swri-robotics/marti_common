@@ -28,7 +28,8 @@
 
 #include "swri_opencv_util/model_fit.h"
 
-#include <opencv2/imgproc/imgproc.hpp>
+#include "swri_math_util/random.h"
+#include "swri_math_util/ransac.h"
 
 namespace swri_opencv_util
 {

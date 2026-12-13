@@ -27,6 +27,9 @@
 // *****************************************************************************
 #include "swri_route_util/route_point.h"
 
+#include <cstdlib>
+#include <utility>
+
 namespace swri_route_util
 {
 RoutePoint::RoutePoint()
