@@ -11,7 +11,9 @@
   </description>
   <maintainer email="swri-robotics@swri.org">Southwest Research Institute</maintainer>
   <license>BSD</license>
-  <url>https://github.com/swri-robotics/marti_common</url>
+  <url type="website">https://github.com/swri-robotics/marti_common</url>
+  <url type="repository">https://github.com/swri-robotics/marti_common</url>
+  <url type="bugtracker">https://github.com/swri-robotics/marti_common/issues</url>
   <author>Marc Alban</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -62,6 +64,5 @@
 
   <export>
     <build_type>ament_cmake</build_type>
-    <rosdoc config="rosdoc.yaml" />
   </export>
 </package>
