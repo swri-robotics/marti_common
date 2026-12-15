@@ -530,17 +530,20 @@ void interpolateRouteSegment(
   // Interpolate other known properties here.
 }
 
-bool normalizeRoutePosition(
-  mnm::msg::RoutePosition & normalized_position,
+// Finds the index of the point that begins the segment holding a route
+// position, and the position's distance along that segment, as described for
+// normalizeRoutePosition().
+static bool normalizeRouteIndex(
+  size_t & index,
+  double & distance,
   const Route & route,
   const mnm::msg::RoutePosition & position)
 {
-  size_t index;
   if (!route.findPointId(index, position.id)) {
     return false;
   }
 
-  double distance = position.distance;
+  distance = position.distance;
   while (distance < 0.0) {
     // We can't go past the start of the route.
     if (index == 0) {
@@ -573,6 +576,19 @@ bool normalizeRoutePosition(
       break;
     }
   }
+  return true;
+}
+
+bool normalizeRoutePosition(
+  mnm::msg::RoutePosition & normalized_position,
+  const Route & route,
+  const mnm::msg::RoutePosition & position)
+{
+  size_t index;
+  double distance;
+  if (!normalizeRouteIndex(index, distance, route, position)) {
+    return false;
+  }
 
   normalized_position.route_id = position.route_id;
   normalized_position.distance = distance;
@@ -587,24 +603,32 @@ bool interpolateRoutePosition(
   const mnm::msg::RoutePosition & position,
   bool allow_extrapolation)
 {
-  mnm::msg::RoutePosition norm_position;
-  if (!normalizeRoutePosition(norm_position, route, position)) {
+  // Work from the normalized index itself: looking its point's id up again
+  // finds another point when the route repeats an id.
+  size_t index;
+  double distance;
+  if (!normalizeRouteIndex(index, distance, route, position)) {
     return false;
   }
 
-  // Since we have a normalized position, we know it exists in the route.
-  size_t index;
-  route.findPointId(index, norm_position.id);
+  // NaN and infinite distances have no point to interpolate.
+  if (!std::isfinite(distance)) {
+    return false;
+  }
 
-  // Special case when the point is before the start of the route.
-  if (index == 0 && norm_position.distance < 0.0) {
-    if (!allow_extrapolation) {
+  if (route.points.size() < 2) {
+    // A route of one point only has that point, and there is not
+    // enough information to extrapolate from it.
+    if (distance != 0.0) {
       return false;
     }
+    dst = route.points[index];
+    return true;
+  }
 
-    if (route.points.size() < 2) {
-      // This route point is before the start of the route and we
-      // don't have enough information to extrapolate.
+  // Special case when the point is before the start of the route.
+  if (index == 0 && distance < 0.0) {
+    if (!allow_extrapolation) {
       return false;
     }
 
@@ -612,18 +636,14 @@ bool interpolateRoutePosition(
       dst,
       route.points[0],
       route.points[1],
-      norm_position.distance);
+      distance);
     return true;
   }
 
-  // Special case when the point is after the end of the route.
-  if (index + 1 == route.points.size() && norm_position.distance > 0.0) {
-    if (!allow_extrapolation) {
-      return false;
-    }
-    if (route.points.size() < 2) {
-      // This route point is after the end of the route and we don't
-      // have enough information to extrapolate.
+  // Special case when the point is at or after the end of the route,
+  // where there is no segment that begins at it.
+  if (index + 1 == route.points.size()) {
+    if (distance > 0.0 && !allow_extrapolation) {
       return false;
     }
 
@@ -635,7 +655,7 @@ bool interpolateRoutePosition(
       dst,
       p0,
       p1,
-      norm_position.distance + extra_dist);
+      distance + extra_dist);
     return true;
   }
 
@@ -643,7 +663,7 @@ bool interpolateRoutePosition(
     dst,
     route.points[index + 0],
     route.points[index + 1],
-    norm_position.distance);
+    distance);
   return true;
 }
 
