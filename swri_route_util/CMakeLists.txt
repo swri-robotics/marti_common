@@ -82,6 +82,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_visualization test/test_visualization.cpp)
   target_link_libraries(test_visualization ${PROJECT_NAME})
+
+  ament_add_gtest(test_util test/test_util.cpp)
+  target_link_libraries(test_util ${PROJECT_NAME})
 endif()
 
 ### Install Libraries and Executables ###

@@ -1,0 +1,143 @@
+// *****************************************************************************
+//
+// Copyright (c) 2026, Southwest Research Institute® (SwRI®)
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above copyright
+//       notice, this list of conditions and the following disclaimer in the
+//       documentation and/or other materials provided with the distribution.
+//     * Neither the name of the Southwest Research Institute® (SwRI®) nor the
+//       names of its contributors may be used to endorse or promote products
+//       derived from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+// DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+// (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+// ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// *****************************************************************************
+#include <cmath>
+#include <cstddef>
+#include <initializer_list>
+#include <limits>
+#include <string>
+#include <vector>
+
+#include <marti_nav_msgs/msg/route_position.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
+
+#include "gtest/gtest.h"
+#include "swri_route_util/route.h"
+#include "swri_route_util/route_point.h"
+#include "swri_route_util/util.h"
+
+namespace sru = swri_route_util;
+
+namespace
+{
+/// A route along the x axis with a point at each of @p xs, named by @p ids.
+sru::Route Line(const std::vector<double> & xs, const std::vector<std::string> & ids)
+{
+  sru::Route route;
+  for (size_t i = 0; i < xs.size(); ++i) {
+    sru::RoutePoint point;
+    point.setPosition(tf2::Vector3(xs[i], 0.0, 0.0));
+    point.setId(ids[i]);
+    route.points.push_back(point);
+  }
+  return route;
+}
+
+marti_nav_msgs::msg::RoutePosition Position(const std::string & id, double distance)
+{
+  marti_nav_msgs::msg::RoutePosition position;
+  position.id = id;
+  position.distance = distance;
+  return position;
+}
+
+/// The x of the point interpolated at @p position, or NaN if there is none.
+double InterpolatedX(
+  const sru::Route & route, const marti_nav_msgs::msg::RoutePosition & position,
+  bool allow_extrapolation = true)
+{
+  sru::RoutePoint point;
+  if (!sru::interpolateRoutePosition(point, route, position, allow_extrapolation)) {
+    return std::nan("");
+  }
+  return point.position().x();
+}
+}  // namespace
+
+TEST(InterpolateRoutePosition, InterpolatesWithinASegment)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_DOUBLE_EQ(4.0, InterpolatedX(route, Position("a", 4.0)));
+  EXPECT_DOUBLE_EQ(14.0, InterpolatedX(route, Position("a", 14.0)));
+  EXPECT_DOUBLE_EQ(6.0, InterpolatedX(route, Position("b", -4.0)));
+}
+
+TEST(InterpolateRoutePosition, FindsTheLastPoint)
+{
+  // There is no segment after the last point, and one used to be read from
+  // past the end of the route's points.
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_DOUBLE_EQ(20.0, InterpolatedX(route, Position("c", 0.0)));
+  EXPECT_DOUBLE_EQ(20.0, InterpolatedX(route, Position("b", 10.0)));
+  EXPECT_DOUBLE_EQ(20.0, InterpolatedX(route, Position("c", 0.0), false));
+}
+
+TEST(InterpolateRoutePosition, ExtrapolatesOnlyWhenAllowed)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_DOUBLE_EQ(25.0, InterpolatedX(route, Position("c", 5.0)));
+  EXPECT_DOUBLE_EQ(-5.0, InterpolatedX(route, Position("a", -5.0)));
+  EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("c", 5.0), false)));
+  EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("a", -5.0), false)));
+}
+
+TEST(InterpolateRoutePosition, FindsTheOnlyPointOfARouteOfOne)
+{
+  const sru::Route route = Line({3.0}, {"a"});
+  EXPECT_DOUBLE_EQ(3.0, InterpolatedX(route, Position("a", 0.0)));
+  EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("a", 1.0))));
+  EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("a", -1.0))));
+}
+
+TEST(InterpolateRoutePosition, RejectsADistanceThatIsNotFinite)
+{
+  // A NaN distance stays on the last point, and used to read past the end of
+  // the route's points.
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  const double inf = std::numeric_limits<double>::infinity();
+  for (const std::string id : {"a", "c"}) {
+    SCOPED_TRACE(id);
+    EXPECT_TRUE(std::isnan(InterpolatedX(route, Position(id, std::nan("")))));
+    EXPECT_TRUE(std::isnan(InterpolatedX(route, Position(id, inf))));
+    EXPECT_TRUE(std::isnan(InterpolatedX(route, Position(id, -inf))));
+  }
+}
+
+TEST(InterpolateRoutePosition, StaysOnTheSegmentItFoundWhenIdsRepeat)
+{
+  // Normalizing "a" 15 lands 5 along the segment from the first "b".  Looking
+  // "b" up again found the second "b", the last point, and extrapolated 5
+  // past it.
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "b"});
+  EXPECT_DOUBLE_EQ(15.0, InterpolatedX(route, Position("a", 15.0)));
+}
+
+TEST(InterpolateRoutePosition, RejectsAnUnknownId)
+{
+  const sru::Route route = Line({0.0, 10.0}, {"a", "b"});
+  EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("z", 0.0))));
+}
