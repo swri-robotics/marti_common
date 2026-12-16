@@ -32,6 +32,8 @@
 
 #include <tf2/exceptions.hpp>
 
+#include "log_util.h"  // NOLINT(build/include_subdir)
+
 namespace swri_transform_util
 {
 Transformer::Transformer()
@@ -78,13 +80,21 @@ bool Transformer::GetTransform(
       has_transform = true;
     }
   } catch (const tf2::LookupException & e) {
-    RCLCPP_ERROR(logger_, "[transformer]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "[transformer]: %s", LogText(e.what(), 1000).c_str());
   } catch (const tf2::ConnectivityException & e) {
-    RCLCPP_ERROR(logger_, "[transformer]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "[transformer]: %s", LogText(e.what(), 1000).c_str());
   } catch (const tf2::ExtrapolationException & e) {
-    RCLCPP_ERROR(logger_, "[transformer]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "[transformer]: %s", LogText(e.what(), 1000).c_str());
   } catch (...) {
-    RCLCPP_ERROR(logger_, "[transformer]: Exception looking up transform");
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "[transformer]: Exception looking up transform");
   }
 
   return has_transform;

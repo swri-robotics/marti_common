@@ -54,6 +54,8 @@
 #include "swri_transform_util/utm_transformer.h"
 #include "swri_transform_util/wgs84_transformer.h"
 
+#include "log_util.h"  // NOLINT(build/include_subdir)
+
 namespace swri_transform_util
 {
 TransformManager::TransformManager(
@@ -138,8 +140,8 @@ bool TransformManager::GetTransform(
   }
 
   if (!tf_buffer_) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: Transform buffer not initialized.");
     return false;
   }
@@ -161,8 +163,9 @@ bool TransformManager::GetTransform(
     source = _tf_frame;
 
     if (!local_xy_util_->Initialized()) {
-      RCLCPP_WARN(
-        node_->get_logger(), "[transform_manager]: Local XY frame has not been initialized.");
+      RCLCPP_WARN_THROTTLE(
+        node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+        "[transform_manager]: Local XY frame has not been initialized.");
       return false;
     }
 
@@ -172,8 +175,9 @@ bool TransformManager::GetTransform(
   if (target == _local_xy_frame) {
     target = _tf_frame;
     if (!local_xy_util_->Initialized()) {
-      RCLCPP_WARN(
-        node_->get_logger(), "[transform_manager]: Local XY frame has not been initialized.");
+      RCLCPP_WARN_THROTTLE(
+        node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+        "[transform_manager]: Local XY frame has not been initialized.");
       return false;
     }
 
@@ -191,32 +195,32 @@ bool TransformManager::GetTransform(
       return true;
     }
 
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: Failed to get tf transform ('%s' to '%s').  Both "
       "frames exist in tf.",
-      source_frame.c_str(), target_frame.c_str());
+      LogText(source_frame).c_str(), LogText(target_frame).c_str());
     return false;
   }
 
   SourceTargetMap::const_iterator source_iter = transformers_.find(source);
   if (source_iter == transformers_.end()) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: No transformer from '%s' to '%s'."
       " If '%s' is a /tf frame, it may not have been broadcast recently.",
-      source.c_str(), target.c_str(), source.c_str());
+      LogText(source).c_str(), LogText(target).c_str(), LogText(source).c_str());
 
     return false;
   }
 
   TransformerMap::const_iterator target_iter = source_iter->second.find(target);
   if (target_iter == source_iter->second.end()) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: No transformer from '%s' to '%s'."
       " If '%s' is a /tf frame, it may not have been broadcast recently.",
-      source.c_str(), target.c_str(), target.c_str());
+      LogText(source).c_str(), LogText(target).c_str(), LogText(target).c_str());
 
     return false;
   }
@@ -224,9 +228,10 @@ bool TransformManager::GetTransform(
   std::shared_ptr<Transformer> transformer = target_iter->second;
 
   if (!transformer) {
-    RCLCPP_ERROR(
-      node_->get_logger(), "[transform_manager]: Encountered null transformer for '%s' to '%s'.",
-      source.c_str(), target.c_str());
+    RCLCPP_ERROR_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+      "[transform_manager]: Encountered null transformer for '%s' to '%s'.",
+      LogText(source).c_str(), LogText(target).c_str());
 
     return false;
   }
@@ -266,8 +271,8 @@ bool TransformManager::SupportsTransform(
   }
 
   if (!tf_buffer_) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: Transform buffer not initialized.");
     return false;
   }
@@ -286,8 +291,9 @@ bool TransformManager::SupportsTransform(
   if (source == _local_xy_frame) {
     source = _tf_frame;
     if (!local_xy_util_->Initialized()) {
-      RCLCPP_WARN(
-        node_->get_logger(), "[transform_manager]: Local XY frame has not been initialized.");
+      RCLCPP_WARN_THROTTLE(
+        node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+        "[transform_manager]: Local XY frame has not been initialized.");
       return false;
     }
   }
@@ -295,8 +301,9 @@ bool TransformManager::SupportsTransform(
   if (target == _local_xy_frame) {
     target = _tf_frame;
     if (!local_xy_util_->Initialized()) {
-      RCLCPP_WARN(
-        node_->get_logger(), "[transform_manager]: Local XY frame has not been initialized.");
+      RCLCPP_WARN_THROTTLE(
+        node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+        "[transform_manager]: Local XY frame has not been initialized.");
       return false;
     }
   }
@@ -307,24 +314,24 @@ bool TransformManager::SupportsTransform(
 
   auto source_iter = transformers_.find(source);
   if (source_iter == transformers_.end()) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: No transformer for transforming '%s' to '%s'."
       " If '%s' is a /tf frame, it may not have been broadcast recently,"
       " or you may not have an active transform listener.",
-      source.c_str(), target.c_str(), source.c_str());
+      LogText(source).c_str(), LogText(target).c_str(), LogText(source).c_str());
 
     return false;
   }
 
   auto target_iter = source_iter->second.find(target);
   if (target_iter == source_iter->second.end()) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: No transformer for transforming '%s' to '%s'."
       " If '%s' is a /tf frame, it may not have been broadcast recently,"
       " or you may not have an active transform listener.",
-      source.c_str(), target.c_str(), target.c_str());
+      LogText(source).c_str(), LogText(target).c_str(), LogText(target).c_str());
 
     return false;
   }
@@ -353,8 +360,8 @@ bool TransformManager::GetTransform(
   geometry_msgs::msg::TransformStamped & transform) const
 {
   if (!tf_buffer_) {
-    RCLCPP_WARN(
-      node_->get_logger(),
+    RCLCPP_WARN_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
       "[transform_manager]: Attempted to get transform, but transform buffer is not valid");
     return false;
   }
@@ -369,13 +376,21 @@ bool TransformManager::GetTransform(
 
     has_transform = true;
   } catch (const tf2::LookupException & e) {
-    RCLCPP_ERROR(node_->get_logger(), "[transform_manager]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+      "[transform_manager]: %s", LogText(e.what(), 1000).c_str());
   } catch (const tf2::ConnectivityException & e) {
-    RCLCPP_ERROR(node_->get_logger(), "[transform_manager]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+      "[transform_manager]: %s", LogText(e.what(), 1000).c_str());
   } catch (const tf2::ExtrapolationException & e) {
-    RCLCPP_ERROR(node_->get_logger(), "[transform_manager]: %s", e.what());
+    RCLCPP_ERROR_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+      "[transform_manager]: %s", LogText(e.what(), 1000).c_str());
   } catch (...) {
-    RCLCPP_ERROR(node_->get_logger(), "[transform_manager]: Exception looking up transform");
+    RCLCPP_ERROR_THROTTLE(
+      node_->get_logger(), LookupLogClock(), kLookupLogThrottleMs,
+      "[transform_manager]: Exception looking up transform");
   }
 
   return has_transform;
