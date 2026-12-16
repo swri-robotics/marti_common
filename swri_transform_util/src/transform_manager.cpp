@@ -116,6 +116,20 @@ bool TransformManager::GetTransform(
   const tf2::TimePoint & time,
   Transform & transform) const
 {
+  return GetTransform(
+    target_frame,
+    source_frame,
+    time,
+    std::chrono::milliseconds(100), transform);
+}
+
+bool TransformManager::GetTransform(
+  const std::string & target_frame,
+  const std::string & source_frame,
+  const tf2::TimePoint & time,
+  const tf2::Duration & timeout,
+  Transform & transform) const
+{
   std::string src_frame = NormalizeFrameId(source_frame);
   std::string tgt_frame = NormalizeFrameId(target_frame);
   if (tgt_frame == src_frame) {
@@ -170,7 +184,7 @@ bool TransformManager::GetTransform(
     // Both frames are in the TF tree.
 
     geometry_msgs::msg::TransformStamped tf_transform;
-    if (GetTransform(tgt_frame, src_frame, time, tf_transform)) {
+    if (GetTransform(tgt_frame, src_frame, time, timeout, tf_transform)) {
       tf2::Stamped<tf2::Transform> tf_out;
       tf2::fromMsg(tf_transform, tf_out);
       transform = Transform(tf_out);
