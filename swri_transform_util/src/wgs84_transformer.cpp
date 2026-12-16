@@ -44,6 +44,8 @@
 #include "swri_transform_util/frames.h"
 #include "swri_transform_util/transform_util.h"
 
+#include "log_util.h"  // NOLINT(build/include_subdir)
+
 namespace swri_transform_util
 {
 namespace
@@ -89,16 +91,19 @@ bool Wgs84Transformer::GetTransform(
   }
 
   if (!initialized_) {
-    RCLCPP_WARN(logger_, "Wgs84Transformer not initialized");
+    RCLCPP_WARN_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "Wgs84Transformer not initialized");
     return false;
   }
 
   if (FrameIdsEqual(target_frame, _wgs84_frame)) {
     geometry_msgs::msg::TransformStamped tf_transform;
     if (!Transformer::GetTransform(local_xy_frame_, source_frame, time, tf_transform)) {
-      RCLCPP_WARN(
-        logger_, "Failed to get transform between %s and %s",
-        source_frame.c_str(), local_xy_frame_.c_str());
+      RCLCPP_WARN_THROTTLE(
+        logger_, LookupLogClock(), kLookupLogThrottleMs,
+        "Failed to get transform between %s and %s",
+        LogText(source_frame).c_str(), LogText(local_xy_frame_).c_str());
       return false;
     }
 
@@ -108,9 +113,10 @@ bool Wgs84Transformer::GetTransform(
   } else if (FrameIdsEqual(source_frame, _wgs84_frame)) {
     geometry_msgs::msg::TransformStamped tf_transform;
     if (!Transformer::GetTransform(target_frame, local_xy_frame_, time, tf_transform)) {
-      RCLCPP_WARN(
-        logger_, "Failed to get transform between %s and %s",
-        local_xy_frame_.c_str(), target_frame.c_str());
+      RCLCPP_WARN_THROTTLE(
+        logger_, LookupLogClock(), kLookupLogThrottleMs,
+        "Failed to get transform between %s and %s",
+        LogText(local_xy_frame_).c_str(), LogText(target_frame).c_str());
       return false;
     }
 
@@ -119,14 +125,18 @@ bool Wgs84Transformer::GetTransform(
     return true;
   }
 
-  RCLCPP_WARN(logger_, "Failed to get WGS84 transform.");
+  RCLCPP_WARN_THROTTLE(
+    logger_, LookupLogClock(), kLookupLogThrottleMs,
+    "Failed to get WGS84 transform.");
   return false;
 }
 
 bool Wgs84Transformer::Initialize()
 {
   if (!local_xy_util_) {
-    RCLCPP_ERROR(logger_, "Wgs84Transformer::Initialize: local_yx_util was unset!");
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "Wgs84Transformer::Initialize: local_yx_util was unset!");
     return false;
   }
 

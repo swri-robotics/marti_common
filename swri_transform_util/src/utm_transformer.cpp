@@ -45,6 +45,8 @@
 #include "swri_transform_util/frames.h"
 #include "swri_transform_util/transform_util.h"
 
+#include "log_util.h"  // NOLINT(build/include_subdir)
+
 namespace swri_transform_util
 {
 UtmTransformer::UtmTransformer(LocalXyWgs84UtilPtr local_xy_util)
@@ -91,9 +93,10 @@ bool UtmTransformer::GetTransform(
     } else {
       geometry_msgs::msg::TransformStamped tf_transform;
       if (!Transformer::GetTransform(local_xy_frame_, source_frame, time, tf_transform)) {
-        RCLCPP_WARN(
-          logger_, "Failed to get transform from %s to local_xy(%s)",
-          source_frame.c_str(), local_xy_frame_.c_str());
+        RCLCPP_WARN_THROTTLE(
+          logger_, LookupLogClock(), kLookupLogThrottleMs,
+          "Failed to get transform from %s to local_xy(%s)",
+          LogText(source_frame).c_str(), LogText(local_xy_frame_).c_str());
         return false;
       }
 
@@ -114,9 +117,10 @@ bool UtmTransformer::GetTransform(
   } else if (FrameIdsEqual(source_frame, _utm_frame)) {
     geometry_msgs::msg::TransformStamped tf_transform;
     if (!Transformer::GetTransform(target_frame, local_xy_frame_, time, tf_transform)) {
-      RCLCPP_WARN(
-        logger_, "Failed to get transform from local_xy(%s) to %s",
-        local_xy_frame_.c_str(), target_frame.c_str());
+      RCLCPP_WARN_THROTTLE(
+        logger_, LookupLogClock(), kLookupLogThrottleMs,
+        "Failed to get transform from local_xy(%s) to %s",
+        LogText(local_xy_frame_).c_str(), LogText(target_frame).c_str());
       return false;
     }
 
@@ -130,14 +134,18 @@ bool UtmTransformer::GetTransform(
     return true;
   }
 
-  RCLCPP_WARN(logger_, "Failed to get UTM transform");
+  RCLCPP_WARN_THROTTLE(
+    logger_, LookupLogClock(), kLookupLogThrottleMs,
+    "Failed to get UTM transform");
   return false;
 }
 
 bool UtmTransformer::Initialize()
 {
   if (!local_xy_util_) {
-    RCLCPP_ERROR(logger_, "UtmTransformer::Initialize: No LocalXyWgs84Util has been set!");
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "UtmTransformer::Initialize: No LocalXyWgs84Util has been set!");
     return false;
   }
 
@@ -147,8 +155,8 @@ bool UtmTransformer::Initialize()
       local_xy_frame_ = local_xy_frame;
       initialized_ = true;
     } else {
-      RCLCPP_ERROR(
-        logger_,
+      RCLCPP_ERROR_THROTTLE(
+        logger_, LookupLogClock(), kLookupLogThrottleMs,
         "UtmTransformer::Initialize: Frame %s was not found so transformer did not initialize",
         local_xy_frame.c_str());
     }

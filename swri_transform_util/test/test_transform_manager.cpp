@@ -28,7 +28,9 @@
 
 #include <atomic>
 #include <chrono>
-#include <cstddef>
+#include <cstdarg>
+#include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <thread>
@@ -633,6 +635,63 @@ TEST(TransformManagerTimeout, ZeroDoesNotWait)
   EXPECT_TRUE(
     frames.manager.GetTransform(
       "map", "/base_link", tf2::TimePointZero, tf2::durationFromSec(0.0), transform));
+}
+
+static size_t _logged_lines = 0;
+static size_t _logged_bytes = 0;
+
+/// An rcutils log output handler that only counts what it is given.
+static void CountLog(
+  const rcutils_log_location_t *, int, const char *, rcutils_time_point_value_t,
+  const char * format, va_list * args)
+{
+  va_list copy;
+  va_copy(copy, *args);
+  const int size = std::vsnprintf(nullptr, 0, format, copy);
+  va_end(copy);
+  _logged_lines++;
+  _logged_bytes += size > 0 ? static_cast<size_t>(size) : 0;
+}
+
+/// Counts what is logged while it exists.
+class LogCounter
+{
+public:
+  LogCounter()
+  : previous_(rcutils_logging_get_output_handler())
+  {
+    _logged_lines = 0;
+    _logged_bytes = 0;
+    rcutils_logging_set_output_handler(CountLog);
+  }
+
+  ~LogCounter() {rcutils_logging_set_output_handler(previous_);}
+
+private:
+  rcutils_logging_output_handler_t previous_;
+};
+
+TEST(TransformManagerLogging, ShortensAndThrottlesFailedLookups)
+{
+  // mapviz looked up a fuzzed frame ID of a megabyte every frame; each
+  // failed lookup logged the whole ID, 13 MB of log a second.
+  DisconnectedFrames frames;
+  const std::string huge(1000000, 'x');
+  frames.AddTransform("odom", huge);
+  swri_transform_util::Transform transform;
+  for (const std::string & source : {std::string(1000000, 'y'), huge}) {
+    // Past the throttle interval of anything logged before.
+    std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+    LogCounter counter;
+    for (int i = 0; i < 100; ++i) {
+      EXPECT_FALSE(
+        frames.manager.GetTransform(
+          "map", source, tf2::TimePointZero, tf2::durationFromSec(0.0), transform));
+    }
+    EXPECT_GT(_logged_lines, 0u);
+    EXPECT_LE(_logged_lines, 6u);
+    EXPECT_LT(_logged_bytes, 6000u);
+  }
 }
 
 // Run all the tests that were declared with TEST_F()
