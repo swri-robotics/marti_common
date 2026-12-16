@@ -35,6 +35,7 @@
 
 #include "gtest/gtest.h"
 
+#include <geometry_msgs/msg/transform_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 #include <tf2/time.hpp>
@@ -567,6 +568,71 @@ TEST_F(TransformManagerTests, TfToWgs84_2)
   tf2::Vector3 p3 = inverse * wgs84;
   EXPECT_NEAR(tf.x(), p3.x(), 0.02);
   EXPECT_NEAR(tf.y(), p3.y(), 0.02);
+}
+
+/// A TransformManager on a buffer of its own that holds two TF frames with
+/// no transform between them: map and base_link.
+class DisconnectedFrames
+{
+public:
+  DisconnectedFrames()
+  : buffer(std::make_shared<tf2_ros::Buffer>(_node->get_clock())),
+    manager(_node, buffer)
+  {
+    // Like a buffer filled by a TransformListener's own thread, which is
+    // what lets a lookup wait.
+    buffer->setUsingDedicatedThread(true);
+    AddTransform("map", "world");
+    AddTransform("odom", "base_link");
+  }
+
+  void AddTransform(const std::string & parent, const std::string & child)
+  {
+    geometry_msgs::msg::TransformStamped tf;
+    tf.header.frame_id = parent;
+    tf.child_frame_id = child;
+    tf.transform.rotation.w = 1.0;
+    buffer->setTransform(tf, "transform_manager_test", true);
+  }
+
+  std::shared_ptr<tf2_ros::Buffer> buffer;
+  swri_transform_util::TransformManager manager;
+};
+
+TEST(TransformManagerTimeout, WaitsTheTimeoutGiven)
+{
+  DisconnectedFrames frames;
+  swri_transform_util::Transform transform;
+
+  auto start = std::chrono::steady_clock::now();
+  EXPECT_FALSE(frames.manager.GetTransform("map", "base_link", tf2::TimePointZero, transform));
+  EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::milliseconds(100));
+
+  start = std::chrono::steady_clock::now();
+  EXPECT_FALSE(
+    frames.manager.GetTransform(
+      "map", "base_link", tf2::TimePointZero, std::chrono::milliseconds(300), transform));
+  EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::milliseconds(300));
+}
+
+TEST(TransformManagerTimeout, ZeroDoesNotWait)
+{
+  DisconnectedFrames frames;
+  swri_transform_util::Transform transform;
+
+  // Waiting 100 ms each would take 2 s.
+  const auto start = std::chrono::steady_clock::now();
+  for (int i = 0; i < 20; ++i) {
+    EXPECT_FALSE(
+      frames.manager.GetTransform(
+        "map", "base_link", tf2::TimePointZero, tf2::durationFromSec(0.0), transform));
+  }
+  EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(1));
+
+  frames.AddTransform("map", "odom");
+  EXPECT_TRUE(
+    frames.manager.GetTransform(
+      "map", "/base_link", tf2::TimePointZero, tf2::durationFromSec(0.0), transform));
 }
 
 // Run all the tests that were declared with TEST_F()
