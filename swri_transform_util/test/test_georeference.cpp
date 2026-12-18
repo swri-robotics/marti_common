@@ -27,6 +27,7 @@
 // *****************************************************************************
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -94,7 +95,68 @@ TEST(GeoreferenceTests, LoadExtension)
   EXPECT_EQ("png", georeference.Extension());
 }
 
-// TODO(malban): Test coordinate/pixel transforms.
+namespace
+{
+/// Write a .geo file with a single tie point, and with ``pixel_scale`` as
+/// its pixel_scale line unless that is empty.
+std::string WriteOneTiepointGeo(const std::string & name, const std::string & pixel_scale)
+{
+  const std::string filename = ::testing::TempDir() + name + ".geo";
+  std::ofstream file(filename);
+  file << "image_path: tiles\n"
+       << "image_width: 1024\n"
+       << "image_height: 1024\n"
+       << "tile_size: 512\n"
+       << "datum: wgs84\n"
+       << "projection: utm\n"
+       << "tiepoints:\n"
+       << "  - point: [100, 200, 500000.0, 3000000.0]\n";
+  if (!pixel_scale.empty()) {
+    file << "pixel_scale: " << pixel_scale << "\n";
+  }
+  return filename;
+}
+}  // namespace
+
+TEST(GeoreferenceTests, OneTiepointWithPixelScale)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("one_tiepoint", "[0.5, -0.5]"));
+  ASSERT_TRUE(georeference.Load());
+
+  double x = 0.0;
+  double y = 0.0;
+  georeference.GetCoordinate(100, 200, x, y);
+  EXPECT_NEAR(500000.0, x, 1e-3);
+  EXPECT_NEAR(3000000.0, y, 1e-3);
+
+  georeference.GetCoordinate(110, 220, x, y);
+  EXPECT_NEAR(500005.0, x, 1e-3);
+  EXPECT_NEAR(2999990.0, y, 1e-3);
+
+  // The middle of the pixel at column 110, row 220.
+  int column = 0;
+  int row = 0;
+  EXPECT_NO_THROW(georeference.GetPixel(500005.25, 2999989.75, column, row));
+  EXPECT_EQ(110, column);
+  EXPECT_EQ(220, row);
+}
+
+TEST(GeoreferenceTests, OneTiepointNeedsPixelScale)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("one_tiepoint_no_scale", ""));
+  EXPECT_FALSE(georeference.Load());
+}
+
+TEST(GeoreferenceTests, OneTiepointNeedsNonzeroPixelScale)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("one_tiepoint_zero_scale", "[0.0, -0.5]"));
+  EXPECT_FALSE(georeference.Load());
+}
+
+// TODO(malban): Test coordinate/pixel transforms with three or more tie points.
 
 // Run all the tests that were declared with TEST()
 int main(int argc, char ** argv)

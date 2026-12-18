@@ -29,11 +29,14 @@
 #include "swri_transform_util/georeference.h"
 
 // C++ standard libraries
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 
 #include <opencv2/calib3d.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include "yaml-cpp/yaml.h"
 
@@ -179,22 +182,34 @@ bool GeoReference::Load()
 
     if (doc["tiepoints"].size() > 2) {
       GetTransform();
-      if (transform_.empty()) {
+      if (transform_.empty() || inverse_transform_.empty()) {
         RCLCPP_ERROR(logger_, "Failed to calculate georeference transform.");
         return false;
       }
     } else if (doc["tiepoints"].size() == 1) {
-      // Parse in the X scale
-      transform_.at<float>(0, 0) = doc["pixel_scale"][0].as<float>();
+      // A single tie point needs the size of a pixel to go with it.
+      if (!doc["pixel_scale"] || doc["pixel_scale"].size() < 2) {
+        RCLCPP_ERROR(logger_, "georeference: A single tiepoint needs a pixel_scale.");
+        return false;
+      }
+      const double x_scale = doc["pixel_scale"][0].as<double>();
+      const double y_scale = doc["pixel_scale"][1].as<double>();
+      if (!std::isfinite(x_scale) || !std::isfinite(y_scale) || x_scale == 0.0 ||
+        y_scale == 0.0)
+      {
+        RCLCPP_ERROR(logger_, "georeference: pixel_scale must be finite and nonzero.");
+        return false;
+      }
 
-      // Parse in the Y scale
-      transform_.at<float>(1, 1) = doc["pixel_scale"][1].as<float>();
+      // As in GetTransform(), offset the coordinates to the tie point to
+      // avoid a loss of precision.
+      x_offset_ = coordinates_.at<cv::Vec2d>(0, 0)[0];
+      y_offset_ = coordinates_.at<cv::Vec2d>(0, 0)[1];
 
-      transform_.at<float>(0, 2) = coordinates_.at<cv::Vec2d>(0, 1)[0] -
-        pixels_.at<cv::Vec2i>(0, 1)[0] * transform_.at<double>(0, 0);
-
-      transform_.at<float>(1, 2) = coordinates_.at<cv::Vec2d>(0, 1)[1] -
-        pixels_.at<cv::Vec2i>(0, 1)[1] * transform_.at<double>(1, 1);
+      transform_ = (cv::Mat_<double>(2, 3) <<
+        x_scale, 0.0, -pixels_.at<cv::Vec2i>(0, 0)[0] * x_scale,
+        0.0, y_scale, -pixels_.at<cv::Vec2i>(0, 0)[1] * y_scale);
+      cv::invertAffineTransform(transform_, inverse_transform_);
     } else {
       RCLCPP_ERROR(logger_, "georeference: At least 3 tiepoints required.");
       return false;
