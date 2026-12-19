@@ -115,6 +115,8 @@ public:
    * @param[in] reference_longitude  Reference longitude in degrees.
    * @param[in] reference_angle      Reference angle in degrees ENU.
    * @param[in] reference_altitude   Reference altitude in meters.
+   * @param[in] node                 Node that ResetInitialization() subscribes
+   *    with. It may be null if ResetInitialization() is not used.
    */
   LocalXyWgs84Util(
     double reference_latitude,
@@ -129,6 +131,9 @@ public:
    * This constructor creates an uninitialized LocalXyWgs84Util. This
    * constructor is only used to create placeholder objects in containers
    * that require a zero-argument constructor.
+   *
+   * @param[in] node  Node to subscribe to /local_xy_origin with. If it is null,
+   *    the object is never initialized.
    */
   explicit LocalXyWgs84Util(rclcpp::Node::SharedPtr node);
 
@@ -171,6 +176,9 @@ public:
   /**
    * Reset to "not Initialized". Useful when the local_xy_origin
    * changes and we want this class to be updated.
+   *
+   * This needs the node given to the constructor, to subscribe to the new
+   * origin. Without one, it logs an error and keeps the current origin.
    */
   void ResetInitialization();
 

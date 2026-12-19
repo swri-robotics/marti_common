@@ -128,7 +128,9 @@ LocalXyWgs84Util::LocalXyWgs84Util(rclcpp::Node::SharedPtr node)
   frame_("map"),
   initialized_(false)
 {
-  RCLCPP_INFO(node->get_logger(), "Subscribing to /local_xy_origin");
+  if (node_) {
+    RCLCPP_INFO(node_->get_logger(), "Subscribing to /local_xy_origin");
+  }
 
   ResetInitialization();
 }
@@ -173,6 +175,13 @@ LocalXyWgs84Util::~LocalXyWgs84Util() = default;
 
 void LocalXyWgs84Util::ResetInitialization()
 {
+  if (!node_) {
+    RCLCPP_ERROR(
+      rclcpp::get_logger("swri_transform_util::LocalXyWgs84Util"),
+      "Cannot wait for a new local XY origin without a node to subscribe to /local_xy_origin");
+    return;
+  }
+
   std::string type;
   rclcpp::QoS latching_qos(1);
   latching_qos.transient_local();
@@ -224,7 +233,10 @@ void LocalXyWgs84Util::HandleOrigin(
       // If the origin has an empty frame id, look for a frame in
       // the global parameter /local_xy_frame.  This provides
       // compatibility with older bag files.
-      node_->get_parameter_or("/local_xy_frame", frame, frame_);
+      frame = frame_;
+      if (node_) {
+        node_->get_parameter_or("/local_xy_frame", frame, frame_);
+      }
     } else {
       if (frame[0] == '/') {
         frame.erase(0, 1);
