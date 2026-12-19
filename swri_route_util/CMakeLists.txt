@@ -85,6 +85,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_util test/test_util.cpp)
   target_link_libraries(test_util ${PROJECT_NAME})
+
+  ament_add_gtest(test_route_speeds test/test_route_speeds.cpp)
+  target_link_libraries(test_route_speeds ${PROJECT_NAME})
 endif()
 
 ### Install Libraries and Executables ###
