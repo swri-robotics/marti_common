@@ -26,9 +26,17 @@ target_link_libraries(my_target PRIVATE swri_transform_util::swri_transform_util
 - `swri_transform_util/transform.h`, `transformer.h`, `transform_manager.h`: `Transform`, `Transformer`, and `TransformManager`.
 - `swri_transform_util/frames.h`: special frame constants (`_wgs84_frame`, `_utm_frame`, `_local_xy_frame`, `_tf_frame`).
 - `swri_transform_util/local_xy_util.h`: `LocalXyWgs84Util`, `LocalXyFromWgs84`, `Wgs84FromLocalXy` (subscribes to `/local_xy_origin`).
+  See [Local XY origin parameters](#local-xy-origin-parameters).
 - `swri_transform_util/utm_util.h`, `utm_transformer.h`, `wgs84_transformer.h`: PROJ/GeographicLib-backed WGS84 and UTM conversions and transformers.
 - `swri_transform_util/transform_util.h`, `earth_constants.h`, `tf2_util.h`: geodesy helpers (`GreatCircleDistance`, `GetBearing`, `GetMidpointLatLon`), heading/yaw conversion, covariance helpers, and `tf2` quaternion helpers.
 - `swri_transform_util/georeference.h`: `GeoReference` loader for YAML `.geo` image georeferencing files.
+
+### Local XY Origin Parameters
+
+`LocalXyWgs84Util` declares these parameters on the node it is given, unless the node already has them. This includes every node that uses a `TransformManager`. A node that declares them itself must do so first. They are read when an origin arrives on `/local_xy_origin`.
+
+- `local_xy_frame` (`string`, default `"map"`): local XY frame ID to use when the origin message has an empty frame ID, as in some older bag files.
+- `local_xy_ignore_reference_angle` (`bool`, default `false`): point the local X axis east, whatever the orientation in the origin message.
 
 ## Python Package
 
@@ -59,6 +67,8 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
 | `swri_transform_util::DynamicTransformPublisher` (`dynamic_transform_publisher`) | — | `/tf` | `parent_frame` (`""`), `child_frame` (`""`), `rate` (`50.0`), `stamp_offset` (`1.0`), `x`/`y`/`z` (`0.0`), `roll`/`pitch`/`yaw` (`0.0`) |
 | `swri_transform_util::GpsTransformPublisher` (`gps_transform_publisher`) | `gps` (`gps_msgs/msg/GPSFix`), `/tf`, `/local_xy_origin` | `/tf` | `parent_frame_id` (`"map"`), `child_frame_id` (`"base_link"`) |
 | `swri_transform_util::ObstacleTransformer` (`obstacle_transformer`) | `object_array` (`marti_nav_msgs/msg/ObstacleArray`), `/tf`, `/local_xy_origin` | `viz_array` (`marti_nav_msgs/msg/ObstacleArray`) | `output_frame` (`"/wgs84"`) |
+
+`GpsTransformPublisher` and `ObstacleTransformer` also have the [local XY origin parameters](#local-xy-origin-parameters), which they declare when their first input message arrives. Set them when starting the node.
 
 ### `lat_lon_tf_echo`
 

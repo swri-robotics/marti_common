@@ -30,12 +30,42 @@
 #include <initializer_list>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "gtest/gtest.h"
 
 #include <rclcpp/rclcpp.hpp>
 
 #include "swri_transform_util/local_xy_util.h"
+
+namespace
+{
+/// Takes origins directly, so that the tests don't depend on /local_xy_origin.
+class TestableLocalXyUtil : public swri_transform_util::LocalXyWgs84Util
+{
+public:
+  using LocalXyWgs84Util::LocalXyWgs84Util;
+
+  /// Receive an origin that is turned 90 degrees counter-clockwise from east.
+  void ReceiveOrigin(const std::string & frame)
+  {
+    auto pose = std::make_unique<geometry_msgs::msg::PoseStamped>();
+    pose->header.frame_id = frame;
+    pose->pose.position.x = -98.61370577;
+    pose->pose.position.y = 29.45196669;
+    pose->pose.orientation.z = std::sqrt(0.5);
+    pose->pose.orientation.w = std::sqrt(0.5);
+    HandlePoseStamped(std::move(pose));
+  }
+};
+
+rclcpp::Node::SharedPtr MakeNode(const std::vector<rclcpp::Parameter> & parameters = {})
+{
+  return std::make_shared<rclcpp::Node>(
+    "origin_parameter_test", rclcpp::NodeOptions().parameter_overrides(parameters));
+}
+}  // namespace
 
 /// The initializing constructor documents its reference angle in degrees, but
 /// passed it to HandleOrigin(), which takes radians, so a degree value was
@@ -190,6 +220,68 @@ TEST(LocalXyUtilTests, NullNodeIsNeverInitialized)
 
   double x, y;
   EXPECT_FALSE(local_xy_util.ToLocalXy(29.45, -98.61, x, y));
+}
+
+TEST(LocalXyUtilTests, OriginParametersHaveDefaults)
+{
+  auto node = MakeNode();
+  TestableLocalXyUtil local_xy_util(node);
+  EXPECT_EQ("map", node->get_parameter("local_xy_frame").as_string());
+  EXPECT_FALSE(node->get_parameter("local_xy_ignore_reference_angle").as_bool());
+
+  local_xy_util.ReceiveOrigin("");
+  EXPECT_EQ("map", local_xy_util.Frame());
+  EXPECT_FLOAT_EQ(90.0, local_xy_util.ReferenceAngle());
+}
+
+TEST(LocalXyUtilTests, OriginParametersCanAlreadyBeDeclared)
+{
+  auto node = MakeNode();
+  node->declare_parameter<std::string>("local_xy_frame", "far_field");
+  node->declare_parameter<bool>("local_xy_ignore_reference_angle", true);
+
+  // Both objects share the node's parameters.
+  TestableLocalXyUtil first(node);
+  TestableLocalXyUtil second(node);
+  for (auto * util : {&first, &second}) {
+    util->ReceiveOrigin("");
+    EXPECT_EQ("far_field", util->Frame());
+    EXPECT_FLOAT_EQ(0.0, util->ReferenceAngle());
+  }
+}
+
+TEST(LocalXyUtilTests, FrameParameterIsForOriginsWithoutAFrame)
+{
+  auto node = MakeNode({{"local_xy_frame", "/far_field"}});
+
+  TestableLocalXyUtil without_frame(node);
+  without_frame.ReceiveOrigin("");
+  EXPECT_EQ("far_field", without_frame.Frame());
+
+  TestableLocalXyUtil with_frame(node);
+  with_frame.ReceiveOrigin("/near_field");
+  EXPECT_EQ("near_field", with_frame.Frame());
+}
+
+TEST(LocalXyUtilTests, IgnoreReferenceAngleParameter)
+{
+  auto node = MakeNode({{"local_xy_ignore_reference_angle", true}});
+
+  // The parameter is only for origins from the topic.
+  TestableLocalXyUtil local_xy_util(29.45196669, -98.61370577, 30.0, 0.0, node);
+  EXPECT_FLOAT_EQ(30.0, local_xy_util.ReferenceAngle());
+
+  // An ignored angle is 0, not the angle of the previous origin.
+  local_xy_util.ResetInitialization();
+  local_xy_util.ReceiveOrigin("map");
+  ASSERT_TRUE(local_xy_util.Initialized());
+  EXPECT_FLOAT_EQ(0.0, local_xy_util.ReferenceAngle());
+
+  // A change applies to the next origin.
+  node->set_parameter({"local_xy_ignore_reference_angle", false});
+  local_xy_util.ResetInitialization();
+  local_xy_util.ReceiveOrigin("map");
+  EXPECT_FLOAT_EQ(90.0, local_xy_util.ReferenceAngle());
 }
 
 TEST(LocalXyUtilTests, TestOffset1)
