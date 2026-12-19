@@ -33,6 +33,7 @@
 #include <vector>
 
 #include <marti_nav_msgs/msg/route_position.hpp>
+#include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
 #include "gtest/gtest.h"
@@ -76,7 +77,73 @@ double InterpolatedX(
   }
   return point.position().x();
 }
+
+/// A route through @p points, each given as {x, y}.
+sru::Route Through(const std::vector<std::vector<double>> & points)
+{
+  sru::Route route;
+  for (const auto & xy : points) {
+    sru::RoutePoint point;
+    point.setPosition(tf2::Vector3(xy[0], xy[1], 0.0));
+    route.points.push_back(point);
+  }
+  return route;
+}
+
+/// The directions of @p route's points: 'x', 'y', or '?' for any other.
+std::string Directions(const sru::Route & route)
+{
+  std::string directions;
+  for (const auto & point : route.points) {
+    const tf2::Vector3 forward = tf2::quatRotate(point.orientation(), tf2::Vector3(1.0, 0.0, 0.0));
+    directions += forward.distance(tf2::Vector3(1.0, 0.0, 0.0)) < 1e-6 ? 'x' :
+      forward.distance(tf2::Vector3(0.0, 1.0, 0.0)) < 1e-6 ? 'y' : '?';
+  }
+  return directions;
+}
 }  // namespace
+
+TEST(FillOrientations, RepeatedPointsTakeTheNearestDirection)
+{
+  // Along x to a stop at (10, 0), then along y.  The repeated points have no
+  // direction of their own.
+  sru::Route route = Through(
+    {{0, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 10}});
+  sru::fillOrientations(route);
+  EXPECT_EQ("xxxxyyyy", Directions(route));
+
+  // With an odd number of them, the middle one takes the later direction.
+  route = Through({{0, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 0}, {10, 10}});
+  sru::fillOrientations(route);
+  EXPECT_EQ("xxxyyyy", Directions(route));
+}
+
+TEST(FillOrientations, RepeatedPointsAtAnEndTakeTheOnlyDirection)
+{
+  sru::Route route = Through({{0, 0}, {0, 0}, {0, 0}, {10, 0}});
+  sru::fillOrientations(route);
+  EXPECT_EQ("xxxx", Directions(route));
+
+  route = Through({{0, 0}, {0, 10}, {0, 10}, {0, 10}, {0, 10}});
+  sru::fillOrientations(route);
+  EXPECT_EQ("yyyyy", Directions(route));
+}
+
+TEST(FillOrientations, FinishesALongRouteOfRepeatedPoints)
+{
+  // Each repeated point used to search all of them for each of its neighbors,
+  // which for a route this long took hours.
+  const size_t size = 50000;
+  std::vector<std::vector<double>> points(size, {5.0, 5.0});
+  sru::Route route = Through(points);
+  sru::fillOrientations(route);
+  EXPECT_EQ(std::string(size, '?'), Directions(route));
+
+  points.push_back({15.0, 5.0});
+  route = Through(points);
+  sru::fillOrientations(route);
+  EXPECT_EQ(std::string(size + 1, 'x'), Directions(route));
+}
 
 TEST(InterpolateRoutePosition, InterpolatesWithinASegment)
 {
