@@ -82,8 +82,10 @@ public:
 
     rcl_interfaces::msg::ParameterDescriptor rotation_desc;
     rcl_interfaces::msg::FloatingPointRange rotation_range;
-    rotation_range.from_value = -3.1415;
-    rotation_range.to_value = 3.1415;
+    // Slightly more than pi, so that a half turn is in range even if it was
+    // rounded up.
+    rotation_range.from_value = -3.1416;
+    rotation_range.to_value = 3.1416;
     rotation_desc.floating_point_range.push_back(rotation_range);
     rotation_desc.name = "roll";
     rotation_desc.type = rcl_interfaces::msg::ParameterType::PARAMETER_DOUBLE;
@@ -112,7 +114,7 @@ private:
 
     geometry_msgs::msg::TransformStamped stamped_transform;
     stamped_transform.transform = tf2::toMsg(transform);
-    stamped_transform.header.stamp = rclcpp::Clock().now() +
+    stamped_transform.header.stamp = this->now() +
       rclcpp::Duration::from_seconds(this->get_parameter("stamp_offset").as_double());
     stamped_transform.child_frame_id = this->get_parameter("child_frame").as_string();
     stamped_transform.header.frame_id = this->get_parameter("parent_frame").as_string();
