@@ -88,7 +88,7 @@ tf2::Vector3 Transform::operator*(const tf2::Vector3 & v) const
 
 tf2::Quaternion Transform::operator*(const tf2::Quaternion & q) const
 {
-  return q * GetOrientation();
+  return GetOrientation() * q;
 }
 
 tf2::Vector3 Transform::GetOrigin() const

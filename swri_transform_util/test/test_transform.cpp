@@ -38,6 +38,8 @@
 
 #include "swri_transform_util/local_xy_util.h"
 #include "swri_transform_util/transform.h"
+#include "swri_transform_util/utm_transformer.h"
+#include "swri_transform_util/utm_util.h"
 #include "swri_transform_util/wgs84_transformer.h"
 
 namespace
@@ -54,6 +56,40 @@ geometry_msgs::msg::TransformStamped MakeTf(
   tf.transform.rotation.w = 1.0;
   return tf;
 }
+
+/// A transform with roll, pitch and yaw, so that the order of rotations matters.
+geometry_msgs::msg::TransformStamped MakeRotatedTf()
+{
+  tf2::Quaternion rotation;
+  rotation.setRPY(0.3, -0.4, 1.1);
+
+  geometry_msgs::msg::TransformStamped tf = MakeTf("map", "base_link", 5.0);
+  tf.transform.rotation.x = rotation.x();
+  tf.transform.rotation.y = rotation.y();
+  tf.transform.rotation.z = rotation.z();
+  tf.transform.rotation.w = rotation.w();
+  return tf;
+}
+
+void ExpectSameRotation(const tf2::Quaternion & expected, const tf2::Quaternion & actual)
+{
+  EXPECT_NEAR(0.0, expected.angleShortestPath(actual), 1e-6);
+}
+
+void ExpectNear(const tf2::Vector3 & expected, const tf2::Vector3 & actual, double tolerance)
+{
+  EXPECT_NEAR(expected.x(), actual.x(), tolerance);
+  EXPECT_NEAR(expected.y(), actual.y(), tolerance);
+  EXPECT_NEAR(expected.z(), actual.z(), tolerance);
+}
+
+// On the central meridian of UTM zone 14, where UTM north is true north
+constexpr double kLatitude = 29.45;
+constexpr double kLongitude = -99.0;
+constexpr double kReferenceAngle = 35.0;
+
+const tf2::Vector3 kAxes[] = {
+  tf2::Vector3(1.0, 0.0, 0.0), tf2::Vector3(0.0, 1.0, 0.0), tf2::Vector3(0.0, 0.0, 1.0)};
 }  // namespace
 
 TEST(TransformEqualityTests, IdentityTransformsAreEquivalent)
@@ -163,4 +199,63 @@ TEST(LocalXyEquivalenceTests, ComparesReferencePoints)
   EXPECT_FALSE(AreEquivalent(origin, std::make_shared<LocalXyWgs84Util>(0.0, 0.0)));
   EXPECT_FALSE(AreEquivalent(origin, nullptr));
   EXPECT_TRUE(AreEquivalent(nullptr, nullptr));
+}
+
+TEST(TransformOrientationTests, RotatesAQuaternionLikeTf2)
+{
+  tf2::Quaternion rotation;
+  rotation.setRPY(0.3, -0.4, 1.1);
+  const tf2::Transform tf(rotation, tf2::Vector3(1.0, 2.0, 3.0));
+  const swri_transform_util::Transform transform(tf);
+
+  tf2::Quaternion orientation;
+  orientation.setRPY(-0.2, 0.5, 0.7);
+
+  ExpectSameRotation(tf * orientation, transform * orientation);
+  ExpectSameRotation(orientation, transform.Inverse() * (transform * orientation));
+}
+
+TEST(TransformOrientationTests, TfToWgs84MatchesTheTransformedAxes)
+{
+  auto local_xy = std::make_shared<swri_transform_util::LocalXyWgs84Util>(
+    kLatitude, kLongitude, kReferenceAngle);
+  const swri_transform_util::Transform transform(
+    std::make_shared<swri_transform_util::TfToWgs84Transform>(MakeRotatedTf(), local_xy));
+
+  // Measure the transformed axes in meters east and north.
+  const swri_transform_util::LocalXyWgs84Util east_north(kLatitude, kLongitude);
+  const auto to_east_north = [&](const tf2::Vector3 & point) {
+      const tf2::Vector3 wgs84 = transform * point;
+      double east = 0.0;
+      double north = 0.0;
+      east_north.ToLocalXy(wgs84.y(), wgs84.x(), east, north);
+      return tf2::Vector3(east, north, wgs84.z());
+    };
+
+  const tf2::Vector3 origin = to_east_north(tf2::Vector3(0.0, 0.0, 0.0));
+  for (const tf2::Vector3 & axis : kAxes) {
+    ExpectNear(
+      to_east_north(axis) - origin, tf2::quatRotate(transform.GetOrientation(), axis), 1e-5);
+  }
+
+  ExpectSameRotation(transform.GetOrientation().inverse(), transform.Inverse().GetOrientation());
+}
+
+TEST(TransformOrientationTests, TfToUtmMatchesTheTransformedAxes)
+{
+  auto local_xy = std::make_shared<swri_transform_util::LocalXyWgs84Util>(
+    kLatitude, kLongitude, kReferenceAngle);
+  const swri_transform_util::Transform transform(
+    std::make_shared<swri_transform_util::TfToUtmTransform>(
+      MakeRotatedTf(), std::make_shared<swri_transform_util::UtmUtil>(), local_xy,
+      swri_transform_util::GetZone(kLongitude), swri_transform_util::GetBand(kLatitude)));
+
+  // UTM scales distances by 0.9996 on the central meridian.
+  const tf2::Vector3 origin = transform * tf2::Vector3(0.0, 0.0, 0.0);
+  for (const tf2::Vector3 & axis : kAxes) {
+    ExpectNear(
+      transform * axis - origin, tf2::quatRotate(transform.GetOrientation(), axis), 1e-3);
+  }
+
+  ExpectSameRotation(transform.GetOrientation().inverse(), transform.Inverse().GetOrientation());
 }
