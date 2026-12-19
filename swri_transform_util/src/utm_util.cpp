@@ -148,7 +148,7 @@ void UtmUtil::UtmData::ToUtm(
   PJ_COORD c_out;
 
   // Get easting and northing values.
-  PJ * projection = (band <= 'N') ? P_ll_south_[zone - 1] : P_ll_north_[zone - 1];
+  PJ * projection = (band < 'N') ? P_ll_south_[zone - 1] : P_ll_north_[zone - 1];
   if (projection == nullptr) {
     easting = NAN;
     northing = NAN;
@@ -186,7 +186,7 @@ void UtmUtil::UtmData::ToLatLon(
   PJ_COORD c = proj_coord(easting, northing, 0.0, 0.0);
   PJ_COORD c_out;
 
-  PJ * projection = (band <= 'N') ? P_ll_south_[zone - 1] : P_ll_north_[zone - 1];
+  PJ * projection = (band < 'N') ? P_ll_south_[zone - 1] : P_ll_north_[zone - 1];
   if (projection == nullptr) {
     latitude = NAN;
     longitude = NAN;

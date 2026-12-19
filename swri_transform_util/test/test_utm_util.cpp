@@ -140,6 +140,45 @@ TEST(UtmUtilTests, ToWgs84)
   EXPECT_FLOAT_EQ(138.530556, lon);
 }
 
+// Band N, from 0 to 8 degrees north, is the first band of the northern hemisphere, so its
+// northings start from 0 at the equator.  The expected values were computed without PROJ.
+TEST(UtmUtilTests, BandNIsNorthern)
+{
+  swri_transform_util::UtmUtil utm_util;
+
+  double easting, northing;
+  int zone;
+  char band;
+
+  // SIN
+  utm_util.ToUtm(1.359167, 103.989444, zone, band, easting, northing);
+  EXPECT_EQ(48, zone);
+  EXPECT_EQ('N', band);
+  EXPECT_NEAR(387575.98, easting, 0.01);
+  EXPECT_NEAR(150252.59, northing, 0.01);
+
+  double lat, lon;
+  utm_util.ToLatLon(48, 'N', 387575.98, 150252.59, lat, lon);
+  EXPECT_NEAR(1.359167, lat, 0.0000005);
+  EXPECT_NEAR(103.989444, lon, 0.0000005);
+
+  // The top of the band
+  utm_util.ToUtm(7.999, 103.989444, zone, band, easting, northing);
+  EXPECT_EQ('N', band);
+  EXPECT_NEAR(388631.69, easting, 0.01);
+  EXPECT_NEAR(884323.98, northing, 0.01);
+
+  // The equator belongs to band N
+  utm_util.ToUtm(0.0, 103.989444, zone, band, easting, northing);
+  EXPECT_EQ('N', band);
+  EXPECT_NEAR(0.0, northing, 0.01);
+
+  // Band M, just south of the equator, has the southern false northing
+  utm_util.ToUtm(-0.0000001, 103.989444, zone, band, easting, northing);
+  EXPECT_EQ('M', band);
+  EXPECT_NEAR(9999999.99, northing, 0.01);
+}
+
 TEST(UtmUtilTests, Continuity)
 {
   swri_transform_util::UtmUtil utm_util;
