@@ -37,6 +37,7 @@ from gps_msgs.msg import GPSFix
 import launch
 from launch_ros.actions import Node
 import launch_testing
+from launch_testing.util.proc_lookup import NoMatchingProcessException
 import pytest
 import rclpy
 
@@ -140,8 +141,13 @@ class LatLonTfEchoOriginTest(unittest.TestCase):
             publisher.publish(origin)
             # waitFor() searches stderr unless told otherwise, and the node
             # reports on stdout.
-            reported = proc_output.waitFor(
-                OUTPUT_RE, process=echo, timeout=0.5, stream='stdout')
+            try:
+                reported = proc_output.waitFor(
+                    OUTPUT_RE, process=echo, timeout=0.5, stream='stdout')
+            except NoMatchingProcessException:
+                # waitFor() raises this, rather than returning False, if the
+                # node is slow to start and hasn't printed anything yet.
+                pass
         self.assertTrue(reported, 'lat_lon_tf_echo never reported a position')
 
         text = ''.join(output.text.decode()
