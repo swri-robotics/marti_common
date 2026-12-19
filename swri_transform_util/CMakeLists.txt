@@ -218,6 +218,7 @@ if(BUILD_TESTING)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/lat_lon_tf_echo.test.py TIMEOUT 180)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/lat_lon_tf_echo_unsupported_origin.test.py)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/gps_transform_publisher.test.py)
+  add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/obstacle_transformer.test.py)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_invalid_gps.test.py)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_invalid_navsat.test.py)
   # The "custom" functionality appears to be gone in ROS 2.

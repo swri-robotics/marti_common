@@ -39,6 +39,8 @@
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_listener.hpp>
 
 #include "swri_transform_util/transform.h"
 #include "swri_transform_util/transform_manager.h"
@@ -67,6 +69,17 @@ private:
   void InitTransformManager()
   {
     tf_manager_ = std::make_shared<swri_transform_util::TransformManager>(shared_from_this());
+    tf_buf_ = std::make_shared<tf2_ros::Buffer>(this->get_clock());
+    tf_buf_->setUsingDedicatedThread(true);
+    // tf2_ros 0.46.1 removed the deprecated constructor overload that accepted a
+    // Node::SharedPtr, requiring a bare node reference instead.
+#if USE_NEW_TF2_ROS_CTORS
+    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buf_, *this, false);
+#else
+    tf_listener_ = std::make_shared<tf2_ros::TransformListener>(
+      *tf_buf_, shared_from_this(), false);
+#endif
+    tf_manager_->Initialize(tf_buf_);
   }
 
   void handleObstacleArray(const marti_nav_msgs::msg::ObstacleArray::ConstSharedPtr & obj)
@@ -120,6 +133,10 @@ private:
 
   // parameters
   std::string output_frame_;
+
+  // The listener uses the buffer, so the buffer is declared first.
+  std::shared_ptr<tf2_ros::Buffer> tf_buf_;
+  std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
 
   std::shared_ptr<swri_transform_util::TransformManager> tf_manager_;
 };
