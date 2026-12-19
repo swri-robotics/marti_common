@@ -156,6 +156,52 @@ TEST(GeoreferenceTests, OneTiepointNeedsNonzeroPixelScale)
   EXPECT_FALSE(georeference.Load());
 }
 
+TEST(GeoreferenceTests, CopyConvertsCoordinatesAndPixels)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("copy", "[0.5, -0.5]"));
+  ASSERT_TRUE(georeference.Load());
+
+  const swri_transform_util::GeoReference copy(georeference);
+
+  double x = 0.0;
+  double y = 0.0;
+  copy.GetCoordinate(110, 220, x, y);
+  EXPECT_NEAR(500005.0, x, 1e-3);
+  EXPECT_NEAR(2999990.0, y, 1e-3);
+
+  int column = 0;
+  int row = 0;
+  EXPECT_NO_THROW(copy.GetPixel(500005.25, 2999989.75, column, row));
+  EXPECT_EQ(110, column);
+  EXPECT_EQ(220, row);
+}
+
+TEST(GeoreferenceTests, CopyIsUnchangedByReloadingTheOriginal)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("copy_reload", "[0.5, -0.5]"));
+  ASSERT_TRUE(georeference.Load());
+
+  const swri_transform_util::GeoReference copy(georeference);
+
+  // Load the same file again, with a different scale.
+  WriteOneTiepointGeo("copy_reload", "[2.0, -2.0]");
+  ASSERT_TRUE(georeference.Load());
+
+  double x = 0.0;
+  double y = 0.0;
+  copy.GetCoordinate(110, 220, x, y);
+  EXPECT_NEAR(500005.0, x, 1e-3);
+  EXPECT_NEAR(2999990.0, y, 1e-3);
+
+  int column = 0;
+  int row = 0;
+  EXPECT_NO_THROW(copy.GetPixel(500005.25, 2999989.75, column, row));
+  EXPECT_EQ(110, column);
+  EXPECT_EQ(220, row);
+}
+
 TEST(GeoreferenceTests, LoadFailsForAMissingFile)
 {
   swri_transform_util::GeoReference georeference(::testing::TempDir() + "no_such_file.geo");

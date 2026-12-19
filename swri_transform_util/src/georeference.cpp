@@ -84,7 +84,13 @@ GeoReference::GeoReference(
   extension_(geo.extension_),
   datum_(geo.datum_),
   projection_(geo.projection_),
-  transform_(geo.transform_),
+  // Copying a cv::Mat shares its data, and Load() can write to it in place.
+  transform_(geo.transform_.clone()),
+  inverse_transform_(geo.inverse_transform_.clone()),
+  pixels_(geo.pixels_.clone()),
+  coordinates_(geo.coordinates_.clone()),
+  x_offset_(geo.x_offset_),
+  y_offset_(geo.y_offset_),
   logger_(logger)
 {
 }
