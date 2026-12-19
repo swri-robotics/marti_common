@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <system_error>
 
 #include <opencv2/calib3d.hpp>
 #include <opencv2/core.hpp>
@@ -90,8 +91,15 @@ GeoReference::GeoReference(
 
 bool GeoReference::Load()
 {
-  // LoadFile() throws when the file can't be opened or isn't YAML, and
-  // reading a directory throws std::ios_base::failure.
+  // yaml-cpp leaks its read buffer when reading the file throws, as it does
+  // for a directory, so don't give it one.
+  std::error_code error;
+  if (std::filesystem::is_directory(path_, error)) {
+    RCLCPP_ERROR(logger_, "Failed to load file %s: it is a directory", path_.c_str());
+    return false;
+  }
+
+  // LoadFile() throws when the file can't be opened or isn't YAML.
   YAML::Node doc;
   try {
     doc = YAML::LoadFile(path_);
