@@ -58,7 +58,7 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
 | :--- | :--- | :--- | :--- |
 | `swri_transform_util::DynamicTransformPublisher` (`dynamic_transform_publisher`) | — | `/tf` | `parent_frame` (`""`), `child_frame` (`""`), `rate` (`50.0`), `stamp_offset` (`1.0`), `x`/`y`/`z` (`0.0`), `roll`/`pitch`/`yaw` (`0.0`) |
 | `swri_transform_util::GpsTransformPublisher` (`gps_transform_publisher`) | `gps` (`gps_msgs/msg/GPSFix`), `/tf`, `/local_xy_origin` | `/tf` | `parent_frame_id` (`"map"`), `child_frame_id` (`"base_link"`) |
-| `swri_transform_util::ObstacleTransformer` (`obstacle_transformer`) | `object_array` (`marti_nav_msgs/msg/ObstacleArray`) | `viz_array` (`marti_nav_msgs/msg/ObstacleArray`) | `output_frame` (`"/wgs84"`) |
+| `swri_transform_util::ObstacleTransformer` (`obstacle_transformer`) | `object_array` (`marti_nav_msgs/msg/ObstacleArray`), `/tf`, `/local_xy_origin` | `viz_array` (`marti_nav_msgs/msg/ObstacleArray`) | `output_frame` (`"/wgs84"`) |
 
 ### `lat_lon_tf_echo`
 
