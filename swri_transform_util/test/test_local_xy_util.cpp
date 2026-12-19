@@ -26,15 +26,19 @@
 //
 // *****************************************************************************
 
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <initializer_list>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
 #include "gtest/gtest.h"
 
+#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include "swri_transform_util/local_xy_util.h"
@@ -282,6 +286,90 @@ TEST(LocalXyUtilTests, IgnoreReferenceAngleParameter)
   local_xy_util.ResetInitialization();
   local_xy_util.ReceiveOrigin("map");
   EXPECT_FLOAT_EQ(90.0, local_xy_util.ReferenceAngle());
+}
+
+/// A conversion has to use one origin or the other, and not parts of both.
+TEST(LocalXyUtilTests, ConversionsUseOneOriginWhileItChanges)
+{
+  const swri_transform_util::LocalXyWgs84Util first(29.45, -98.61, 0.0);
+  const swri_transform_util::LocalXyWgs84Util second(-33.95, 151.18, 90.0);
+
+  double first_lat, first_lon, second_lat, second_lon;
+  ASSERT_TRUE(first.ToWgs84(1000.0, 0.0, first_lat, first_lon));
+  ASSERT_TRUE(second.ToWgs84(1000.0, 0.0, second_lat, second_lon));
+
+  swri_transform_util::LocalXyWgs84Util changing(first);
+  std::atomic<bool> done(false);
+  std::thread writer([&]() {
+      while (!done) {
+        changing = second;
+        changing = first;
+      }
+    });
+
+  int mixed = 0;
+  for (int i = 0; i < 10000; i++) {
+    double lat = 0.0;
+    double lon = 0.0;
+    changing.ToWgs84(1000.0, 0.0, lat, lon);
+    if (!(lat == first_lat && lon == first_lon) && !(lat == second_lat && lon == second_lon)) {
+      mixed++;
+    }
+  }
+  done = true;
+  writer.join();
+
+  EXPECT_EQ(0, mixed);
+}
+
+TEST(LocalXyUtilTests, ResetGetsTheNewOriginFromAnotherThread)
+{
+  // Use a topic of its own, since a launch test runs this with another origin.
+  auto node = std::make_shared<rclcpp::Node>(
+    "reset_from_thread_test",
+    rclcpp::NodeOptions().arguments(
+      {"--ros-args", "-r", "/local_xy_origin:=/reset_from_thread_test_origin"}));
+  rclcpp::QoS latching_qos(1);
+  latching_qos.transient_local();
+  auto publisher = node->create_publisher<geometry_msgs::msg::PoseStamped>(
+    "/local_xy_origin", latching_qos);
+
+  swri_transform_util::LocalXyWgs84Util local_xy_util(0.0, 0.0, 0.0, 0.0, node);
+
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  std::atomic<bool> spinning(true);
+  std::thread spinner([&]() {
+      while (spinning) {
+        executor.spin_once(std::chrono::milliseconds(10));
+      }
+    });
+
+  for (int i = 1; i <= 10; i++) {
+    geometry_msgs::msg::PoseStamped origin;
+    origin.header.frame_id = "origin_" + std::to_string(i);
+    origin.pose.position.y = i;
+    origin.pose.position.x = -i;
+    origin.pose.orientation.w = 1.0;
+    publisher->publish(origin);
+    local_xy_util.ResetInitialization();
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    double x, y;
+    while (!local_xy_util.ToLocalXy(i, -i, x, y) &&
+      std::chrono::steady_clock::now() < deadline)
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+
+    EXPECT_TRUE(local_xy_util.Initialized()) << "origin " << i;
+    EXPECT_EQ(origin.header.frame_id, local_xy_util.Frame());
+    EXPECT_NEAR(i, local_xy_util.ReferenceLatitude(), 1e-9);
+    EXPECT_NEAR(-i, local_xy_util.ReferenceLongitude(), 1e-9);
+  }
+
+  spinning = false;
+  spinner.join();
 }
 
 TEST(LocalXyUtilTests, TestOffset1)
