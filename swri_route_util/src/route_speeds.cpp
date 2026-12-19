@@ -403,10 +403,10 @@ void speedsForObstacles(
   const SpeedForObstaclesParameters & p,
   rclcpp::Logger logger)
 {
-  tf2::Vector3 local_fl(p.origin_to_left_m_, p.origin_to_left_m_, 0.0);
-  tf2::Vector3 local_fr(p.origin_to_left_m_, -p.origin_to_right_m_, 0.0);
-  tf2::Vector3 local_br(-p.origin_to_right_m_, -p.origin_to_right_m_, 0.0);
-  tf2::Vector3 local_bl(-p.origin_to_right_m_, p.origin_to_left_m_, 0.0);
+  tf2::Vector3 local_fl(p.origin_to_front_m_, p.origin_to_left_m_, 0.0);
+  tf2::Vector3 local_fr(p.origin_to_front_m_, -p.origin_to_right_m_, 0.0);
+  tf2::Vector3 local_br(-p.origin_to_rear_m_, -p.origin_to_right_m_, 0.0);
+  tf2::Vector3 local_bl(-p.origin_to_rear_m_, p.origin_to_left_m_, 0.0);
   double car_r = 0.0;
   car_r = std::max(car_r, local_fl.length());
   car_r = std::max(car_r, local_fr.length());
