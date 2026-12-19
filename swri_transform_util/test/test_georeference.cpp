@@ -156,6 +156,32 @@ TEST(GeoreferenceTests, OneTiepointNeedsNonzeroPixelScale)
   EXPECT_FALSE(georeference.Load());
 }
 
+TEST(GeoreferenceTests, LoadFailsForAMissingFile)
+{
+  swri_transform_util::GeoReference georeference(::testing::TempDir() + "no_such_file.geo");
+  bool loaded = true;
+  EXPECT_NO_THROW(loaded = georeference.Load());
+  EXPECT_FALSE(loaded);
+}
+
+TEST(GeoreferenceTests, LoadFailsForADirectory)
+{
+  swri_transform_util::GeoReference georeference(::testing::TempDir());
+  bool loaded = true;
+  EXPECT_NO_THROW(loaded = georeference.Load());
+  EXPECT_FALSE(loaded);
+}
+
+TEST(GeoreferenceTests, LoadFailsForAFileThatIsNotYaml)
+{
+  const std::string filename = ::testing::TempDir() + "not_yaml.geo";
+  std::ofstream(filename) << "image_path: [tiles\n  : {\n";
+  swri_transform_util::GeoReference georeference(filename);
+  bool loaded = true;
+  EXPECT_NO_THROW(loaded = georeference.Load());
+  EXPECT_FALSE(loaded);
+}
+
 // TODO(malban): Test coordinate/pixel transforms with three or more tie points.
 
 // Run all the tests that were declared with TEST()
