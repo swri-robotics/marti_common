@@ -154,26 +154,33 @@ void fillOrientations(
 
   // Assign each degenerate orientation the orientation of the nearest point
   // that has a valid one, or of the later point if two are equally near.
-  // There is probably a better way to do this.
   //
-  // next_valid[i] is the first valid point after i.  Finding these in one
-  // pass, instead of searching around each degenerate point, keeps long
-  // routes with many repeated points from taking minutes.
-  const size_t none = route.points.size();
-  std::vector<size_t> next_valid(route.points.size(), none);
-  for (size_t i = route.points.size() - 1; i > 0; --i) {
-    next_valid[i - 1] = degenerate[i] ? next_valid[i] : i;
-  }
-
-  size_t previous = none;
-  for (size_t i = 0; i < route.points.size(); ++i) {
-    if (!degenerate[i]) {
-      previous = i;
+  // The nearest valid points to a run of degenerate points are the ones on
+  // either side of it, so the first half of the run takes the orientation
+  // before it and the rest takes the one after.  A run at an end of the route
+  // only has one of them.
+  const size_t size = route.points.size();
+  size_t begin = 0;
+  while (begin < size) {
+    if (!degenerate[begin]) {
+      ++begin;
       continue;
     }
-    const size_t next = next_valid[i];
-    const bool use_next = previous == none || (next != none && next - i <= i - previous);
-    route.points[i].setOrientation(route.points[use_next ? next : previous].orientation());
+    size_t end = begin;
+    while (end < size && degenerate[end]) {
+      ++end;
+    }
+    size_t middle = begin + (end - begin) / 2;
+    if (begin == 0) {
+      middle = begin;
+    } else if (end == size) {
+      middle = end;
+    }
+    for (size_t i = begin; i < end; ++i) {
+      route.points[i].setOrientation(
+        route.points[i < middle ? begin - 1 : end].orientation());
+    }
+    begin = end;
   }
 
   RCLCPP_WARN(
