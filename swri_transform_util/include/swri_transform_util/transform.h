@@ -124,7 +124,8 @@ public:
    * Get the orientation of this transform
    *
    * Get the orientation of this transform by getting the vector between
-   * the origin point and a point offset 1 on the x axis.
+   * the origin point and a point offset 1 on the x axis. If that vector points
+   * along the negative x axis, the orientation is a half turn about the z axis.
    * @return The orientation component of the transform
    */
   virtual tf2::Quaternion GetOrientation() const
@@ -135,15 +136,23 @@ public:
     tf2::Vector3 origin;
     Transform(tf2::Vector3(0, 0, 0), origin);
 
-    tf2::Vector3 vector = offset - origin;
+    tf2::Vector3 vector = (offset - origin).normalized();
 
     // Use the "half-way quaternion method" of summing and normalizing a
     // quaternion with twice the rotation between the vector and the x-axis and
     // the zero rotation.
 
     tf2::Vector3 cross = tf2::Vector3(1, 0, 0).cross(vector);
-    double w = vector.length() + tf2::Vector3(1, 0, 0).dot(vector);
-    return tf2::Quaternion(cross.x(), cross.y(), cross.z(), w).normalized();
+    double w = 1.0 + tf2::Vector3(1, 0, 0).dot(vector);
+    tf2::Quaternion orientation(cross.x(), cross.y(), cross.z(), w);
+
+    // The sum is zero for a half turn, so it has no direction to normalize. Any
+    // axis perpendicular to x would do; use z, as for a change of heading. Within
+    // 1e-8 radians of a half turn, rounding in the sum would be the larger error.
+    if (orientation.length2() < 1e-16) {
+      return tf2::Quaternion(0, 0, 1, 0);
+    }
+    return orientation.normalized();
   }
 
   virtual std::shared_ptr<TransformImpl> Inverse() const = 0;

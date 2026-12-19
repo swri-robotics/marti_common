@@ -88,6 +88,30 @@ constexpr double kLatitude = 29.45;
 constexpr double kLongitude = -99.0;
 constexpr double kReferenceAngle = 35.0;
 
+/// Maps the x axis to a given vector, and uses the default GetOrientation().
+class XAxisTransform : public swri_transform_util::TransformImpl,
+  public swri_transform_util::Tf2StampStampInterface
+{
+public:
+  explicit XAxisTransform(const tf2::Vector3 & x_axis)
+  : x_axis_(x_axis)
+  {
+  }
+
+  void Transform(const tf2::Vector3 & v_in, tf2::Vector3 & v_out) const override
+  {
+    v_out = x_axis_ * v_in.x();
+  }
+
+  swri_transform_util::TransformImplPtr Inverse() const override
+  {
+    return nullptr;
+  }
+
+private:
+  tf2::Vector3 x_axis_;
+};
+
 const tf2::Vector3 kAxes[] = {
   tf2::Vector3(1.0, 0.0, 0.0), tf2::Vector3(0.0, 1.0, 0.0), tf2::Vector3(0.0, 0.0, 1.0)};
 }  // namespace
@@ -258,4 +282,40 @@ TEST(TransformOrientationTests, TfToUtmMatchesTheTransformedAxes)
   }
 
   ExpectSameRotation(transform.GetOrientation().inverse(), transform.Inverse().GetOrientation());
+}
+
+TEST(TransformOrientationTests, DefaultOrientationTurnsTheXAxis)
+{
+  const tf2::Vector3 directions[] = {
+    tf2::Vector3(1.0, 0.0, 0.0),
+    tf2::Vector3(0.0, 1.0, 0.0),
+    tf2::Vector3(0.6, 0.0, -0.8),
+    // A half turn, and turns that are almost one
+    tf2::Vector3(-1.0, 0.0, 0.0),
+    tf2::Vector3(-1.0, 1e-200, 0.0),
+    tf2::Vector3(-1.0, 1e-14, 0.0),
+    tf2::Vector3(-1.0, 0.0, 1e-9),
+    tf2::Vector3(-1.0, 0.0, 2e-8),
+    tf2::Vector3(-1.0, -1e-4, 1e-4)};
+
+  for (const tf2::Vector3 & direction : directions) {
+    // The transform may scale distances, as meters to degrees does.
+    for (double scale : {1e-5, 1.0, 1e5}) {
+      SCOPED_TRACE(
+        "x axis to (" + std::to_string(direction.x()) + ", " + std::to_string(direction.y()) +
+        ", " + std::to_string(direction.z()) + ") scaled by " + std::to_string(scale));
+      const tf2::Quaternion orientation =
+        XAxisTransform(direction * scale).GetOrientation();
+      EXPECT_NEAR(1.0, orientation.length(), 1e-9);
+      ExpectNear(
+        direction.normalized(), tf2::quatRotate(orientation, tf2::Vector3(1.0, 0.0, 0.0)), 1e-7);
+    }
+  }
+}
+
+TEST(TransformOrientationTests, DefaultOrientationHalfTurnIsAboutZ)
+{
+  const tf2::Quaternion orientation =
+    XAxisTransform(tf2::Vector3(-1.0, 0.0, 0.0)).GetOrientation();
+  ExpectSameRotation(tf2::Quaternion(0.0, 0.0, 1.0, 0.0), orientation);
 }
