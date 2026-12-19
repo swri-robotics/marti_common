@@ -32,6 +32,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <filesystem>
 
 #include <opencv2/calib3d.hpp>
@@ -89,7 +90,15 @@ GeoReference::GeoReference(
 
 bool GeoReference::Load()
 {
-  YAML::Node doc = YAML::LoadFile(path_);
+  // LoadFile() throws when the file can't be opened or isn't YAML, and
+  // reading a directory throws std::ios_base::failure.
+  YAML::Node doc;
+  try {
+    doc = YAML::LoadFile(path_);
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR(logger_, "Failed to load file %s: %s", path_.c_str(), e.what());
+    return false;
+  }
   if (!doc) {
     RCLCPP_ERROR(logger_, "Failed to load file: %s", path_.c_str());
     return false;
