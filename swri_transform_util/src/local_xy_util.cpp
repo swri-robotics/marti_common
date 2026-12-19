@@ -44,6 +44,30 @@
 
 namespace swri_transform_util
 {
+namespace
+{
+constexpr char kFrameParameter[] = "local_xy_frame";
+constexpr char kIgnoreReferenceAngleParameter[] = "local_xy_ignore_reference_angle";
+
+// Several objects can share a node, and the node may have declared the
+// parameters itself, so only declare the ones that are missing.
+void DeclareOriginParameters(rclcpp::Node & node)
+{
+  if (!node.has_parameter(kFrameParameter)) {
+    rcl_interfaces::msg::ParameterDescriptor desc;
+    desc.description = "Frame of the local XY origin, used when the origin message has none";
+    node.declare_parameter<std::string>(kFrameParameter, "map", desc);
+  }
+
+  if (!node.has_parameter(kIgnoreReferenceAngleParameter)) {
+    rcl_interfaces::msg::ParameterDescriptor desc;
+    desc.description =
+      "Point the local X axis east, whatever the orientation in the local XY origin message";
+    node.declare_parameter<bool>(kIgnoreReferenceAngleParameter, false, desc);
+  }
+}
+}  // namespace
+
 inline
 double getYaw(const geometry_msgs::msg::Quaternion & q)
 {
@@ -111,6 +135,10 @@ LocalXyWgs84Util::LocalXyWgs84Util(
   frame_("map"),
   initialized_(false)
 {
+  if (node_) {
+    DeclareOriginParameters(*node_);
+  }
+
   // HandleOrigin() takes its angle in radians, matching the yaw it is given
   // when an origin arrives over a topic, while this constructor documents its
   // own angle in degrees.
@@ -129,6 +157,7 @@ LocalXyWgs84Util::LocalXyWgs84Util(rclcpp::Node::SharedPtr node)
   initialized_(false)
 {
   if (node_) {
+    DeclareOriginParameters(*node_);
     RCLCPP_INFO(node_->get_logger(), "Subscribing to /local_xy_origin");
   }
 
@@ -198,12 +227,21 @@ void LocalXyWgs84Util::Initialize()
 
 void LocalXyWgs84Util::HandlePoseStamped(const geometry_msgs::msg::PoseStamped::UniquePtr pose)
 {
+  const bool ignore_reference_angle =
+    node_->get_parameter(kIgnoreReferenceAngleParameter).as_bool();
+
+  // Older bag files can have an origin without a frame.
+  std::string frame = pose->header.frame_id;
+  if (frame.empty()) {
+    frame = node_->get_parameter(kFrameParameter).as_string();
+  }
+
   HandleOrigin(
     pose->pose.position.y,
     pose->pose.position.x,
     pose->pose.position.z,
-    getYaw(pose->pose.orientation),
-    pose->header.frame_id);
+    ignore_reference_angle ? 0.0 : getYaw(pose->pose.orientation),
+    frame);
 }
 
 void LocalXyWgs84Util::HandleOrigin(
@@ -214,37 +252,14 @@ void LocalXyWgs84Util::HandleOrigin(
   std::string const & frame_id)
 {
   if (!initialized_) {
-    bool ignore_reference_angle = false;
-    if (node_) {
-      node_->get_parameter_or(
-        "/local_xy_ignore_reference_angle", ignore_reference_angle,
-        ignore_reference_angle);
-    }
-
     local_cartesian_->Reset(latitude, longitude, altitude);
 
-    if (!ignore_reference_angle) {
-      reference_angle_ = angle;
+    frame_ = frame_id;
+    if (!frame_.empty() && frame_[0] == '/') {
+      frame_.erase(0, 1);
     }
 
-    std::string frame = frame_id;
-
-    if (frame.empty()) {
-      // If the origin has an empty frame id, look for a frame in
-      // the global parameter /local_xy_frame.  This provides
-      // compatibility with older bag files.
-      frame = frame_;
-      if (node_) {
-        node_->get_parameter_or("/local_xy_frame", frame, frame_);
-      }
-    } else {
-      if (frame[0] == '/') {
-        frame.erase(0, 1);
-      }
-    }
-
-    frame_ = frame;
-    reference_angle_ = swri_math_util::WrapRadians(reference_angle_, 0);
+    reference_angle_ = swri_math_util::WrapRadians(angle, 0);
 
     cos_angle_ = std::cos(reference_angle_);
     sin_angle_ = std::sin(reference_angle_);

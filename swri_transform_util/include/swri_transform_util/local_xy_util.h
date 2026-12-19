@@ -102,6 +102,15 @@ void Wgs84FromLocalXy(
    * It is strongly recommended to use 0 degrees for the angle. This
    * corresponds to the X-axis of the ortho-rectified frame pointing east.
    *
+   * An object that is given a node declares these parameters on it, unless the
+   * node already has them. They are read when an origin arrives on
+   * /local_xy_origin, so a later change applies to the next origin after
+   * ResetInitialization().
+   *
+   *  - local_xy_frame (string, default "map"): frame to use when the origin
+   *    message has an empty frame ID.
+   *  - local_xy_ignore_reference_angle (bool, default false): use 0 degrees for
+   *    the angle, whatever the orientation in the origin message.
    */
 class LocalXyWgs84Util
 {
