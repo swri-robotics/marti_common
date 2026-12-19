@@ -181,6 +181,12 @@ void UtmUtil::UtmData::ToLatLon(
   double & latitude,
   double & longitude) const
 {
+  if (zone < 1 || zone > 60) {
+    latitude = NAN;
+    longitude = NAN;
+    return;
+  }
+
   std::unique_lock<std::mutex> lock(mutex_);
 
   PJ_COORD c = proj_coord(easting, northing, 0.0, 0.0);
