@@ -162,6 +162,36 @@ TEST(LocalXyUtilTests, TestCopy)
   }
 }
 
+TEST(LocalXyUtilTests, ResetWithoutANodeKeepsTheOrigin)
+{
+  swri_transform_util::LocalXyWgs84Util local_xy_util(29.45196669, -98.61370577);
+  local_xy_util.ResetInitialization();
+
+  EXPECT_TRUE(local_xy_util.Initialized());
+  EXPECT_FLOAT_EQ(29.45196669, local_xy_util.ReferenceLatitude());
+  EXPECT_FLOAT_EQ(-98.61370577, local_xy_util.ReferenceLongitude());
+}
+
+TEST(LocalXyUtilTests, ResetWithANodeForgetsTheOrigin)
+{
+  swri_transform_util::LocalXyWgs84Util local_xy_util(
+    29.45196669, -98.61370577, 0.0, 0.0, std::make_shared<rclcpp::Node>("reset_test"));
+  ASSERT_TRUE(local_xy_util.Initialized());
+  local_xy_util.ResetInitialization();
+
+  EXPECT_FALSE(local_xy_util.Initialized());
+}
+
+TEST(LocalXyUtilTests, NullNodeIsNeverInitialized)
+{
+  const rclcpp::Node::SharedPtr node;
+  swri_transform_util::LocalXyWgs84Util local_xy_util(node);
+  EXPECT_FALSE(local_xy_util.Initialized());
+
+  double x, y;
+  EXPECT_FALSE(local_xy_util.ToLocalXy(29.45, -98.61, x, y));
+}
+
 TEST(LocalXyUtilTests, TestOffset1)
 {
   swri_transform_util::LocalXyWgs84Util local_xy_util(29.45196669, -98.61370577);

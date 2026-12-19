@@ -149,6 +149,13 @@ bool UtmTransformer::Initialize()
     return false;
   }
 
+  if (!tf_buffer_) {
+    RCLCPP_ERROR_THROTTLE(
+      logger_, LookupLogClock(), kLookupLogThrottleMs,
+      "UtmTransformer::Initialize: No TF buffer has been set!");
+    return false;
+  }
+
   if (local_xy_util_->Initialized()) {
     std::string local_xy_frame = local_xy_util_->Frame();
     if (tf_buffer_->_frameExists(local_xy_frame)) {

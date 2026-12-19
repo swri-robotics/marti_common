@@ -32,10 +32,14 @@
 #include "gtest/gtest.h"
 
 #include <geometry_msgs/msg/transform_stamped.hpp>
+#include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
+#include <tf2/time.hpp>
+#include <tf2_ros/buffer.hpp>
 
+#include "swri_transform_util/frames.h"
 #include "swri_transform_util/local_xy_util.h"
 #include "swri_transform_util/transform.h"
 #include "swri_transform_util/utm_transformer.h"
@@ -318,4 +322,32 @@ TEST(TransformOrientationTests, DefaultOrientationHalfTurnIsAboutZ)
   const tf2::Quaternion orientation =
     XAxisTransform(tf2::Vector3(-1.0, 0.0, 0.0)).GetOrientation();
   ExpectSameRotation(tf2::Quaternion(0.0, 0.0, 1.0, 0.0), orientation);
+}
+
+template<typename T>
+class TransformerBufferTests : public ::testing::Test
+{
+};
+
+using TransformerTypes = ::testing::Types<
+  swri_transform_util::Wgs84Transformer, swri_transform_util::UtmTransformer>;
+TYPED_TEST_SUITE(TransformerBufferTests, TransformerTypes);
+
+TYPED_TEST(TransformerBufferTests, FailsUntilGivenABuffer)
+{
+  auto local_xy = std::make_shared<swri_transform_util::LocalXyWgs84Util>(kLatitude, kLongitude);
+  TypeParam transformer(local_xy);
+  // Each transformer can transform to TF from the frame it is named for.
+  const std::string source =
+    transformer.Supports().count(swri_transform_util::_utm_frame) > 0 ?
+    swri_transform_util::_utm_frame : swri_transform_util::_wgs84_frame;
+
+  swri_transform_util::Transform transform;
+  EXPECT_FALSE(transformer.GetTransform("base_link", source, tf2::TimePointZero, transform));
+
+  auto buffer = std::make_shared<tf2_ros::Buffer>(std::make_shared<rclcpp::Clock>());
+  buffer->setUsingDedicatedThread(true);
+  buffer->setTransform(MakeTf("map", "base_link", 5.0), "test", true);
+  static_cast<swri_transform_util::Transformer &>(transformer).Initialize(buffer, local_xy);
+  EXPECT_TRUE(transformer.GetTransform("base_link", source, tf2::TimePointZero, transform));
 }
