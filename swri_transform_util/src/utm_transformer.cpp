@@ -263,7 +263,8 @@ tf2::Quaternion TfToUtmTransform::GetOrientation() const
     0, 0,
     swri_math_util::ToRadians(local_xy_util_->ReferenceAngle()));
 
-  return GetStampedTransform().getRotation() * reference_angle;
+  // Transform() applies the TF rotation first, and then the reference angle.
+  return reference_angle * GetStampedTransform().getRotation();
 }
 
 TransformImplPtr TfToUtmTransform::Inverse() const

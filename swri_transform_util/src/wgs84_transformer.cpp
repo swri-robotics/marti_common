@@ -178,7 +178,8 @@ tf2::Quaternion TfToWgs84Transform::GetOrientation() const
   tf2::Quaternion reference_angle;
   reference_angle.setRPY(0, 0, swri_math_util::ToRadians(local_xy_util_->ReferenceAngle()));
 
-  return tf.getRotation() * reference_angle;
+  // Transform() applies the TF rotation first, and then the reference angle.
+  return reference_angle * tf.getRotation();
 }
 
 bool TfToWgs84Transform::Equals(const TransformImpl & other) const
