@@ -90,7 +90,9 @@ public:
   /**
    * Convert UTM easting and northing to WGS84 latitude and longitude.
    *
-   * @param[in]  zone       UTM zone.
+   * The latitude and longitude are set to NaN if the zone is invalid.
+   *
+   * @param[in]  zone       UTM zone, from 1 to 60.
    * @param[in]  band       UTM band.
    * @param[in]  easting    UTM easting in meters.
    * @param[in]  northing   UTM northing in meters.
@@ -159,7 +161,9 @@ public:
     /**
      * Convert UTM easting and northing to WGS84 latitude and longitude.
      *
-     * @param[in]  zone       UTM zone.
+     * The latitude and longitude are set to NaN if the zone is invalid.
+     *
+     * @param[in]  zone       UTM zone, from 1 to 60.
      * @param[in]  band       UTM band.
      * @param[in]  easting    UTM easting in meters.
      * @param[in]  northing   UTM northing in meters.

@@ -28,6 +28,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -177,6 +178,33 @@ TEST(UtmUtilTests, BandNIsNorthern)
   utm_util.ToUtm(-0.0000001, 103.989444, zone, band, easting, northing);
   EXPECT_EQ('M', band);
   EXPECT_NEAR(9999999.99, northing, 0.01);
+}
+
+TEST(UtmUtilTests, ToLatLonInvalidZone)
+{
+  swri_transform_util::UtmUtil utm_util;
+
+  const int invalid_zones[] = {
+    0, 61, -1, 1000, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()};
+
+  for (int zone : invalid_zones) {
+    for (char band : {'H', 'S'}) {
+      double lat = 0.0;
+      double lon = 0.0;
+      utm_util.ToLatLon(zone, band, 369877.0, 3756673.0, lat, lon);
+      EXPECT_TRUE(std::isnan(lat)) << "zone " << zone << ", band " << band;
+      EXPECT_TRUE(std::isnan(lon)) << "zone " << zone << ", band " << band;
+    }
+  }
+
+  // The first and last zones are valid
+  for (int zone : {1, 60}) {
+    double lat;
+    double lon;
+    utm_util.ToLatLon(zone, 'S', 500000.0, 3756673.0, lat, lon);
+    EXPECT_NEAR(33.95, lat, 0.01);
+    EXPECT_NEAR(zone * 6 - 183, lon, 0.0000005);
+  }
 }
 
 TEST(UtmUtilTests, Continuity)
