@@ -36,14 +36,6 @@
 #include "swri_transform_util/transform_util.h"
 #include <geometry_msgs/msg/pose_stamped.hpp>
 
-// Forward declaration to keep GeographicLib out of this package's exported
-// interface. The concrete type is only used in local_xy_util.cpp, so downstream
-// consumers neither compile against nor link to GeographicLib.
-namespace GeographicLib
-{
-class LocalCartesian;
-}
-
 namespace swri_transform_util
 {
 /**
@@ -111,6 +103,10 @@ void Wgs84FromLocalXy(
    *    message has an empty frame ID.
    *  - local_xy_ignore_reference_angle (bool, default false): use 0 degrees for
    *    the angle, whatever the orientation in the origin message.
+   *
+   * The member functions may be called from several threads at once, including
+   * while a new origin arrives. Each call uses one complete origin, but the
+   * origin can change between two calls.
    */
 class LocalXyWgs84Util
 {
@@ -167,8 +163,7 @@ public:
    * Destructor.
    *
    * Declared and defined out-of-line in the .cpp so that the unique_ptr to
-   * the forward-declared GeographicLib::LocalCartesian is destroyed where the
-   * complete type is visible.
+   * the forward-declared Impl is destroyed where the complete type is visible.
    */
   ~LocalXyWgs84Util();
 
@@ -180,7 +175,7 @@ public:
    *
    * @return True if initialized, false otherwise.
    */
-  bool Initialized() const {return initialized_;}
+  bool Initialized() const;
 
   /**
    * Reset to "not Initialized". Useful when the local_xy_origin
@@ -222,14 +217,14 @@ public:
    *
    * @return The TF frame ID corresponding to the local origin
    */
-  std::string Frame() const {return frame_;}
+  std::string Frame() const;
 
   /**
    * Return the TF frame ID corresponding to the local origin with a leading slash
    *
    * @return The TF frame ID corresponding to the local origin with a leading slash
    */
-  std::string NormalizedFrame() const {return NormalizeFrameId(frame_);}
+  std::string NormalizedFrame() const;
 
   /**
    * Convert WGS84 latitude and longitude to LocalXY.
@@ -268,7 +263,12 @@ protected:
 
   double reference_angle_;        //< Reference angle in radians ENU.
 
-  std::unique_ptr<GeographicLib::LocalCartesian> local_cartesian_;
+  // Holds the GeographicLib projection and the mutex that guards all of these
+  // members. It is only defined in local_xy_util.cpp, so that the mutex doesn't
+  // change the ABI of this class, and so that downstream consumers neither
+  // compile against nor link to GeographicLib.
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
 
   double cos_angle_;
   double sin_angle_;

@@ -32,7 +32,10 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <string>
+#include <utility>
 
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/quaternion.hpp>
@@ -121,6 +124,17 @@ void Wgs84FromLocalXy(
   local_xy.ToWgs84(x, y, latitude, longitude);
 }
 
+struct LocalXyWgs84Util::Impl
+{
+  GeographicLib::LocalCartesian local_cartesian;
+
+  // Don't hold this while calling into the node, which has locks of its own.
+  mutable std::shared_mutex mutex;
+};
+
+using ReadLock = std::shared_lock<std::shared_mutex>;
+using WriteLock = std::unique_lock<std::shared_mutex>;
+
 LocalXyWgs84Util::LocalXyWgs84Util(
   double reference_latitude,
   double reference_longitude,
@@ -129,7 +143,7 @@ LocalXyWgs84Util::LocalXyWgs84Util(
   rclcpp::Node::SharedPtr node)
 : node_(node),
   reference_angle_(reference_angle * swri_math_util::_deg_2_rad),
-  local_cartesian_(std::make_unique<GeographicLib::LocalCartesian>()),
+  impl_(std::make_unique<Impl>()),
   cos_angle_(0),
   sin_angle_(0),
   frame_("map"),
@@ -150,7 +164,7 @@ LocalXyWgs84Util::LocalXyWgs84Util(
 LocalXyWgs84Util::LocalXyWgs84Util(rclcpp::Node::SharedPtr node)
 : node_(node),
   reference_angle_(0),
-  local_cartesian_(std::make_unique<GeographicLib::LocalCartesian>()),
+  impl_(std::make_unique<Impl>()),
   cos_angle_(0),
   sin_angle_(0),
   frame_("map"),
@@ -165,35 +179,42 @@ LocalXyWgs84Util::LocalXyWgs84Util(rclcpp::Node::SharedPtr node)
 }
 
 LocalXyWgs84Util::LocalXyWgs84Util(const LocalXyWgs84Util & other)
-: node_(other.node_),
-  reference_angle_(other.reference_angle_),
-  local_cartesian_(std::make_unique<GeographicLib::LocalCartesian>(*other.local_cartesian_)),
-  cos_angle_(other.cos_angle_),
-  sin_angle_(other.sin_angle_),
-  frame_(other.frame_),
-  initialized_(other.initialized_)
+: reference_angle_(0),
+  impl_(std::make_unique<Impl>()),
+  cos_angle_(0),
+  sin_angle_(0),
+  frame_("map"),
+  initialized_(false)
 {
-  // The source's subscription callback is bound to the source's this
-  // pointer, so sharing it would leave this copy uninitialized forever and
-  // dangling if the source is destroyed first. Subscribe independently.
-  if (other.pose_sub_ && !initialized_) {
-    ResetInitialization();
-  }
+  *this = other;
 }
 
 LocalXyWgs84Util & LocalXyWgs84Util::operator=(const LocalXyWgs84Util & other)
 {
   if (this != &other) {
-    node_ = other.node_;
-    reference_angle_ = other.reference_angle_;
-    *local_cartesian_ = *other.local_cartesian_;
-    cos_angle_ = other.cos_angle_;
-    sin_angle_ = other.sin_angle_;
-    frame_ = other.frame_;
-    initialized_ = other.initialized_;
+    rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr old_sub;
+    bool waiting_for_origin = false;
+    {
+      WriteLock lock(impl_->mutex, std::defer_lock);
+      ReadLock other_lock(other.impl_->mutex, std::defer_lock);
+      std::lock(lock, other_lock);
 
-    pose_sub_.reset();
-    if (other.pose_sub_ && !initialized_) {
+      node_ = other.node_;
+      reference_angle_ = other.reference_angle_;
+      impl_->local_cartesian = other.impl_->local_cartesian;
+      cos_angle_ = other.cos_angle_;
+      sin_angle_ = other.sin_angle_;
+      frame_ = other.frame_;
+      initialized_ = other.initialized_;
+
+      old_sub = std::move(pose_sub_);
+      waiting_for_origin = node_ && !initialized_;
+    }
+
+    // The source's subscription callback is bound to the source's this
+    // pointer, so sharing it would leave this copy uninitialized forever and
+    // dangling if the source is destroyed first. Subscribe independently.
+    if (waiting_for_origin) {
       ResetInitialization();
     }
   }
@@ -202,23 +223,57 @@ LocalXyWgs84Util & LocalXyWgs84Util::operator=(const LocalXyWgs84Util & other)
 
 LocalXyWgs84Util::~LocalXyWgs84Util() = default;
 
+bool LocalXyWgs84Util::Initialized() const
+{
+  ReadLock lock(impl_->mutex);
+  return initialized_;
+}
+
+std::string LocalXyWgs84Util::Frame() const
+{
+  ReadLock lock(impl_->mutex);
+  return frame_;
+}
+
+std::string LocalXyWgs84Util::NormalizedFrame() const
+{
+  return NormalizeFrameId(Frame());
+}
+
 void LocalXyWgs84Util::ResetInitialization()
 {
-  if (!node_) {
+  rclcpp::Node::SharedPtr node;
+  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr old_sub;
+  {
+    WriteLock lock(impl_->mutex);
+    node = node_;
+    if (node) {
+      // Do this before subscribing. The new subscription's callback can run
+      // right away in another thread, and it ignores the origin, which is only
+      // sent once, if this is still initialized.
+      initialized_ = false;
+      old_sub = std::move(pose_sub_);
+    }
+  }
+
+  if (!node) {
     RCLCPP_ERROR(
       rclcpp::get_logger("swri_transform_util::LocalXyWgs84Util"),
       "Cannot wait for a new local XY origin without a node to subscribe to /local_xy_origin");
     return;
   }
 
-  std::string type;
   rclcpp::QoS latching_qos(1);
   latching_qos.transient_local();
-  pose_sub_ = node_->create_subscription<geometry_msgs::msg::PoseStamped>(
+  auto new_sub = node->create_subscription<geometry_msgs::msg::PoseStamped>(
     "/local_xy_origin",
     latching_qos,
     std::bind(&LocalXyWgs84Util::HandlePoseStamped, this, std::placeholders::_1));
-  initialized_ = false;
+
+  WriteLock lock(impl_->mutex);
+  if (!initialized_) {
+    pose_sub_.swap(new_sub);
+  }
 }
 
 void LocalXyWgs84Util::Initialize()
@@ -227,13 +282,19 @@ void LocalXyWgs84Util::Initialize()
 
 void LocalXyWgs84Util::HandlePoseStamped(const geometry_msgs::msg::PoseStamped::UniquePtr pose)
 {
+  rclcpp::Node::SharedPtr node;
+  {
+    ReadLock lock(impl_->mutex);
+    node = node_;
+  }
+
   const bool ignore_reference_angle =
-    node_->get_parameter(kIgnoreReferenceAngleParameter).as_bool();
+    node->get_parameter(kIgnoreReferenceAngleParameter).as_bool();
 
   // Older bag files can have an origin without a frame.
   std::string frame = pose->header.frame_id;
   if (frame.empty()) {
-    frame = node_->get_parameter(kFrameParameter).as_string();
+    frame = node->get_parameter(kFrameParameter).as_string();
   }
 
   HandleOrigin(
@@ -251,8 +312,14 @@ void LocalXyWgs84Util::HandleOrigin(
   double angle,
   std::string const & frame_id)
 {
-  if (!initialized_) {
-    local_cartesian_->Reset(latitude, longitude, altitude);
+  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr old_sub;
+  {
+    WriteLock lock(impl_->mutex);
+    if (initialized_) {
+      return;
+    }
+
+    impl_->local_cartesian.Reset(latitude, longitude, altitude);
 
     frame_ = frame_id;
     if (!frame_.empty() && frame_[0] == '/') {
@@ -264,13 +331,13 @@ void LocalXyWgs84Util::HandleOrigin(
     cos_angle_ = std::cos(reference_angle_);
     sin_angle_ = std::sin(reference_angle_);
 
-    RCUTILS_LOG_INFO(
-      "LocalXyWgs84Util initializing origin to lat: %f, lon: %f, alt: %f", latitude,
-      longitude, altitude);
-
-    pose_sub_.reset();
+    old_sub = std::move(pose_sub_);
     initialized_ = true;
   }
+
+  RCUTILS_LOG_INFO(
+    "LocalXyWgs84Util initializing origin to lat: %f, lon: %f, alt: %f", latitude,
+    longitude, altitude);
 }
 
 bool AreEquivalent(const LocalXyWgs84UtilPtr & lhs, const LocalXyWgs84UtilPtr & rhs)
@@ -293,22 +360,26 @@ bool AreEquivalent(const LocalXyWgs84UtilPtr & lhs, const LocalXyWgs84UtilPtr & 
 
 double LocalXyWgs84Util::ReferenceLongitude() const
 {
-  return local_cartesian_->LongitudeOrigin();
+  ReadLock lock(impl_->mutex);
+  return impl_->local_cartesian.LongitudeOrigin();
 }
 
 double LocalXyWgs84Util::ReferenceLatitude() const
 {
-  return local_cartesian_->LatitudeOrigin();
+  ReadLock lock(impl_->mutex);
+  return impl_->local_cartesian.LatitudeOrigin();
 }
 
 double LocalXyWgs84Util::ReferenceAngle() const
 {
+  ReadLock lock(impl_->mutex);
   return reference_angle_ * swri_math_util::_rad_2_deg;
 }
 
 double LocalXyWgs84Util::ReferenceAltitude() const
 {
-  return local_cartesian_->HeightOrigin();
+  ReadLock lock(impl_->mutex);
+  return impl_->local_cartesian.HeightOrigin();
 }
 
 bool LocalXyWgs84Util::ToLocalXy(
@@ -317,6 +388,7 @@ bool LocalXyWgs84Util::ToLocalXy(
   double & x,
   double & y) const
 {
+  ReadLock lock(impl_->mutex);
   if (initialized_) {
     if (latitude < -90.0 || latitude > 90.0) {
       return false;
@@ -328,7 +400,7 @@ bool LocalXyWgs84Util::ToLocalXy(
 
     double z, dLon, dLat;
 
-    local_cartesian_->Forward(latitude, longitude, 0, dLon, dLat, z);
+    impl_->local_cartesian.Forward(latitude, longitude, 0, dLon, dLat, z);
 
     x = cos_angle_ * dLon + sin_angle_ * dLat;
     y = -sin_angle_ * dLon + cos_angle_ * dLat;
@@ -344,12 +416,13 @@ bool LocalXyWgs84Util::ToWgs84(
   double & latitude,
   double & longitude) const
 {
+  ReadLock lock(impl_->mutex);
   if (initialized_) {
     double alt;
     double dLon = cos_angle_ * x - sin_angle_ * y;
     double dLat = sin_angle_ * x + cos_angle_ * y;
 
-    local_cartesian_->Reverse(dLon, dLat, 0, latitude, longitude, alt);
+    impl_->local_cartesian.Reverse(dLon, dLat, 0, latitude, longitude, alt);
     return true;
   }
 
