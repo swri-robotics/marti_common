@@ -30,7 +30,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <map>
 #include <utility>
@@ -80,7 +79,8 @@ void fillOrientations(
     return;
   }
 
-  std::vector<size_t> degenerate_orientations;
+  std::vector<bool> degenerate(route.points.size(), false);
+  size_t num_degenerate = 0;
 
   for (size_t i = 0; i < route.points.size(); ++i) {
     // We're going to estimate the orientation by the center difference using
@@ -111,7 +111,8 @@ void fillOrientations(
     if (std::isnan(v_left.x())) {
       // This should catch issues with repeated route points, and co-linear
       // v_forward and up vectors (though the latter should never happen)
-      degenerate_orientations.push_back(i);
+      degenerate[i] = true;
+      num_degenerate++;
     }
 
 
@@ -140,50 +141,45 @@ void fillOrientations(
     // There is probably a simpler, more elegant way to do this.
   }
 
-  // If there are any degenerate orientations, assign the same orientation as
-  // the nearest neighbor. There is probably a better way to do this.
-  for (size_t i = 0; i < degenerate_orientations.size(); ++i) {
-    size_t d_idx = degenerate_orientations[i];
-    bool repaired_orientation = false;
-    for (size_t j = 1; j < route.points.size(); ++j) {
-      size_t up_idx = d_idx + j;
-      int64_t down_idx = (int64_t)d_idx - (int64_t)j;
-      if (up_idx < route.points.size()) {
-        if (std::find(
-            degenerate_orientations.begin(), degenerate_orientations.end(),
-            up_idx) == degenerate_orientations.end())
-        {
-          // Found a neighboring point with valid orientation.
-          route.points[d_idx].setOrientation(route.points[up_idx].orientation());
-          repaired_orientation = true;
-          break;
-        }
-      }
-
-      if (down_idx >= 0) {
-        if (std::find(
-            degenerate_orientations.begin(), degenerate_orientations.end(),
-            down_idx) == degenerate_orientations.end())
-        {
-          // Found a neighboring point with valid orientation.
-          route.points[d_idx].setOrientation(route.points[down_idx].orientation());
-          repaired_orientation = true;
-          break;
-        }
-      }
-    }
-
-    if (!repaired_orientation) {
-      RCLCPP_ERROR(
-        logger, "fillOrientations was unable to repair an invalid "
-        "orientation. The route may be malformed.");
-    } else {
-      RCLCPP_WARN(
-        logger, "fillOrientations found and repaired an invalid "
-        "orientation. Note that the source route may contain "
-        "repeated points.");
-    }
+  if (num_degenerate == 0) {
+    return;
   }
+
+  if (num_degenerate == route.points.size()) {
+    RCLCPP_ERROR(
+      logger, "fillOrientations was unable to repair %zu invalid "
+      "orientations. The route may be malformed.", num_degenerate);
+    return;
+  }
+
+  // Assign each degenerate orientation the orientation of the nearest point
+  // that has a valid one, or of the later point if two are equally near.
+  // There is probably a better way to do this.
+  //
+  // next_valid[i] is the first valid point after i.  Finding these in one
+  // pass, instead of searching around each degenerate point, keeps long
+  // routes with many repeated points from taking minutes.
+  const size_t none = route.points.size();
+  std::vector<size_t> next_valid(route.points.size(), none);
+  for (size_t i = route.points.size() - 1; i > 0; --i) {
+    next_valid[i - 1] = degenerate[i] ? next_valid[i] : i;
+  }
+
+  size_t previous = none;
+  for (size_t i = 0; i < route.points.size(); ++i) {
+    if (!degenerate[i]) {
+      previous = i;
+      continue;
+    }
+    const size_t next = next_valid[i];
+    const bool use_next = previous == none || (next != none && next - i <= i - previous);
+    route.points[i].setOrientation(route.points[use_next ? next : previous].orientation());
+  }
+
+  RCLCPP_WARN(
+    logger, "fillOrientations found and repaired %zu invalid "
+    "orientations. Note that the source route may contain "
+    "repeated points.", num_degenerate);
 }
 
 // This is a private helper function that finds the nearest distance
