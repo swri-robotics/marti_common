@@ -71,6 +71,10 @@ private:
   std::shared_ptr<tf2_ros::Buffer> tf_buf_;
 
   std::shared_ptr<swri_transform_util::TransformManager> tf_manager_;
+
+  // The last known values, for when a GPSFix has a position but not these.
+  double yaw_ = 0.0;
+  double altitude_ = 0.0;
 };
 
 GpsTransformPublisher::GpsTransformPublisher(const rclcpp::NodeOptions & options)
@@ -128,11 +132,25 @@ void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps
   // Get the orientation from the GPS track.
   // NOTE: This will be unreliable when the vehicle is stopped or moving at low
   //       speed.
-  double yaw = (90.0 - gps_fix->track) * swri_math_util::_deg_2_rad;
-  yaw = swri_math_util::WrapRadians(yaw, swri_math_util::_pi);
+  if (std::isfinite(gps_fix->track)) {
+    yaw_ = swri_math_util::WrapRadians(
+      (90.0 - gps_fix->track) * swri_math_util::_deg_2_rad, swri_math_util::_pi);
+  } else {
+    RCLCPP_WARN_THROTTLE(
+      this->get_logger(), *this->get_clock(), 10000,
+      "GPSFix has no track; using the last known yaw of %f radians", yaw_);
+  }
   tf2::Quaternion orientation;
-  orientation.setRPY(0, 0, yaw);
+  orientation.setRPY(0, 0, yaw_);
   transform.setRotation(orientation);
+
+  if (std::isfinite(gps_fix->altitude)) {
+    altitude_ = gps_fix->altitude;
+  } else {
+    RCLCPP_WARN_THROTTLE(
+      this->get_logger(), *this->get_clock(), 10000,
+      "GPSFix has no altitude; using the last known altitude of %f meters", altitude_);
+  }
 
   if (!tf_manager_) {
     InitTransformManager();
@@ -145,7 +163,7 @@ void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps
       global_frame, swri_transform_util::_wgs84_frame, tf2::TimePointZero,
       to_local_xy))
   {
-    tf2::Vector3 position(gps_fix->longitude, gps_fix->latitude, gps_fix->altitude);
+    tf2::Vector3 position(gps_fix->longitude, gps_fix->latitude, altitude_);
     position = to_local_xy * position;
     transform.setOrigin(position);
 

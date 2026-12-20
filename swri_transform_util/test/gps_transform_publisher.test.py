@@ -65,6 +65,13 @@ def generate_test_description():
                 plugin='swri_transform_util::GpsTransformPublisher',
                 name='gps_transform_publisher',
                 parameters=[{'parent_frame_id': 'map', 'child_frame_id': 'base_link'}]),
+            # This one never receives a track or an altitude.
+            ComposableNode(
+                package='swri_transform_util',
+                plugin='swri_transform_util::GpsTransformPublisher',
+                name='position_only_publisher',
+                parameters=[{'parent_frame_id': 'map', 'child_frame_id': 'position_only'}],
+                remappings=[('gps', 'position_only_gps')]),
         ],
         output='screen',
     )
@@ -82,13 +89,13 @@ def generate_test_description():
     ]), {'container': container}
 
 
-def gps_fix(latitude, longitude, status=GPSStatus.STATUS_FIX):
+def gps_fix(latitude, longitude, status=GPSStatus.STATUS_FIX, track=0.0, altitude=0.0):
     fix = GPSFix()
     fix.status.status = status
     fix.latitude = latitude
     fix.longitude = longitude
-    fix.altitude = 0.0
-    fix.track = 0.0
+    fix.altitude = altitude
+    fix.track = track
     return fix
 
 
@@ -98,6 +105,16 @@ class GpsTransformPublisherTest(unittest.TestCase):
     def setUpClass(cls):
         rclpy.init()
         cls.node = rclpy.create_node('test_gps_transform_publisher')
+
+        # The origin makes map a local XY frame at ORIGIN_LAT, ORIGIN_LON.
+        origin = PoseStamped()
+        origin.header.frame_id = 'map'
+        origin.pose.position.y = ORIGIN_LAT
+        origin.pose.position.x = ORIGIN_LON
+        origin.pose.orientation.w = 1.0
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        cls.origin_pub = cls.node.create_publisher(PoseStamped, '/local_xy_origin', latched)
+        cls.origin_pub.publish(origin)
 
     @classmethod
     def tearDownClass(cls):
@@ -109,17 +126,58 @@ class GpsTransformPublisherTest(unittest.TestCase):
         while time.monotonic() < deadline:
             rclpy.spin_once(self.node, timeout_sec=0.05)
 
-    def test_only_fixes_with_a_position_move_the_frame(self, proc_output, container):
-        # The origin makes map a local XY frame at ORIGIN_LAT, ORIGIN_LON.
-        origin = PoseStamped()
-        origin.header.frame_id = 'map'
-        origin.pose.position.y = ORIGIN_LAT
-        origin.pose.position.x = ORIGIN_LON
-        origin.pose.orientation.w = 1.0
-        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        origin_pub = self.node.create_publisher(PoseStamped, '/local_xy_origin', latched)
-        origin_pub.publish(origin)
+    def check_transform(self, topic, child_frame, stamp, fix, yaw, altitude):
+        """Publish a fix until its transform comes back, and check the transform."""
+        fix.header.stamp.sec = stamp
+        transforms = []
 
+        def on_tf(msg):
+            transforms.extend(
+                t for t in msg.transforms
+                if t.child_frame_id == child_frame and t.header.stamp.sec == stamp)
+
+        subscription = self.node.create_subscription(TFMessage, '/tf', on_tf, 100)
+        publisher = self.node.create_publisher(GPSFix, topic, 10)
+        deadline = time.monotonic() + 15.0
+        next_publish = 0.0
+        while not transforms and time.monotonic() < deadline:
+            if time.monotonic() >= next_publish:
+                publisher.publish(fix)
+                next_publish = time.monotonic() + 0.5
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        self.node.destroy_subscription(subscription)
+        self.node.destroy_publisher(publisher)
+        self.assertTrue(transforms, f'no transform for {child_frame}')
+
+        transform = transforms[0].transform
+        self.assertAlmostEqual(0.0, transform.translation.x, delta=1e-3)
+        self.assertAlmostEqual(0.0, transform.translation.y, delta=1e-3)
+        self.assertAlmostEqual(altitude, transform.translation.z, delta=1e-6)
+        self.assertAlmostEqual(math.sin(yaw / 2.0), transform.rotation.z, delta=1e-6)
+        self.assertAlmostEqual(math.cos(yaw / 2.0), transform.rotation.w, delta=1e-6)
+
+    def test_missing_values_default_to_zero(self):
+        self.check_transform(
+            'position_only_gps', 'position_only', 1,
+            gps_fix(ORIGIN_LAT, ORIGIN_LON, track=math.nan, altitude=math.nan),
+            yaw=0.0, altitude=0.0)
+
+    def test_missing_values_use_the_last_known_ones(self):
+        # A track of 30 degrees from north is a yaw of 60 degrees from east.
+        cases = [
+            (30.0, 200.0, 60.0, 200.0),
+            (math.nan, 210.0, 60.0, 210.0),
+            (50.0, math.nan, 40.0, 210.0),
+            (math.inf, math.inf, 40.0, 210.0),
+        ]
+        for stamp, (track, altitude, yaw, expected_altitude) in enumerate(cases, start=1):
+            with self.subTest(track=track, altitude=altitude):
+                self.check_transform(
+                    'gps', 'base_link', stamp,
+                    gps_fix(ORIGIN_LAT, ORIGIN_LON, track=track, altitude=altitude),
+                    yaw=math.radians(yaw), altitude=expected_altitude)
+
+    def test_only_fixes_with_a_position_move_the_frame(self, proc_output, container):
         transforms = []
 
         def on_tf(msg):
