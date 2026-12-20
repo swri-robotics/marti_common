@@ -31,6 +31,7 @@
 
 #include <marti_nav_msgs/msg/route_position.hpp>
 #include <marti_nav_msgs/msg/route_speed_array.hpp>
+#include <marti_nav_msgs/msg/tracked_object_array.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
@@ -38,14 +39,22 @@
 #include "swri_route_util/route.h"
 #include "swri_route_util/route_point.h"
 #include "swri_route_util/route_speeds.h"
+#include "swri_transform_util/transform.h"
 
 namespace sru = swri_route_util;
 
 namespace
 {
-/// The distance the vehicle described by @p parameters is taken to reach from
-/// its origin, as reported for an obstacle that is near but not touching it.
-double VehicleRadius(const sru::SpeedForObstaclesParameters & parameters)
+struct Result
+{
+  marti_nav_msgs::msg::RouteSpeedArray speeds;
+  std::vector<sru::DistanceReport> reports;
+};
+
+/// Check @p obstacles against a vehicle at the origin.
+Result CheckObstacles(
+  const std::vector<sru::ObstacleData> & obstacles,
+  const sru::SpeedForObstaclesParameters & parameters)
 {
   // The obstacles are only checked against the points after the vehicle's.
   sru::Route route;
@@ -58,16 +67,23 @@ double VehicleRadius(const sru::SpeedForObstaclesParameters & parameters)
   marti_nav_msgs::msg::RoutePosition position;
   position.id = "start";
 
+  Result result;
+  sru::speedsForObstacles(
+    result.speeds, result.reports, route, position, obstacles, parameters);
+  return result;
+}
+
+/// The distance the vehicle described by @p parameters is taken to reach from
+/// its origin, as reported for an obstacle that is near but not touching it.
+double VehicleRadius(const sru::SpeedForObstaclesParameters & parameters)
+{
   // A wall 10 m away, so the closest point is straight ahead on the x axis.
   sru::ObstacleData wall;
   wall.center = tf2::Vector3(10.0, 0.0, 0.0);
   wall.radius = 1.0;
   wall.polygon = {tf2::Vector3(10.0, -1.0, 0.0), tf2::Vector3(10.0, 1.0, 0.0)};
 
-  marti_nav_msgs::msg::RouteSpeedArray speeds;
-  std::vector<sru::DistanceReport> reports;
-  sru::speedsForObstacles(speeds, reports, route, position, {wall}, parameters);
-
+  const std::vector<sru::DistanceReport> reports = CheckObstacles({wall}, parameters).reports;
   EXPECT_EQ(1u, reports.size());
   if (reports.size() != 1) {
     return std::nan("");
@@ -85,6 +101,52 @@ sru::SpeedForObstaclesParameters Vehicle(double front, double rear, double left,
   parameters.origin_to_right_m_ = right;
   return parameters;
 }
+
+/// An obstacle centered at @p x on the x axis. @p polygon is relative to it.
+std::vector<sru::ObstacleData> Obstacle(double x, const std::vector<tf2::Vector3> & polygon)
+{
+  marti_nav_msgs::msg::TrackedObjectArray msg;
+  msg.objects.resize(1);
+  msg.objects[0].pose.pose.position.x = x;
+  for (const tf2::Vector3 & point : polygon) {
+    msg.objects[0].polygon.emplace_back();
+    msg.objects[0].polygon.back().x = point.x();
+    msg.objects[0].polygon.back().y = point.y();
+  }
+  std::vector<sru::ObstacleData> obstacles;
+  sru::generateObstacleData(obstacles, swri_transform_util::Transform(), msg);
+  return obstacles;
+}
+
+/// Expect @p obstacles to only be @p x ahead of a vehicle with a radius of 5 m,
+/// and to slow it to @p speed.
+void ExpectSlowedBy(const std::vector<sru::ObstacleData> & obstacles, double x, double speed)
+{
+  sru::SpeedForObstaclesParameters parameters = Vehicle(4.0, 1.0, 3.0, 1.0);
+  parameters.min_distance_m_ = 1.0;
+  parameters.max_distance_m_ = 11.0;
+  parameters.min_speed_ = 0.0;
+  parameters.max_speed_ = 10.0;
+  const Result result = CheckObstacles(obstacles, parameters);
+  ASSERT_EQ(1u, result.reports.size());
+  EXPECT_FALSE(result.reports[0].collision);
+  EXPECT_DOUBLE_EQ(5.0, result.reports[0].vehicle_point.x());
+  EXPECT_DOUBLE_EQ(x, result.reports[0].obstacle_point.x());
+  ASSERT_EQ(1u, result.speeds.speeds.size());
+  EXPECT_DOUBLE_EQ(speed, result.speeds.speeds[0].speed);
+}
+
+/// Expect @p obstacles to stop a vehicle with a radius of 5 m.
+void ExpectStoppedBy(const std::vector<sru::ObstacleData> & obstacles)
+{
+  const Result result = CheckObstacles(obstacles, Vehicle(4.0, 1.0, 3.0, 1.0));
+  ASSERT_EQ(1u, result.reports.size());
+  EXPECT_TRUE(result.reports[0].collision);
+  ASSERT_EQ(3u, result.speeds.speeds.size());
+  for (const auto & speed : result.speeds.speeds) {
+    EXPECT_DOUBLE_EQ(0.0, speed.speed);
+  }
+}
 }  // namespace
 
 TEST(SpeedsForObstacles, VehicleRadiusReachesTheFarthestCorner)
@@ -94,6 +156,39 @@ TEST(SpeedsForObstacles, VehicleRadiusReachesTheFarthestCorner)
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(4.0, 1.0, 1.0, 3.0)));  // Front right
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 3.0, 1.0)));  // Rear left
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 1.0, 3.0)));  // Rear right
+}
+
+// The vehicle's edge is 5 m from its origin, and its speed limit in m/s is 1
+// less than its distance to the obstacle in meters.
+TEST(SpeedsForObstacles, ObstaclesWithoutAPolygonAreAtTheirCenter)
+{
+  ExpectSlowedBy(Obstacle(10.0, {}), 10.0, 4.0);
+  ExpectStoppedBy(Obstacle(4.0, {}));
+  EXPECT_TRUE(CheckObstacles(Obstacle(100.0, {}), Vehicle(4.0, 1.0, 3.0, 1.0)).reports.empty());
+}
+
+TEST(SpeedsForObstacles, ObstaclesWithoutAPolygonExtendToTheirRadius)
+{
+  std::vector<sru::ObstacleData> obstacles = Obstacle(10.0, {});
+  obstacles[0].radius = 2.0;
+  ExpectSlowedBy(obstacles, 8.0, 2.0);
+  obstacles[0].radius = 6.0;
+  ExpectStoppedBy(obstacles);
+}
+
+TEST(SpeedsForObstacles, ObstaclesCanBeASinglePoint)
+{
+  ExpectSlowedBy(Obstacle(10.0, {{-2.0, 0.0, 0.0}}), 8.0, 2.0);
+  ExpectSlowedBy(Obstacle(10.0, {{2.0, 0.0, 0.0}}), 12.0, 6.0);
+  ExpectStoppedBy(Obstacle(10.0, {{-6.0, 0.0, 0.0}}));
+}
+
+TEST(SpeedsForObstacles, ObstaclesCanBePolygons)
+{
+  const std::vector<tf2::Vector3> square =
+  {{-2.0, -2.0, 0.0}, {2.0, -2.0, 0.0}, {2.0, 2.0, 0.0}, {-2.0, 2.0, 0.0}};
+  ExpectSlowedBy(Obstacle(10.0, square), 8.0, 2.0);
+  ExpectStoppedBy(Obstacle(6.0, square));
 }
 
 class ObstacleParameters : public testing::Test
