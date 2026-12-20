@@ -248,6 +248,29 @@ def test_a_fix_without_an_altitude_can_set_the_origin(manager):
     manager.set_origin_from_gps(two_d)
 
 
+def test_whole_numbers_can_set_the_origin(manager):
+    """YAML reads a number without a decimal point as an int."""
+    manager.set_origin_from_dict({'latitude': 29, 'longitude': -98, 'altitude': 0, 'heading': 90})
+    assert manager.origin.pose.position.y == 29.0
+    assert manager.origin.pose.position.x == -98.0
+    assert manager.origin_heading == 90.0
+
+
+@pytest.mark.parametrize('key', ['latitude', 'longitude', 'altitude', 'heading'])
+@pytest.mark.parametrize('value', [math.nan, math.inf, None, 'north'])
+def test_invalid_values_cannot_set_the_origin(manager, key, value):
+    with pytest.raises(ValueError, match=key):
+        manager.set_origin_from_dict({**SWRI, key: value})
+    assert manager.origin is None
+
+
+def test_a_latitude_past_the_pole_cannot_set_the_origin(manager):
+    """Swapping the latitude and longitude is an easy mistake to make."""
+    with pytest.raises(ValueError, match='latitude'):
+        manager.set_origin_from_dict({**SWRI, 'latitude': -98.61370577})
+    assert manager.origin is None
+
+
 def test_valid_fixes_update_the_position(manager):
     manager.set_origin('navsat', SWRI['latitude'], SWRI['longitude'], SWRI['altitude'])
 

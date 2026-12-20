@@ -248,11 +248,27 @@ class OriginManager(object):
             "altitude" with appropriate float values, and optionally "heading" in degrees
             ENU (default 0.0)
         :raises KeyError: If `origin_dict` does not contain all of the required keys.
+        :raises ValueError: If a value is not a finite number, or the latitude is not
+            between -90 and 90.
         """
-        self.set_origin('manual', origin_dict['latitude'],
-                        origin_dict['longitude'],
-                        origin_dict['altitude'],
-                        heading=origin_dict.get('heading', 0.0))
+        origin = {
+            'latitude': origin_dict['latitude'],
+            'longitude': origin_dict['longitude'],
+            'altitude': origin_dict['altitude'],
+            'heading': origin_dict.get('heading', 0.0),
+        }
+        for key, value in origin.items():
+            try:
+                # YAML reads a whole number as an int, which messages don't accept.
+                origin[key] = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f'The {key} must be a number, not {value!r}') from None
+            if not math.isfinite(origin[key]):
+                raise ValueError(f'The {key} must be finite, not {value}')
+        if abs(origin['latitude']) > 90.0:
+            raise ValueError(
+                f"The latitude must be between -90 and 90, not {origin['latitude']}")
+        self.set_origin('manual', **origin)
 
     def set_origin_from_list(self, origin_name, origin_list):
         """
@@ -263,6 +279,7 @@ class OriginManager(object):
             by set_origin_from_dict()
         :raises KeyError: If any origin in `origins_list` lacks a "name" key or if there exists
             no origin in `origins_list` whose "name" is `origin_name`
+        :raises ValueError: If set_origin_from_dict() rejects the origin
         """
         origin = next((x for x in origin_list if x['name'] == origin_name), None)
         if origin:
