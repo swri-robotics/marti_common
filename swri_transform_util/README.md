@@ -68,6 +68,8 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
 | `swri_transform_util::GpsTransformPublisher` (`gps_transform_publisher`) | `gps` (`gps_msgs/msg/GPSFix`), `/tf`, `/local_xy_origin` | `/tf` | `parent_frame_id` (`"map"`), `child_frame_id` (`"base_link"`) |
 | `swri_transform_util::ObstacleTransformer` (`obstacle_transformer`) | `object_array` (`marti_nav_msgs/msg/ObstacleArray`), `/tf`, `/local_xy_origin` | `viz_array` (`marti_nav_msgs/msg/ObstacleArray`) | `output_frame` (`"/wgs84"`) |
 
+If a `GPSFix` has a position but its track or altitude is NaN, `GpsTransformPublisher` uses the last known value, or a yaw or altitude of 0 if there is none yet.
+
 `GpsTransformPublisher` and `ObstacleTransformer` also have the [local XY origin parameters](#local-xy-origin-parameters), which they declare when their first input message arrives. Set them when starting the node.
 
 ### `lat_lon_tf_echo`
