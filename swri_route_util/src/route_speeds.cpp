@@ -469,6 +469,14 @@ void speedsForObstacles(
       tf2::Vector3 closest_point = obstacle.center;
 
       double distance = std::numeric_limits<double>::max();
+      if (obstacle.polygon.empty()) {
+        // Without a polygon, the obstacle is a circle.
+        distance = d;
+        if (v.length() > obstacle.radius) {
+          closest_point -= v.normalized() * obstacle.radius;
+        }
+      }
+
       for (size_t i = 1; i < obstacle.polygon.size(); i++) {
         double dist = swri_geometry_util::DistanceFromLineSegment(
           obstacle.polygon[i - 1],
@@ -484,7 +492,9 @@ void speedsForObstacles(
         }
       }
 
-      if (obstacle.polygon.size() > 1) {
+      // Close the polygon.  If it has a single point, this is the distance to
+      // that point.
+      if (!obstacle.polygon.empty()) {
         double dist = swri_geometry_util::DistanceFromLineSegment(
           obstacle.polygon.back(),
           obstacle.polygon.front(),

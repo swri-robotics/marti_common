@@ -108,6 +108,8 @@ struct ObstacleData
   tf2::Vector3 center;
   double radius;
 
+  // If this is empty, the obstacle is a circle with the radius above.  It can
+  // also be a single point.
   std::vector<tf2::Vector3> polygon;
 };
 
