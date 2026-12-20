@@ -33,6 +33,7 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <utility>
 
@@ -303,19 +304,35 @@ SpeedForObstaclesParameters::SpeedForObstaclesParameters(const rclcpp::Node::Sha
 {
 }
 
+// Declare a floating point parameter that can also be set to an integer, since
+// these parameters used to be integers and existing configurations set them so.
+static double declareDouble(rclcpp::Node & node, const std::string & name, double default_value)
+{
+  rcl_interfaces::msg::ParameterDescriptor desc;
+  desc.dynamic_typing = true;
+  node.declare_parameter(name, rclcpp::ParameterValue(default_value), desc);
+
+  const rclcpp::Parameter parameter = node.get_parameter(name);
+  if (parameter.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER) {
+    return static_cast<double>(parameter.as_int());
+  }
+  // Unlike as_double(), this names the parameter if it has the wrong type.
+  return parameter.get_value<double>();
+}
+
 void SpeedForObstaclesParameters::loadFromRosParam()
 {
-  origin_to_front_m_ = node_->declare_parameter("origin_to_front_m", 0);
-  origin_to_rear_m_ = node_->declare_parameter("origin_to_rear_m", 0);
-  origin_to_left_m_ = node_->declare_parameter("origin_to_left_m", 0);
-  origin_to_right_m_ = node_->declare_parameter("origin_to_right_m", 0);
+  origin_to_front_m_ = declareDouble(*node_, "origin_to_front_m", origin_to_front_m_);
+  origin_to_rear_m_ = declareDouble(*node_, "origin_to_rear_m", origin_to_rear_m_);
+  origin_to_left_m_ = declareDouble(*node_, "origin_to_left_m", origin_to_left_m_);
+  origin_to_right_m_ = declareDouble(*node_, "origin_to_right_m", origin_to_right_m_);
 
-  max_distance_m_ = node_->declare_parameter("max_distance_m", 0);
-  min_distance_m_ = node_->declare_parameter("min_distance_m", 0);
-  max_speed_ = node_->declare_parameter("max_speed", 0);
-  min_speed_ = node_->declare_parameter("min_speed", 0);
+  max_distance_m_ = declareDouble(*node_, "max_distance_m", max_distance_m_);
+  min_distance_m_ = declareDouble(*node_, "min_distance_m", min_distance_m_);
+  max_speed_ = declareDouble(*node_, "max_speed", max_speed_);
+  min_speed_ = declareDouble(*node_, "min_speed", min_speed_);
 
-  stop_buffer_m_ = node_->declare_parameter("stop_buffer_m", 0);
+  stop_buffer_m_ = declareDouble(*node_, "stop_buffer_m", stop_buffer_m_);
 }
 
 void generateObstacleData(

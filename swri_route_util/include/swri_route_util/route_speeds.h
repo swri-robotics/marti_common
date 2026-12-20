@@ -95,6 +95,9 @@ struct SpeedForObstaclesParameters
 
   explicit SpeedForObstaclesParameters(const rclcpp::Node::SharedPtr & node);
 
+  /// Declare a parameter for each of the members above, named without the
+  /// trailing underscore, and load their values.  Members whose parameters
+  /// aren't set keep their current values.
   void loadFromRosParam();
 };
 

@@ -26,10 +26,12 @@
 //
 // *****************************************************************************
 #include <cmath>
+#include <memory>
 #include <vector>
 
 #include <marti_nav_msgs/msg/route_position.hpp>
 #include <marti_nav_msgs/msg/route_speed_array.hpp>
+#include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
 #include "gtest/gtest.h"
@@ -92,4 +94,72 @@ TEST(SpeedsForObstacles, VehicleRadiusReachesTheFarthestCorner)
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(4.0, 1.0, 1.0, 3.0)));  // Front right
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 3.0, 1.0)));  // Rear left
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 1.0, 3.0)));  // Rear right
+}
+
+class ObstacleParameters : public testing::Test
+{
+protected:
+  static void SetUpTestSuite() {rclcpp::init(0, nullptr);}
+  static void TearDownTestSuite() {rclcpp::shutdown();}
+
+  static sru::SpeedForObstaclesParameters Load(const std::vector<rclcpp::Parameter> & overrides)
+  {
+    sru::SpeedForObstaclesParameters parameters(
+      std::make_shared<rclcpp::Node>(
+        "obstacle_parameters_test", rclcpp::NodeOptions().parameter_overrides(overrides)));
+    parameters.loadFromRosParam();
+    return parameters;
+  }
+};
+
+TEST_F(ObstacleParameters, UnsetParametersKeepTheirDefaults)
+{
+  const sru::SpeedForObstaclesParameters defaults(nullptr);
+  const sru::SpeedForObstaclesParameters loaded = Load({});
+  EXPECT_DOUBLE_EQ(defaults.origin_to_front_m_, loaded.origin_to_front_m_);
+  EXPECT_DOUBLE_EQ(defaults.origin_to_rear_m_, loaded.origin_to_rear_m_);
+  EXPECT_DOUBLE_EQ(defaults.origin_to_left_m_, loaded.origin_to_left_m_);
+  EXPECT_DOUBLE_EQ(defaults.origin_to_right_m_, loaded.origin_to_right_m_);
+  EXPECT_DOUBLE_EQ(defaults.max_distance_m_, loaded.max_distance_m_);
+  EXPECT_DOUBLE_EQ(defaults.min_distance_m_, loaded.min_distance_m_);
+  EXPECT_DOUBLE_EQ(defaults.max_speed_, loaded.max_speed_);
+  EXPECT_DOUBLE_EQ(defaults.min_speed_, loaded.min_speed_);
+  EXPECT_DOUBLE_EQ(defaults.stop_buffer_m_, loaded.stop_buffer_m_);
+}
+
+TEST_F(ObstacleParameters, ParametersCanBeFractions)
+{
+  std::vector<rclcpp::Parameter> overrides;
+  overrides.emplace_back("origin_to_front_m", 2.5);
+  overrides.emplace_back("origin_to_rear_m", 1.25);
+  overrides.emplace_back("origin_to_left_m", 0.75);
+  overrides.emplace_back("origin_to_right_m", 0.5);
+  overrides.emplace_back("max_distance_m", 20.5);
+  overrides.emplace_back("min_distance_m", 1.5);
+  overrides.emplace_back("max_speed", 12.5);
+  overrides.emplace_back("min_speed", 0.25);
+  overrides.emplace_back("stop_buffer_m", 3.5);
+  const sru::SpeedForObstaclesParameters loaded = Load(overrides);
+  EXPECT_DOUBLE_EQ(2.5, loaded.origin_to_front_m_);
+  EXPECT_DOUBLE_EQ(1.25, loaded.origin_to_rear_m_);
+  EXPECT_DOUBLE_EQ(0.75, loaded.origin_to_left_m_);
+  EXPECT_DOUBLE_EQ(0.5, loaded.origin_to_right_m_);
+  EXPECT_DOUBLE_EQ(20.5, loaded.max_distance_m_);
+  EXPECT_DOUBLE_EQ(1.5, loaded.min_distance_m_);
+  EXPECT_DOUBLE_EQ(12.5, loaded.max_speed_);
+  EXPECT_DOUBLE_EQ(0.25, loaded.min_speed_);
+  EXPECT_DOUBLE_EQ(3.5, loaded.stop_buffer_m_);
+}
+
+/// Only integers used to be accepted, so existing configurations have them.
+TEST_F(ObstacleParameters, ParametersCanBeIntegers)
+{
+  const sru::SpeedForObstaclesParameters loaded = Load({{"origin_to_front_m", 3}});
+  EXPECT_DOUBLE_EQ(3.0, loaded.origin_to_front_m_);
+}
+
+TEST_F(ObstacleParameters, ParametersCannotBeStrings)
+{
+  using rclcpp::exceptions::InvalidParameterTypeException;
+  EXPECT_THROW(Load({{"origin_to_front_m", "3"}}), InvalidParameterTypeException);
 }
