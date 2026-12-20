@@ -57,7 +57,7 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
   - `local_xy_gpsfix_topic` (`string`, default `"gps"`): `GPSFix` input topic.
   - `local_xy_navsatfix_topic` (`string`, default `"fix"`): `NavSatFix` input topic.
   - `local_xy_use_gpsfix_track` (`bool`, default `false`): use the GPS fix track as origin heading.
-  - `local_xy_origins`: either a `[lat, lon, alt, heading]` list or a YAML string of named origin dicts.
+  - `local_xy_origins`: either a `[lat, lon, alt, heading]` list or a YAML string of named origin dicts. Required unless `local_xy_origin` is `"auto"`; the node exits with an error if it is missing or invalid.
   - `local_xy_max_origin_distance` (`double`, default `10000.0`): maximum distance in meters from a valid fix when checking origin consistency.
 
 ### Composable Nodes (`libswri_transform_util_nodes.so`)

@@ -28,6 +28,7 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+from math import isnan
 from math import nan
 import sys
 
@@ -119,8 +120,19 @@ class OriginInitializer(rclpy.node.Node):
                     f'{self.local_xy_origins_param.name} should have len 4 '
                     '[lat, lon, alt, heading], with heading in degrees ENU')
                 exit(1)
-            latitude, longitude, altitude, heading = self.local_xy_origins_param.value
-            self.manager.set_origin('manual', latitude, longitude, altitude, heading=heading)
+            if all(isinstance(x, float) and isnan(x) for x in self.local_xy_origins_param.value):
+                self.get_logger().fatal(
+                    f"'{self.local_xy_origins_param.name}' must be set, since "
+                    f"'{self.local_xy_origin_param.name}' is "
+                    f"'{self.local_xy_origin_param.value}' rather than 'auto'")
+                exit(1)
+            keys = ('latitude', 'longitude', 'altitude', 'heading')
+            try:
+                self.manager.set_origin_from_dict(
+                    dict(zip(keys, self.local_xy_origins_param.value)))
+            except ValueError as e:
+                self.get_logger().fatal(f"'{self.local_xy_origins_param.name}' is invalid: {e}")
+                exit(1)
         elif isinstance(self.local_xy_origins_param.value, str):
             try:
                 origins_list = yaml.safe_load(self.local_xy_origins_param.value)
@@ -132,7 +144,12 @@ class OriginInitializer(rclpy.node.Node):
                                                        self.local_xy_origin_param.value))
                 self.get_logger().fatal(str(e))
                 exit(1)
-            except (yaml.parser.ParserError) as e:
+            except ValueError as e:
+                self.get_logger().fatal(
+                    f"Origin '{self.local_xy_origin_param.value}' in "
+                    f"'{self.local_xy_origins_param.name}' is invalid: {e}")
+                exit(1)
+            except yaml.YAMLError as e:
                 self.get_logger().fatal(
                     f"'{self.local_xy_origins_param.name}' string value is malformed")
                 self.get_logger().fatal(f'yaml error: {str(e)}')
