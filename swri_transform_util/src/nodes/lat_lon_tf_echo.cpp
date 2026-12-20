@@ -253,13 +253,13 @@ private:
 
 int main(int argc, char ** argv)
 {
-  rclcpp::init(argc, argv);
-  if (argc < 3) {
+  const std::vector<std::string> args = rclcpp::init_and_remove_ros_arguments(argc, argv);
+  if (args.size() < 3) {
     printf("Usage: lat_lon_tf_echo <fixed_frame_id> <target_frame_id>\n");
     return 1;
   }
-  std::string fixed_frame(argv[1]);
-  std::string frame_id(argv[2]);
+  std::string fixed_frame(args[1]);
+  std::string frame_id(args[2]);
   std::shared_ptr<LatLonTFEchoNode> node = std::make_shared<LatLonTFEchoNode>(
     frame_id, fixed_frame);
   rclcpp::spin(node);

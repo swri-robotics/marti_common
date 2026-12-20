@@ -82,14 +82,17 @@ def pose_stamped_origin():
 
 
 # Both origins describe the same local frame, so the node's report must be the
-# same for each.
+# same for each. It must also be the same if ROS arguments come before the frames.
 @pytest.mark.launch_test
-@launch_testing.parametrize('origin', [gps_fix_origin(), pose_stamped_origin()])
-def generate_test_description(origin):
+@launch_testing.parametrize('origin, ros_arguments', [
+    (gps_fix_origin(), []),
+    (pose_stamped_origin(), ['--ros-args', '--remap', 'unused:=also_unused', '--']),
+])
+def generate_test_description(origin, ros_arguments):
     echo = Node(
         package='swri_transform_util',
         executable='lat_lon_tf_echo',
-        arguments=['far_field', 'base_link'],
+        arguments=[*ros_arguments, 'far_field', 'base_link'],
         # The node reports with printf, which a pipe would buffer indefinitely.
         emulate_tty=True,
         output='screen',
