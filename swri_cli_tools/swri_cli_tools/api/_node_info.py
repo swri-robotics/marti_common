@@ -22,6 +22,8 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+from typing import Optional
+
 from ros2node.api import TopicInfo
 
 from swri_cli_tools.api._parameter_info import ParameterInfo
@@ -32,22 +34,22 @@ class NodeInfo:
 
     def __init__(self,
                  name: str = None,
-                 publishers: list[TopicInfo] = [],
-                 subscribers: list[TopicInfo] = [],
-                 service_servers: list[TopicInfo] = [],
-                 service_clients: list[TopicInfo] = [],
-                 action_servers: list[TopicInfo] = [],
-                 action_clients: list[TopicInfo] = [],
-                 parameters: list[ParameterInfo] = []) -> None:
+                 publishers: Optional[list[TopicInfo]] = None,
+                 subscribers: Optional[list[TopicInfo]] = None,
+                 service_servers: Optional[list[TopicInfo]] = None,
+                 service_clients: Optional[list[TopicInfo]] = None,
+                 action_servers: Optional[list[TopicInfo]] = None,
+                 action_clients: Optional[list[TopicInfo]] = None,
+                 parameters: Optional[list[ParameterInfo]] = None) -> None:
         """Construct node information class."""
         self._name = name
-        self._publishers = publishers
-        self._subscribers = subscribers
-        self._service_servers = service_servers
-        self._service_clients = service_clients
-        self._action_servers = action_servers
-        self._action_clients = action_clients
-        self._parameters = parameters
+        self._publishers = [] if publishers is None else publishers
+        self._subscribers = [] if subscribers is None else subscribers
+        self._service_servers = [] if service_servers is None else service_servers
+        self._service_clients = [] if service_clients is None else service_clients
+        self._action_servers = [] if action_servers is None else action_servers
+        self._action_clients = [] if action_clients is None else action_clients
+        self._parameters = [] if parameters is None else parameters
 
     @property
     def name(self):
@@ -76,9 +78,9 @@ class NodeInfo:
         """Add subscriber connection information to node."""
         self._subscribers.append(connection)
 
-    def add_subscribers(self, connection: TopicInfo):
+    def add_subscribers(self, connections: list[TopicInfo]):
         """Add subscriber connection information to node."""
-        self._subscribers.append(connection)
+        self._subscribers.extend(connections)
 
     @property
     def subscribers(self):
