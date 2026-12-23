@@ -216,11 +216,17 @@ void SpeedForCurvatureParameters::readToConfig(mcm::msg::KeyValueArray & config)
   }
 }
 
+// Estimate the route's curvature at a point, or return 0 if it can't be
+// estimated.
 static double estimateCurvature(
   const Route & route,
   const size_t index,
   double filter_size)
 {
+  if (filter_size == 0.0 || !std::isfinite(filter_size)) {
+    return 0.0;
+  }
+
   // Sample the route at the specified point
   mnm::msg::RoutePosition pos1;
   pos1.id = route.points[index].id();
@@ -235,17 +241,28 @@ static double estimateCurvature(
   pos2.distance += filter_size;
 
   // Get the actual route samples
+  // A route with a single point can't be extrapolated from.
   RoutePoint pt0;
-  interpolateRoutePosition(pt0, route, pos0, true);
   RoutePoint pt1;
-  interpolateRoutePosition(pt1, route, pos1, true);
   RoutePoint pt2;
-  interpolateRoutePosition(pt2, route, pos2, true);
+  if (!interpolateRoutePosition(pt0, route, pos0, true) ||
+    !interpolateRoutePosition(pt1, route, pos1, true) ||
+    !interpolateRoutePosition(pt2, route, pos2, true))
+  {
+    return 0.0;
+  }
+
+  // Samples in the same place have no direction between them.
+  const tf2::Vector3 incoming = pt1.position() - pt0.position();
+  const tf2::Vector3 outgoing = pt2.position() - pt1.position();
+  if (incoming.length() < 1e-6 || outgoing.length() < 1e-6) {
+    return 0.0;
+  }
 
   // Approximate the incoming tangent vector
-  const tf2::Vector3 T0 = (pt1.position() - pt0.position()).normalized();
+  const tf2::Vector3 T0 = incoming.normalized();
   // Approximate the outgoing tangent vector
-  const tf2::Vector3 T1 = (pt2.position() - pt1.position()).normalized();
+  const tf2::Vector3 T1 = outgoing.normalized();
   // k ~ ||dT / ds||
   return ((T1 - T0) / filter_size).length();
 }

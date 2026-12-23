@@ -30,6 +30,7 @@
 #include <memory>
 #include <new>
 #include <ostream>
+#include <string>
 #include <vector>
 
 #include <marti_nav_msgs/msg/obstacle_array.hpp>
@@ -245,6 +246,91 @@ TEST(SpeedsForObstacles, ObstaclesCanBePolygons)
   {{-2.0, -2.0, 0.0}, {2.0, -2.0, 0.0}, {2.0, 2.0, 0.0}, {-2.0, 2.0, 0.0}};
   ExpectSlowedBy(Obstacle(10.0, square), 8.0, 2.0);
   ExpectStoppedBy(Obstacle(6.0, square));
+}
+
+class SpeedsForCurvature : public testing::Test
+{
+protected:
+  static void SetUpTestSuite() {rclcpp::init(0, nullptr);}
+  static void TearDownTestSuite() {rclcpp::shutdown();}
+
+  /// The speeds for @p route with a curvature filter of @p filter_size, and a
+  /// lateral acceleration of 0.2 m/s^2.
+  /// If @p use_curve is true, the speed comes from a curve that allows
+  /// 10 m/s on a straight route instead.
+  static std::vector<double> Speeds(
+    const sru::Route & route, double filter_size, bool use_curve = false)
+  {
+    sru::SpeedForCurvatureParameters parameters(
+      std::make_shared<rclcpp::Node>("speeds_for_curvature_test"));
+    parameters.curvature_filter_size_ = filter_size;
+    if (use_curve) {
+      parameters.use_speed_from_accel_constant_ = false;
+      parameters.speed_curve_.setInterpolationType(swri_math_util::Interpolation1D::LINEAR);
+      parameters.speed_curve_.appendPoint(0.0, 10.0);
+      parameters.speed_curve_.appendPoint(1.0, 1.0);
+    }
+
+    marti_nav_msgs::msg::RouteSpeedArray speeds;
+    sru::speedsForCurvature(speeds, route, parameters);
+    std::vector<double> result;
+    for (const auto & speed : speeds.speeds) {
+      result.push_back(speed.speed);
+    }
+    return result;
+  }
+
+  /// A route with a point every degree around a circle of @p radius.
+  static sru::Route Circle(double radius)
+  {
+    sru::Route route;
+    for (int degrees = 0; degrees < 360; ++degrees) {
+      sru::RoutePoint point;
+      point.setId(std::to_string(degrees));
+      const double angle = degrees * M_PI / 180.0;
+      point.setPosition(
+        tf2::Vector3(5.0 + radius * std::cos(angle), radius * std::sin(angle), 0.0));
+      route.points.push_back(point);
+    }
+    return route;
+  }
+};
+
+// The fastest speed for a straight route.
+constexpr double kMaxSpeed = 1000.0;
+
+TEST_F(SpeedsForCurvature, LimitsTheSpeedOnACurve)
+{
+  // A curvature of 0.1 / m allows sqrt(0.2 / 0.1) m/s.  The route goes
+  // straight on past its ends, so skip the points near them.
+  const std::vector<double> speeds = Speeds(Circle(10.0), 1.0);
+  ASSERT_EQ(360u, speeds.size());
+  for (size_t i = 10; i + 10 < speeds.size(); ++i) {
+    EXPECT_NEAR(std::sqrt(2.0), speeds[i], 0.01) << "at " << i << " degrees";
+  }
+}
+
+TEST_F(SpeedsForCurvature, UsesTheFastestSpeedForARouteOfOnePoint)
+{
+  sru::Route route;
+  route.points.emplace_back();
+  route.points.back().setId("only");
+  route.points.back().setPosition(tf2::Vector3(5.0, 0.0, 0.0));
+  EXPECT_EQ(std::vector<double>{kMaxSpeed}, Speeds(route, 20.0));
+}
+
+TEST_F(SpeedsForCurvature, UsesTheFastestSpeedWithoutAFilter)
+{
+  for (const double speed : Speeds(Circle(10.0), 0.0)) {
+    EXPECT_EQ(kMaxSpeed, speed);
+  }
+}
+
+TEST_F(SpeedsForCurvature, UsesTheCurvesStraightSpeedWithoutAFilter)
+{
+  for (const double speed : Speeds(Circle(10.0), 0.0, true)) {
+    EXPECT_EQ(10.0, speed);
+  }
 }
 
 class ObstacleParameters : public testing::Test
