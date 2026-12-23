@@ -1,0 +1,96 @@
+// *****************************************************************************
+//
+// Copyright (c) 2026, Southwest Research Institute® (SwRI®)
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above copyright
+//       notice, this list of conditions and the following disclaimer in the
+//       documentation and/or other materials provided with the distribution.
+//     * Neither the name of the Southwest Research Institute® (SwRI®) nor the
+//       names of its contributors may be used to endorse or promote products
+//       derived from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+// DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+// (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+// ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// *****************************************************************************
+#include <stdexcept>
+#include <vector>
+
+#include <opencv2/core.hpp>
+
+#include "gtest/gtest.h"
+#include "swri_image_util/image_normalization.h"
+
+namespace
+{
+/// Normalize @p src into @p dst with a cap of 31.
+void Normalize(const cv::Mat & src, cv::Mat & dst, int winsize = 9)
+{
+  // Like NormalizeResponseNode, with room for much wider images than these.
+  std::vector<uchar> buffer(1000000);
+  swri_image_util::NormalizeResponse(src, dst, winsize, 31, buffer.data());
+}
+
+/// An image whose pixels vary in both directions.
+cv::Mat Pattern(int rows, int cols)
+{
+  cv::Mat image(rows, cols, CV_8UC1);
+  for (int y = 0; y < rows; ++y) {
+    for (int x = 0; x < cols; ++x) {
+      image.at<uchar>(y, x) = static_cast<uchar>((x * 37 + y * 11) % 256);
+    }
+  }
+  return image;
+}
+}  // namespace
+
+TEST(NormalizeResponse, MapsAUniformImageToOneValue)
+{
+  cv::Mat normalized;
+  Normalize(cv::Mat(20, 30, CV_8UC1, cv::Scalar(100)), normalized);
+  ASSERT_EQ(cv::Size(30, 20), normalized.size());
+  EXPECT_EQ(0, cv::countNonZero(normalized != normalized.at<uchar>(0, 0)));
+}
+
+TEST(NormalizeResponse, ResizesAReusedOutput)
+{
+  const cv::Mat tall = Pattern(60, 40);
+  cv::Mat expected;
+  Normalize(tall, expected);
+
+  // The output of a smaller image used to be reused as is, so the taller
+  // image's rows were written past its end.
+  cv::Mat normalized;
+  Normalize(Pattern(10, 20), normalized);
+  Normalize(tall, normalized);
+  ASSERT_EQ(tall.size(), normalized.size());
+  EXPECT_EQ(0, cv::countNonZero(normalized != expected));
+}
+
+TEST(NormalizeResponse, RejectsWindowsSmallerThanThree)
+{
+  cv::Mat normalized;
+  EXPECT_THROW(Normalize(Pattern(10, 20), normalized, 0), std::invalid_argument);
+  EXPECT_THROW(Normalize(Pattern(10, 20), normalized, 2), std::invalid_argument);
+  EXPECT_NO_THROW(Normalize(Pattern(10, 20), normalized, 3));
+}
+
+TEST(NormalizeResponse, RejectsImagesItCannotRead)
+{
+  cv::Mat normalized;
+  EXPECT_THROW(Normalize(Pattern(10, 1), normalized), std::invalid_argument);
+  EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_8UC3), normalized), std::invalid_argument);
+  EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_16UC1), normalized), std::invalid_argument);
+}
