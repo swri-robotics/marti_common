@@ -29,6 +29,7 @@
 #include <memory>
 #include <vector>
 
+#include <marti_nav_msgs/msg/obstacle_array.hpp>
 #include <marti_nav_msgs/msg/route_position.hpp>
 #include <marti_nav_msgs/msg/route_speed_array.hpp>
 #include <marti_nav_msgs/msg/tracked_object_array.hpp>
@@ -156,6 +157,31 @@ TEST(SpeedsForObstacles, VehicleRadiusReachesTheFarthestCorner)
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(4.0, 1.0, 1.0, 3.0)));  // Front right
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 3.0, 1.0)));  // Rear left
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 1.0, 3.0)));  // Rear right
+}
+
+TEST(GenerateObstacleData, ConvertsObstacleArrays)
+{
+  marti_nav_msgs::msg::ObstacleArray msg;
+  msg.obstacles.resize(1);
+  msg.obstacles[0].pose.position.x = 10.0;
+  for (const double y : {-3.0, 3.0}) {
+    msg.obstacles[0].polygon.emplace_back();
+    msg.obstacles[0].polygon.back().x = 4.0;
+    msg.obstacles[0].polygon.back().y = y;
+  }
+
+  // This overload's declaration didn't match its definition, so calling it
+  // failed to link.
+  std::vector<sru::ObstacleData> obstacles;
+  sru::generateObstacleData(obstacles, swri_transform_util::Transform(), msg);
+  ASSERT_EQ(1u, obstacles.size());
+  EXPECT_DOUBLE_EQ(10.0, obstacles[0].center.x());
+  EXPECT_DOUBLE_EQ(5.0, obstacles[0].radius);
+  ASSERT_EQ(2u, obstacles[0].polygon.size());
+  EXPECT_DOUBLE_EQ(14.0, obstacles[0].polygon[0].x());
+  EXPECT_DOUBLE_EQ(-3.0, obstacles[0].polygon[0].y());
+  EXPECT_DOUBLE_EQ(14.0, obstacles[0].polygon[1].x());
+  EXPECT_DOUBLE_EQ(3.0, obstacles[0].polygon[1].y());
 }
 
 // The vehicle's edge is 5 m from its origin, and its speed limit in m/s is 1
