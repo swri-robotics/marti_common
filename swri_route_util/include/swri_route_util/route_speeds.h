@@ -136,8 +136,8 @@ struct DistanceReport
 // transform and calculating the radius of each obstacle.
 void generateObstacleData(
   std::vector<ObstacleData> & obstacle_data,
-  swri_transform_util::Transform & g_route_from_obs,
-  marti_nav_msgs::msg::ObstacleArray & obstacles_msg);
+  const swri_transform_util::Transform & g_route_from_obs,
+  const marti_nav_msgs::msg::ObstacleArray & obstacles_msg);
 
 void generateObstacleData(
   std::vector<ObstacleData> & obstacle_data,
