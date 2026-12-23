@@ -88,6 +88,8 @@ void markerForRouteSpeeds(
   m.lifetime = rclcpp::Duration(std::chrono::nanoseconds::zero());
   m.frame_locked = false;
 
+  m.points.clear();
+  m.colors.clear();
   m.points.reserve(speeds.speeds.size() * 2);
 
   for (auto const & speed : speeds.speeds) {

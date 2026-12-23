@@ -45,7 +45,8 @@ namespace swri_route_util
 // the speed.  The scale parameter sets the length per m/s scale.  The
 // marker's namespace and id will still need to be filled out. The
 // line colors defaults to black but can be changed after the marker
-// has been built.
+// has been built.  Any points and colors the marker already has are
+// replaced.
 void markerForRouteSpeeds(
   visualization_msgs::msg::Marker & marker,
   const Route & route,

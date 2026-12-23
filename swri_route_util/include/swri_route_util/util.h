@@ -145,7 +145,8 @@ bool routeDistances(
   const std::vector<marti_nav_msgs::msg::RoutePosition> & ends,
   const Route & route);
 
-// Extracts a subroute from [start, end)
+// Extracts a subroute from [start, end), replacing any points sub_route
+// already has.  sub_route and route can be the same.
 bool extractSubroute(
   Route & sub_route,
   const Route & route,

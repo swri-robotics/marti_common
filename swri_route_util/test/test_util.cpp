@@ -146,6 +146,15 @@ std::string Directions(const sru::Route & route)
   }
   return directions;
 }
+/// The ids of @p route's points, in order.
+std::string Ids(const sru::Route & route)
+{
+  std::string ids;
+  for (const auto & point : route.points) {
+    ids += point.id();
+  }
+  return ids;
+}
 }  // namespace
 
 TEST(FillOrientations, RepeatedPointsTakeTheNearestDirection)
@@ -346,4 +355,32 @@ TEST(ProjectOntoRouteWindow, SetsTheRouteIdForAWindowOfOnePosition)
   EXPECT_EQ("route", position.route_id);
   EXPECT_EQ("b", position.id);
   EXPECT_DOUBLE_EQ(2.0, position.distance);
+}
+
+TEST(ExtractSubroute, ReplacesExistingPoints)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0, 30.0}, {"a", "b", "c", "d"});
+  sru::Route sub_route = Line({0.0, 1.0}, {"x", "y"});
+  ASSERT_TRUE(sru::extractSubroute(sub_route, route, Position("b", 0.0), Position("c", 0.0)));
+  EXPECT_EQ("bc", Ids(sub_route));
+
+  size_t index;
+  EXPECT_FALSE(sub_route.findPointId(index, "x"));
+  ASSERT_TRUE(sub_route.findPointId(index, "c"));
+  EXPECT_EQ(1u, index);
+}
+
+TEST(ExtractSubroute, ClearsExistingPointsForAnEmptySubroute)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  sru::Route sub_route = Line({0.0, 1.0}, {"x", "y"});
+  ASSERT_TRUE(sru::extractSubroute(sub_route, route, Position("c", 0.0), Position("a", 0.0)));
+  EXPECT_EQ("", Ids(sub_route));
+}
+
+TEST(ExtractSubroute, CanReplaceTheRouteItself)
+{
+  sru::Route route = Line({0.0, 10.0, 20.0, 30.0}, {"a", "b", "c", "d"});
+  ASSERT_TRUE(sru::extractSubroute(route, route, Position("b", 0.0), Position("c", 5.0)));
+  EXPECT_EQ("bcd", Ids(route));
 }

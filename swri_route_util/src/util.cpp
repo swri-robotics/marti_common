@@ -33,6 +33,7 @@
 #include <limits>
 #include <map>
 #include <utility>
+#include <vector>
 
 #include <tf2/LinearMath/Matrix3x3.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
@@ -784,16 +785,13 @@ bool extractSubroute(
   end_index++;
   end_index = std::min(end_index, route.points.size());
 
-  if (end_index <= start_index) {
-    sub_route.points.clear();
-    sub_route.rebuildPointIndex();
-    return true;
+  // Replace any points sub_route already had.  Copy them first, since
+  // sub_route and route can be the same.
+  std::vector<RoutePoint> points;
+  if (start_index < end_index) {
+    points.assign(route.points.begin() + start_index, route.points.begin() + end_index);
   }
-
-  sub_route.points.reserve(end_index - start_index);
-  for (size_t i = start_index; i < end_index; i++) {
-    sub_route.points.push_back(route.points[i]);
-  }
+  sub_route.points = std::move(points);
   sub_route.rebuildPointIndex();
 
   return true;
