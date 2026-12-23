@@ -317,14 +317,15 @@ bool PitchAndRollEstimator::EstimateTransforms(
   T_rigid = swri_opencv_util::FindRigidTransform2d(
     pts1, pts2, inliers1, inliers2, good_points, iterations, 30.0);
 
+  // Without a transform, there's nothing to measure the error of.
+  if (T_rigid.empty() || good_points.empty()) {
+    return false;
+  }
+
   cv::Mat inliers1_t;
   cv::transform(inliers1, inliers1_t, T_rigid);
   double n = good_points.size();
   rms_error = cv::norm(inliers2, inliers1_t, cv::NORM_L2) / std::sqrt(n);
-
-  if (T_rigid.empty()) {
-    return false;
-  }
 
   return true;
 }
