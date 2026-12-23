@@ -369,8 +369,8 @@ bool projectOntoRouteWindow(
   // Handle the special case where the start and end points are
   // identical.
   if (start.id == end.id && start.distance == end.distance) {
-    position.route_id = route.guid();
     position = start;
+    position.route_id = route.guid();
     return true;
   }
 
@@ -405,86 +405,37 @@ bool projectOntoRouteWindow(
       route.points[end_index + 0].position()).length();
   }
 
-  // Although it causes a little duplication, it's easier over all to
-  // explicitly handle the special case where the window is over a
-  // single segment.
-  if (start_index == end_index) {
-    double distance_from_line;
-    double distance_on_line;
-
-    nearestDistanceToLineSegment(
-      distance_from_line,
-      distance_on_line,
-      route.points[start_index + 0].position(),
-      route.points[start_index + 1].position(),
-      point,
-      true, true);
-
-    if (distance_on_line < start.distance) {
-      distance_on_line = start.distance;
-    } else if (distance_on_line > end.distance) {
-      distance_on_line = end.distance;
-    }
-
-    mnm::msg::RoutePosition denormal_position;
-    denormal_position.id = start.id;
-    denormal_position.distance = distance_on_line;
-    if (!normalizeRoutePosition(position, route, denormal_position)) {
-      return false;
-    }
-
-    position.route_id = route.guid();
-    return true;
-  }
-
-  // Find the nearest point on the route, without allowing
-  // extrapolation.
+  // Find the nearest point on the part of each segment inside the window.
+  // The first segment starts and the last segment ends at the window's
+  // boundaries, which can be before the start or past the end of the route.
   double min_distance_from_line = std::numeric_limits<double>::infinity();
   double min_distance_on_line = std::numeric_limits<double>::infinity();
   size_t min_segment_index = 0;
 
   for (size_t i = start_index; i <= end_index; ++i) {
-    double distance_from_line;
-    double distance_on_line;
+    const tf2::Vector3 p0 = route.points[i + 0].position();
+    const tf2::Vector3 p1 = route.points[i + 1].position();
+    const double length = p0.distance(p1);
 
+    double distance_on_line;
+    double distance_from_line;
     nearestDistanceToLineSegment(
-      distance_from_line,
-      distance_on_line,
-      route.points[i + 0].position(),
-      route.points[i + 1].position(),
-      point,
-      false, false);
+      distance_from_line, distance_on_line, p0, p1, point, true, true);
+
+    const double window_start_distance = i == start_index ? start.distance : 0.0;
+    const double window_end_distance = i == end_index ? end.distance : length;
+    distance_on_line = std::max(
+      window_start_distance, std::min(window_end_distance, distance_on_line));
+
+    // A segment too short to have a direction is a point.
+    const tf2::Vector3 nearest =
+      length > 1e-3 ? p0 + (p1 - p0) * (distance_on_line / length) : p0;
+    distance_from_line = nearest.distance(point);
 
     if (distance_from_line <= min_distance_from_line) {
       min_segment_index = i;
       min_distance_on_line = distance_on_line;
       min_distance_from_line = distance_from_line;
-    }
-  }
-
-  // We have identified the closest segment.  We need to clamp it
-  // to the window boundaries.
-  if (min_segment_index == start_index) {
-    nearestDistanceToLineSegment(
-      min_distance_from_line,
-      min_distance_on_line,
-      route.points[min_segment_index + 0].position(),
-      route.points[min_segment_index + 1].position(),
-      point,
-      true, false);
-    if (min_distance_on_line < start.distance) {
-      min_distance_on_line = start.distance;
-    }
-  } else if (min_segment_index == end_index) {
-    nearestDistanceToLineSegment(
-      min_distance_from_line,
-      min_distance_on_line,
-      route.points[min_segment_index + 0].position(),
-      route.points[min_segment_index + 1].position(),
-      point,
-      false, true);
-    if (min_distance_on_line > end.distance) {
-      min_distance_on_line = end.distance;
     }
   }
 
