@@ -55,7 +55,10 @@ void normalize_illumination(
    *
    * @param[in]  grid_size     The grid size to normalize on
    * @param[in]  source_image  The image to normalize
-   * @param[out] dest_image    The resulting normalized image
+   * @param[out] dest_image    The resulting normalized image, which can be
+   *                           source_image
+   * @param[in]  mask          Optional; pixels where it is 0 are ignored, and
+   *                           set to 0 in dest_image
    */
 void ContrastStretch(
   int32_t grid_size,
