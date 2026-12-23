@@ -28,6 +28,7 @@
 
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #ifdef USE_CVBRIDGE_H_FILES
@@ -63,12 +64,18 @@ public:
         cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
 
         if (image->encoding == sensor_msgs::image_encodings::MONO8) {
-          swri_image_util::NormalizeResponse(
-            cv_image->image,
-            normalized_,
-            this->get_parameter("filter_size").as_int(),
-            this->get_parameter("filter_cap").as_int(),
-            buffer_.ptr());
+          try {
+            swri_image_util::NormalizeResponse(
+              cv_image->image,
+              normalized_,
+              this->get_parameter("filter_size").as_int(),
+              this->get_parameter("filter_cap").as_int(),
+              buffer_.ptr());
+          } catch (const std::invalid_argument & e) {
+            RCLCPP_ERROR_THROTTLE(
+              this->get_logger(), *this->get_clock(), 5000, "Dropping an image: %s", e.what());
+            return;
+          }
           cv_bridge::CvImage normalized_image;
           normalized_image.header = image->header;
           normalized_image.encoding = image->encoding;

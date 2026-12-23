@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <stdexcept>
 
 #include <opencv2/imgproc.hpp>
 
@@ -281,9 +282,20 @@ void NormalizeResponse(
   int ftzero,
   uchar * buf)
 {
-  if (dst.empty()) {
-    dst.create(src.size(), CV_8U);
+  // A window under 3 pixels has no scale, and the first and last pixels of
+  // each row read their neighbor on the other side.
+  if (src.type() != CV_8UC1) {
+    throw std::invalid_argument("NormalizeResponse needs an 8-bit, single channel image");
   }
+  if (src.cols < 2) {
+    throw std::invalid_argument("NormalizeResponse needs an image at least 2 pixels wide");
+  }
+  if (winsize < 3) {
+    throw std::invalid_argument("NormalizeResponse needs a window size of at least 3");
+  }
+
+  // This does nothing if dst already has the right size and type.
+  dst.create(src.size(), CV_8U);
 
   // Source code from OpenCV: modules/calib3d/src/stereobm.cpp
   int x, y, wsz2 = winsize / 2;

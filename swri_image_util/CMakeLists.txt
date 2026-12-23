@@ -124,6 +124,9 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_geometry_util test/test_geometry_util.cpp)
   target_link_libraries(test_geometry_util ${PROJECT_NAME})
+
+  ament_add_gtest(test_image_normalization test/test_image_normalization.cpp)
+  target_link_libraries(test_image_normalization ${PROJECT_NAME})
 endif()
 
 install(DIRECTORY include/
