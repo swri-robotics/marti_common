@@ -93,6 +93,36 @@ std::string Projected(
   return position.id + " " + std::to_string(position.distance);
 }
 
+/// The position the point (@p x, @p y) projects onto in @p route, within the
+/// window from @p start to @p end, as "id distance".
+std::string ProjectedInWindow(
+  const sru::Route & route, double x, double y,
+  const marti_nav_msgs::msg::RoutePosition & start,
+  const marti_nav_msgs::msg::RoutePosition & end)
+{
+  marti_nav_msgs::msg::RoutePosition position;
+  if (!sru::projectOntoRouteWindow(position, route, tf2::Vector3(x, y, 0.0), start, end)) {
+    return "none";
+  }
+  return position.id + " " + std::to_string(position.distance);
+}
+
+/// A U-shaped route: right along y = 0, up, then back left along y = 10.
+sru::Route UShape()
+{
+  sru::Route route;
+  const std::vector<std::vector<double>> xys =
+  {{0.0, 0.0}, {10.0, 0.0}, {10.0, 10.0}, {0.0, 10.0}};
+  const std::vector<std::string> ids = {"a", "b", "c", "d"};
+  for (size_t i = 0; i < xys.size(); ++i) {
+    sru::RoutePoint point;
+    point.setPosition(tf2::Vector3(xys[i][0], xys[i][1], 0.0));
+    point.setId(ids[i]);
+    route.points.push_back(point);
+  }
+  return route;
+}
+
 /// A route through @p points, each given as {x, y}.
 sru::Route Through(const std::vector<std::vector<double>> & points)
 {
@@ -255,4 +285,65 @@ TEST(ProjectOntoRoute, ExtrapolatesBeforeTheStartOnlyWhenAllowed)
   const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
   EXPECT_EQ("a -5.000000", Projected(route, -5.0, 1.0, true, false));
   EXPECT_EQ("a 0.000000", Projected(route, -5.0, 1.0, false, false));
+}
+
+TEST(ProjectOntoRouteWindow, IgnoresTheFirstSegmentBeforeTheWindow)
+{
+  // The point is nearest the start of the first segment, but the window only
+  // has that segment's end, so the nearest point in it is on the last one.
+  const auto start = Position("a", 8.0);
+  const auto end = Position("c", 9.0);
+  EXPECT_EQ("c 9.000000", ProjectedInWindow(UShape(), 1.0, 4.0, start, end));
+}
+
+TEST(ProjectOntoRouteWindow, IgnoresTheLastSegmentPastTheWindow)
+{
+  const auto start = Position("a", 0.0);
+  const auto end = Position("c", 2.0);
+  EXPECT_EQ("a 1.000000", ProjectedInWindow(UShape(), 1.0, 6.0, start, end));
+}
+
+TEST(ProjectOntoRouteWindow, StopsAtTheWindowBoundaries)
+{
+  const sru::Route route = UShape();
+  const auto a8 = Position("a", 8.0);
+  const auto a0 = Position("a", 0.0);
+  const auto c2 = Position("c", 2.0);
+  EXPECT_EQ("a 8.000000", ProjectedInWindow(route, 1.0, -1.0, a8, Position("c", 9.0)));
+  EXPECT_EQ("c 2.000000", ProjectedInWindow(route, -1.0, 11.0, a0, c2));
+  EXPECT_EQ("b 5.000000", ProjectedInWindow(route, 12.0, 5.0, a0, c2));
+}
+
+TEST(ProjectOntoRouteWindow, StopsAtTheBoundariesOfAWindowInOneSegment)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  const auto start = Position("b", 2.0);
+  const auto end = Position("b", 6.0);
+  EXPECT_EQ("b 2.000000", ProjectedInWindow(route, 0.0, 1.0, start, end));
+  EXPECT_EQ("b 4.000000", ProjectedInWindow(route, 14.0, 1.0, start, end));
+  EXPECT_EQ("b 6.000000", ProjectedInWindow(route, 20.0, 1.0, start, end));
+}
+
+TEST(ProjectOntoRouteWindow, ExtrapolatesToAWindowPastTheRoute)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  const auto start = Position("a", -5.0);
+  const auto end = Position("c", 5.0);
+  EXPECT_EQ("a -3.000000", ProjectedInWindow(route, -3.0, 1.0, start, end));
+  EXPECT_EQ("c 3.000000", ProjectedInWindow(route, 23.0, 1.0, start, end));
+  EXPECT_EQ("c 5.000000", ProjectedInWindow(route, 30.0, 1.0, start, end));
+}
+
+TEST(ProjectOntoRouteWindow, SetsTheRouteIdForAWindowOfOnePosition)
+{
+  sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  route.setGuid("route");
+  marti_nav_msgs::msg::RoutePosition start = Position("b", 2.0);
+  start.route_id = "other";
+
+  marti_nav_msgs::msg::RoutePosition position;
+  ASSERT_TRUE(sru::projectOntoRouteWindow(position, route, tf2::Vector3(), start, start));
+  EXPECT_EQ("route", position.route_id);
+  EXPECT_EQ("b", position.id);
+  EXPECT_DOUBLE_EQ(2.0, position.distance);
 }
