@@ -127,6 +127,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_image_normalization test/test_image_normalization.cpp)
   target_link_libraries(test_image_normalization ${PROJECT_NAME})
+
+  ament_add_gtest(test_image_warp_util test/test_image_warp_util.cpp)
+  target_link_libraries(test_image_warp_util ${PROJECT_NAME})
 endif()
 
 install(DIRECTORY include/

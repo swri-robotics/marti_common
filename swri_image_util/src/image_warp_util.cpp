@@ -32,6 +32,8 @@
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <utility>
+#include <vector>
 
 #include <opencv2/features2d.hpp>
 #include <opencv2/imgproc.hpp>
@@ -403,10 +405,25 @@ PitchAndRollEstimatorQueue::PitchAndRollEstimatorQueue()
 //////////////////////////////////////////////////////////////////////////////
 void PitchAndRollEstimatorQueue::SetBufferSize(size_t buff_size)
 {
-  pitches_.reserve(buff_size);
-  rolls_.reserve(buff_size);
-  filter_idx_ = std::min(filter_idx_, buff_size - 1);
-  num_elements_ = std::min(num_elements_, buff_size);
+  buff_size = std::max<size_t>(buff_size, 1);
+
+  // Copy out the newest samples that fit, oldest first.  Once the buffer is
+  // full, the oldest sample is the next one to be replaced.
+  const size_t kept = std::min(num_elements_, buff_size);
+  const size_t oldest = num_elements_ < pitches_.size() ? 0 : filter_idx_;
+  std::vector<double> pitches(buff_size, 0.0);
+  std::vector<double> rolls(buff_size, 0.0);
+  for (size_t i = 0; i < kept; ++i) {
+    const size_t from = (oldest + num_elements_ - kept + i) % pitches_.size();
+    pitches[i] = pitches_[from];
+    rolls[i] = rolls_[from];
+  }
+
+  pitches_ = std::move(pitches);
+  rolls_ = std::move(rolls);
+  filter_idx_ = kept % buff_size;
+  num_elements_ = kept;
+  ComputeStats();
 }
 
 
@@ -439,8 +456,9 @@ void PitchAndRollEstimatorQueue::WarpPoints(
 //////////////////////////////////////////////////////////////////////////////
 void PitchAndRollEstimatorQueue::Clear()
 {
-  pitches_.clear();
-  rolls_.clear();
+  // Keep the buffers' size, which LoadNewData() needs.
+  std::fill(pitches_.begin(), pitches_.end(), 0.0);
+  std::fill(rolls_.begin(), rolls_.end(), 0.0);
   filter_idx_ = 0;
   num_elements_ = 0;
   ComputeStats();
@@ -537,8 +555,8 @@ void PitchAndRollEstimatorQueue::ComputeStats()
     return;
   }
 
-  std::vector<double> temp_pitch(pitches_.begin(), pitches_.begin() + (num_elements_ - 1));
-  std::vector<double> temp_roll(rolls_.begin(), rolls_.begin() + (num_elements_ - 1));
+  std::vector<double> temp_pitch(pitches_.begin(), pitches_.begin() + num_elements_);
+  std::vector<double> temp_roll(rolls_.begin(), rolls_.begin() + num_elements_);
 
   std::sort(temp_pitch.begin(), temp_pitch.end());
   std::sort(temp_roll.begin(), temp_roll.end());

@@ -221,9 +221,10 @@ public:
   ~PitchAndRollEstimatorQueue() {}
 
   /**
-   * @brief      Sets the circular buffer capacity for computing statistics
+   * @brief      Sets the circular buffer capacity for computing statistics,
+   *             keeping the newest samples that fit
    *
-   * @param[in]  buff_size    The desired size of the buffer
+   * @param[in]  buff_size    The desired size of the buffer, at least 1
    */
   void SetBufferSize(size_t buff_size = 50);
 
