@@ -145,6 +145,10 @@ void ContrastStretch(
   double max_min,
   double min_max)
 {
+  // This does nothing if dest_image already has the right size and type,
+  // which it does when it's source_image.
+  dest_image.create(source_image.size(), CV_8U);
+
   double cell_width = static_cast<double>(source_image.cols) / grid_size;
   double cell_height = static_cast<double>(source_image.rows) / grid_size;
 
@@ -272,7 +276,9 @@ void ContrastStretch(
     }
   }
 
-  dest_image.setTo(0, mask == 0);
+  if (has_mask) {
+    dest_image.setTo(0, mask == 0);
+  }
 }
 
 void NormalizeResponse(

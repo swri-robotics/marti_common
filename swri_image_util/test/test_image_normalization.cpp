@@ -116,3 +116,51 @@ TEST(GenerateNormalizationImage, ReturnsNothingForNoImages)
 {
   EXPECT_TRUE(swri_image_util::generate_normalization_image({}).empty());
 }
+
+namespace
+{
+/// An image with a value of 50 on its left half and 150 on its right half.
+cv::Mat Halves()
+{
+  cv::Mat image(20, 40, CV_8UC1, cv::Scalar(50));
+  image(cv::Rect(20, 0, 20, 20)).setTo(150);
+  return image;
+}
+
+/// Stretch @p source into @p dest over one cell, without bounds on the
+/// cell's minimum and maximum.
+void Stretch(const cv::Mat & source, cv::Mat & dest, const cv::Mat & mask = cv::Mat())
+{
+  swri_image_util::ContrastStretch(1, source, dest, mask, 255.0, 0.0);
+}
+}  // namespace
+
+TEST(ContrastStretch, StretchesWithoutAMask)
+{
+  cv::Mat stretched;
+  Stretch(Halves(), stretched);
+  ASSERT_EQ(cv::Size(40, 20), stretched.size());
+  EXPECT_EQ(0, stretched.at<uchar>(10, 5));
+  EXPECT_EQ(255, stretched.at<uchar>(10, 35));
+}
+
+TEST(ContrastStretch, ClearsThePixelsOutsideTheMask)
+{
+  cv::Mat mask(20, 40, CV_8UC1, cv::Scalar(255));
+  mask.col(0).setTo(0);
+
+  cv::Mat stretched;
+  Stretch(Halves(), stretched, mask);
+  ASSERT_EQ(cv::Size(40, 20), stretched.size());
+  EXPECT_EQ(0, cv::countNonZero(stretched.col(0)));
+  EXPECT_EQ(0, stretched.at<uchar>(10, 5));
+  EXPECT_EQ(255, stretched.at<uchar>(10, 35));
+}
+
+TEST(ContrastStretch, CanStretchInPlace)
+{
+  cv::Mat image = Halves();
+  Stretch(image, image);
+  EXPECT_EQ(0, image.at<uchar>(10, 5));
+  EXPECT_EQ(255, image.at<uchar>(10, 35));
+}
