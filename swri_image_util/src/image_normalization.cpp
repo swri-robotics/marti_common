@@ -69,7 +69,7 @@ cv::Mat generate_normalization_image(const std::vector<cv::Mat> & image_list)
 
   const cv::Mat & rep_im = image_list.front();
 
-  cv::Mat image_sum(cv::Size(rep_im.cols, rep_im.rows), CV_64F);
+  cv::Mat image_sum = cv::Mat::zeros(rep_im.size(), CV_64F);
 
   for (uint32_t i = 0; i < image_list.size(); i++) {
     cv::Mat temp_im;
