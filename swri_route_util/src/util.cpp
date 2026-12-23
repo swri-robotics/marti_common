@@ -330,10 +330,11 @@ bool projectOntoRoute(
     if (min_distance_on_line > last_length) {
       min_segment_index++;
       min_distance_on_line -= last_length;
-    }
 
-    if (!extrapolate_past_end) {
-      min_distance_on_line = 0.0;
+      if (!extrapolate_past_end) {
+        // Stop at the last point.
+        min_distance_on_line = 0.0;
+      }
     }
   }
 

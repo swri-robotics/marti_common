@@ -78,6 +78,21 @@ double InterpolatedX(
   return point.position().x();
 }
 
+/// The position @p route projects the point (@p x, @p y) onto, as "id distance".
+std::string Projected(
+  const sru::Route & route, double x, double y,
+  bool extrapolate_before_start, bool extrapolate_past_end)
+{
+  marti_nav_msgs::msg::RoutePosition position;
+  if (!sru::projectOntoRoute(
+      position, route, tf2::Vector3(x, y, 0.0),
+      extrapolate_before_start, extrapolate_past_end))
+  {
+    return "none";
+  }
+  return position.id + " " + std::to_string(position.distance);
+}
+
 /// A route through @p points, each given as {x, y}.
 sru::Route Through(const std::vector<std::vector<double>> & points)
 {
@@ -207,4 +222,37 @@ TEST(InterpolateRoutePosition, RejectsAnUnknownId)
 {
   const sru::Route route = Line({0.0, 10.0}, {"a", "b"});
   EXPECT_TRUE(std::isnan(InterpolatedX(route, Position("z", 0.0))));
+}
+
+TEST(ProjectOntoRoute, KeepsTheDistanceOnTheLastSegment)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_EQ("b 5.000000", Projected(route, 15.0, 1.0, false, false));
+  EXPECT_EQ("b 5.000000", Projected(route, 15.0, 1.0, false, true));
+  EXPECT_EQ("a 5.000000", Projected(route, 5.0, 1.0, false, false));
+}
+
+TEST(ProjectOntoRoute, KeepsTheDistanceOnTheOnlySegment)
+{
+  const sru::Route route = Line({0.0, 10.0}, {"a", "b"});
+  EXPECT_EQ("a 5.000000", Projected(route, 5.0, 1.0, false, false));
+  EXPECT_EQ("a 5.000000", Projected(route, 5.0, 1.0, true, false));
+}
+
+TEST(ProjectOntoRoute, ExtrapolatesPastTheEndOnlyWhenAllowed)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_EQ("c 5.000000", Projected(route, 25.0, 1.0, false, true));
+  EXPECT_EQ("c 0.000000", Projected(route, 25.0, 1.0, false, false));
+
+  const sru::Route segment = Line({0.0, 10.0}, {"a", "b"});
+  EXPECT_EQ("b 5.000000", Projected(segment, 15.0, 1.0, true, true));
+  EXPECT_EQ("b 0.000000", Projected(segment, 15.0, 1.0, true, false));
+}
+
+TEST(ProjectOntoRoute, ExtrapolatesBeforeTheStartOnlyWhenAllowed)
+{
+  const sru::Route route = Line({0.0, 10.0, 20.0}, {"a", "b", "c"});
+  EXPECT_EQ("a -5.000000", Projected(route, -5.0, 1.0, true, false));
+  EXPECT_EQ("a 0.000000", Projected(route, -5.0, 1.0, false, false));
 }
