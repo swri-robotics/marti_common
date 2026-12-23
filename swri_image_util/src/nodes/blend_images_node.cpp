@@ -46,6 +46,7 @@
 #include <rcl_interfaces/msg/parameter_descriptor.hpp>
 #include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
 #include "swri_opencv_util/blend.h"
@@ -53,7 +54,6 @@
 namespace swri_image_util
 {
 const double DEFAULT_ALPHA_LEVEL = 0.5;
-const cv::Scalar NO_MASK = cv::Scalar(-1, -1, -1);
 
 // ROS nodelet for blending the images together
 class BlendImagesNode : public rclcpp::Node
@@ -160,57 +160,76 @@ void BlendImagesNode::imageCallback(
 {
   // Convert the ROS image types to OpenCV types. Use toCvShare() here because
   // the base and top image will not be modified, and so we do not need our
-  // own copy of the image
-  cv_bridge::CvImageConstPtr cv_base_image = cv_bridge::toCvShare(base_image);
-  // Use the base image encoding during the conversion so different types of
-  // images can be blended together
-  cv_bridge::CvImageConstPtr cv_top_image = cv_bridge::toCvShare(
-    top_image,
-    base_image->encoding);
-
-  // Initialize the output to the same size and type as the base image
-  cv::Mat blended = cv::Mat::zeros(
-    cv_base_image->image.rows,
-    cv_base_image->image.cols,
-    cv_base_image->image.type());
-
-  std::vector<rclcpp::Parameter> mask_colors =
-    this->get_parameters(std::vector<std::string>{"mask_r", "mask_g", "mask_b"});
-
-  cv::Scalar mask_color;
-  if (mask_colors[0].as_double() >= 0.0 &&
-    mask_colors[1].as_double() >= 0.0 &&
-    mask_colors[2].as_double() >= 0.0)
-  {
-    mask_color = cv::Scalar(
-      mask_colors[0].as_double(),
-      mask_colors[1].as_double(),
-      mask_colors[2].as_double());
-  } else {
-    mask_color = NO_MASK;
+  // own copy of the image.  Use the base image encoding during the conversion
+  // so different types of images can be blended together.
+  cv_bridge::CvImageConstPtr cv_base_image;
+  cv_bridge::CvImageConstPtr cv_top_image;
+  try {
+    cv_base_image = cv_bridge::toCvShare(base_image);
+    cv_top_image = cv_bridge::toCvShare(top_image, base_image->encoding);
+  } catch (const cv_bridge::Exception & e) {
+    RCLCPP_ERROR_THROTTLE(
+      this->get_logger(), *this->get_clock(), 5000,
+      "Can't blend a %s image onto a %s image: %s",
+      top_image->encoding.c_str(), base_image->encoding.c_str(), e.what());
+    return;
   }
 
-  // Blend the images together
-  if (mask_color != NO_MASK) {
-    cv::Mat mask;
-    cv::inRange(cv_top_image->image, mask_color, mask_color, mask);
+  const double r = this->get_parameter("mask_r").as_double();
+  const double g = this->get_parameter("mask_g").as_double();
+  const double b = this->get_parameter("mask_b").as_double();
+  const bool use_mask = r >= 0.0 && g >= 0.0 && b >= 0.0;
 
-    blended = swri_opencv_util::overlayColor(
-      cv_base_image->image,
-      mask,
-      mask_color,
-      this->get_parameter("alpha").as_double());
-  } else {
-    blended = swri_opencv_util::blend(
-      cv_top_image->image,
-      cv_base_image->image,
-      this->get_parameter("alpha").as_double());
+  // Color images list their channels in the order of their encoding, and
+  // overlayColor() turns grayscale images into BGR ones.
+  const std::string & encoding = cv_base_image->encoding;
+  const bool rgb = encoding == sensor_msgs::image_encodings::RGB8 ||
+    encoding == sensor_msgs::image_encodings::RGB16;
+  const cv::Scalar mask_color = rgb ? cv::Scalar(r, g, b) : cv::Scalar(b, g, r);
+
+  cv::Mat blended;
+  std::string blended_encoding = encoding;
+  try {
+    if (use_mask) {
+      cv::Mat mask;
+      if (cv_top_image->image.channels() == 1 && !(r == g && g == b)) {
+        // A grayscale pixel can only match a gray mask color.
+        mask = cv::Mat::zeros(cv_top_image->image.size(), CV_8UC1);
+      } else {
+        cv::inRange(cv_top_image->image, mask_color, mask_color, mask);
+      }
+
+      blended = swri_opencv_util::overlayColor(
+        cv_base_image->image,
+        mask,
+        mask_color,
+        this->get_parameter("alpha").as_double());
+      blended_encoding = rgb ? sensor_msgs::image_encodings::RGB8 :
+        sensor_msgs::image_encodings::BGR8;
+    } else {
+      blended = swri_opencv_util::blend(
+        cv_top_image->image,
+        cv_base_image->image,
+        this->get_parameter("alpha").as_double());
+    }
+  } catch (const cv::Exception & e) {
+    RCLCPP_ERROR_THROTTLE(
+      this->get_logger(), *this->get_clock(), 5000,
+      "Can't blend the images: %s", e.what());
+    return;
+  }
+
+  if (blended.empty()) {
+    RCLCPP_ERROR_THROTTLE(
+      this->get_logger(), *this->get_clock(), 5000,
+      "Can't mask a %s image", encoding.c_str());
+    return;
   }
 
   // Convert the blended image to a ROS type and publish the result
   cv_bridge::CvImagePtr cv_blended = std::make_shared<cv_bridge::CvImage>();
   cv_blended->image = blended;
-  cv_blended->encoding = cv_base_image->encoding;
+  cv_blended->encoding = blended_encoding;
   cv_blended->header = cv_base_image->header;
 
   image_pub_.publish(cv_blended->toImageMsg());
