@@ -18,10 +18,10 @@ jobs:
       # industrial_ci enables ccache and mounts this directory into its
       # container when it is set.
       CCACHE_DIR: ${{ github.workspace }}/.ccache
-    strategy:
-      matrix:
-        env:
-          - {ROS_DISTRO: rolling, ROS_REPO: testing, PIP_BREAK_SYSTEM_PACKAGES: True}
+      # industrial_ci's settings.
+      ROS_DISTRO: rolling
+      ROS_REPO: testing
+      PIP_BREAK_SYSTEM_PACKAGES: True
     runs-on: ubuntu-latest
     # The default is 6 hours; a hung build should not hold a runner that long.
     timeout-minutes: 30
@@ -33,8 +33,8 @@ jobs:
           path: ${{ github.workspace }}/.ccache
           # A new cache per commit, seeded from the newest one for this
           # distribution and repository.
-          key: ccache-${{ matrix.env.ROS_DISTRO }}-${{ matrix.env.ROS_REPO }}-${{ github.sha }}
-          restore-keys: ccache-${{ matrix.env.ROS_DISTRO }}-${{ matrix.env.ROS_REPO }}-
+          key: ccache-${{ env.ROS_DISTRO }}-${{ env.ROS_REPO }}-${{ github.sha }}
+          restore-keys: ccache-${{ env.ROS_DISTRO }}-${{ env.ROS_REPO }}-
       - name: Limit the compiler cache size
         # Each distribution and repository saves its own cache on every commit,
         # so cap each one to stay well under the repository's limit.
@@ -42,4 +42,3 @@ jobs:
           mkdir -p "$CCACHE_DIR"
           echo "max_size = 200M" > "$CCACHE_DIR/ccache.conf"
       - uses: 'ros-industrial/industrial_ci@master'
-        env: ${{matrix.env}}
