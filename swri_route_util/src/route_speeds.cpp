@@ -525,6 +525,7 @@ void speedsForObstacles(
         report.vehicle_point = point.position() + (closest_point - point.position()).normalized() *
           veh_r;
         report.obstacle_point = closest_point;
+        report.distance = distance;
         reports.push_back(report);
 
         const double s = std::max(
@@ -546,6 +547,7 @@ void speedsForObstacles(
       report.route_index = route_index;
       report.vehicle_point = point.position();
       report.obstacle_point = closest_point;
+      report.distance = distance;
       reports.push_back(report);
 
       speeds.speeds.emplace_back();
@@ -577,5 +579,11 @@ DistanceReport::DistanceReport(
 {}
 
 DistanceReport::DistanceReport()
+: near(false),
+  collision(false),
+  route_index(0),
+  vehicle_point(0.0, 0.0, 0.0),
+  obstacle_point(0.0, 0.0, 0.0),
+  distance(0.0)
 {}
 }  // namespace swri_route_util

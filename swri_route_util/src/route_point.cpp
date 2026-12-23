@@ -33,9 +33,12 @@
 namespace swri_route_util
 {
 RoutePoint::RoutePoint()
+: position_(0.0, 0.0, 0.0),
+  orientation_(tf2::Quaternion::getIdentity()),
+  id_("<not-initialized>"),
+  stop_point_(false),
+  stop_point_delay_(0.0)
 {
-  id_ = "<not-initialized>";
-  stop_point_ = false;
 }
 
 std::vector<std::string> RoutePoint::getPropertyNames() const
