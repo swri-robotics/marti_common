@@ -133,6 +133,20 @@ if(BUILD_TESTING)
 
   # Loads BlendImagesNode from the component library, like a container does.
   find_package(class_loader REQUIRED)
+  ament_add_gtest(test_crosshairs_node test/test_crosshairs_node.cpp)
+  target_compile_definitions(test_crosshairs_node PRIVATE
+    "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
+  target_link_libraries(test_crosshairs_node
+    class_loader::class_loader
+    cv_bridge::cv_bridge
+    rclcpp::rclcpp
+    rclcpp_components::component
+    ${sensor_msgs_TARGETS})
+  add_dependencies(test_crosshairs_node ${PROJECT_NAME}_nodes)
+  if("${cv_bridge_VERSION}" VERSION_LESS "3.3.0")
+    target_compile_definitions(test_crosshairs_node PRIVATE "-DUSE_CVBRIDGE_H_FILES")
+  endif()
+
   ament_add_gtest(test_blend_images_node test/test_blend_images_node.cpp)
   target_compile_definitions(test_blend_images_node PRIVATE
     "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")

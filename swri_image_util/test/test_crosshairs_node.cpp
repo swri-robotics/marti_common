@@ -1,0 +1,136 @@
+// *****************************************************************************
+//
+// Copyright (c) 2026, Southwest Research Institute® (SwRI®)
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above copyright
+//       notice, this list of conditions and the following disclaimer in the
+//       documentation and/or other materials provided with the distribution.
+//     * Neither the name of the Southwest Research Institute® (SwRI®) nor the
+//       names of its contributors may be used to endorse or promote products
+//       derived from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+// DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+// (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+// ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// *****************************************************************************
+#include <chrono>
+#include <memory>
+#include <string>
+
+#include <class_loader/class_loader.hpp>
+#ifdef USE_CVBRIDGE_H_FILES
+#include "cv_bridge/cv_bridge.h"
+#else
+#include <cv_bridge/cv_bridge.hpp>
+#endif
+#include <opencv2/core.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_components/node_factory.hpp>
+#include <sensor_msgs/msg/image.hpp>
+
+#include "gtest/gtest.h"
+
+using sensor_msgs::msg::Image;
+
+class CrosshairsNode : public testing::Test
+{
+protected:
+  static void SetUpTestSuite() {rclcpp::init(0, nullptr);}
+  static void TearDownTestSuite() {rclcpp::shutdown();}
+
+  void SetUp() override
+  {
+    const std::string name = "crosshairs_test";
+    rclcpp::NodeOptions options;
+    options.arguments(
+    {
+      "--ros-args", "-r", "__node:=" + name,
+      "-r", "image:=" + name + "/image",
+      "-r", "crosshairs_image:=" + name + "/crosshairs"});
+
+    loader_ = std::make_unique<class_loader::ClassLoader>(NODES_LIBRARY);
+    factory_ = loader_->createInstance<rclcpp_components::NodeFactory>(
+      "rclcpp_components::NodeFactoryTemplate<swri_image_util::CrosshairsNode>");
+    node_ = factory_->create_node_instance(options);
+
+    tester_ = std::make_shared<rclcpp::Node>(name + "_tester");
+    image_pub_ = tester_->create_publisher<Image>(name + "/image", 10);
+    crosshairs_sub_ = tester_->create_subscription<Image>(
+      name + "/crosshairs", 10, [this](Image::ConstSharedPtr image) {crosshairs_ = image;});
+
+    executor_.add_node(node_.get_node_base_interface());
+    executor_.add_node(tester_);
+  }
+
+  void TearDown() override
+  {
+    executor_.remove_node(tester_);
+    executor_.remove_node(node_.get_node_base_interface());
+    crosshairs_sub_.reset();
+    image_pub_.reset();
+    tester_.reset();
+    // The node's code is in the library, so it has to go first.
+    node_ = rclcpp_components::NodeInstanceWrapper();
+    factory_.reset();
+    loader_.reset();
+  }
+
+  /// Send the node @p image, and return what it publishes, or nothing if it
+  /// publishes nothing within 5 seconds.
+  cv::Mat Crosshairs(const cv::Mat & image)
+  {
+    const Image::SharedPtr msg =
+      cv_bridge::CvImage(std_msgs::msg::Header(), "mono8", image).toImageMsg();
+
+    // Send the image until the node is connected and answers.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!crosshairs_ && std::chrono::steady_clock::now() < deadline) {
+      image_pub_->publish(*msg);
+      const auto next = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+      while (!crosshairs_ && std::chrono::steady_clock::now() < next) {
+        executor_.spin_some(std::chrono::milliseconds(10));
+      }
+    }
+    return crosshairs_ ? cv_bridge::toCvCopy(crosshairs_)->image : cv::Mat();
+  }
+
+  std::unique_ptr<class_loader::ClassLoader> loader_;
+  std::shared_ptr<rclcpp_components::NodeFactory> factory_;
+  rclcpp_components::NodeInstanceWrapper node_;
+  rclcpp::Node::SharedPtr tester_;
+  rclcpp::Publisher<Image>::SharedPtr image_pub_;
+  rclcpp::Subscription<Image>::SharedPtr crosshairs_sub_;
+  Image::ConstSharedPtr crosshairs_;
+  rclcpp::executors::SingleThreadedExecutor executor_;
+};
+
+TEST_F(CrosshairsNode, CrossesAtTheCenterOfAWideImage)
+{
+  // A white image 40 pixels wide and 20 tall, crossed at column 20 and row 10.
+  const cv::Mat crosshairs = Crosshairs(cv::Mat(20, 40, CV_8UC1, cv::Scalar(255)));
+  ASSERT_EQ(cv::Size(40, 20), crosshairs.size());
+
+  // The vertical line runs from top to bottom.
+  EXPECT_EQ(0, crosshairs.at<uchar>(0, 20));
+  EXPECT_EQ(0, crosshairs.at<uchar>(19, 20));
+  // The horizontal line runs from left to right.
+  EXPECT_EQ(0, crosshairs.at<uchar>(10, 0));
+  EXPECT_EQ(0, crosshairs.at<uchar>(10, 39));
+  // Both lines are centered, with the image left alone a few pixels away.
+  EXPECT_EQ(255, crosshairs.at<uchar>(3, 15));
+  EXPECT_EQ(255, crosshairs.at<uchar>(3, 25));
+  EXPECT_EQ(255, crosshairs.at<uchar>(5, 34));
+  EXPECT_EQ(255, crosshairs.at<uchar>(15, 34));
+}
