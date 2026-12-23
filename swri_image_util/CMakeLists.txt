@@ -130,6 +130,22 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_image_warp_util test/test_image_warp_util.cpp)
   target_link_libraries(test_image_warp_util ${PROJECT_NAME})
+
+  # Loads BlendImagesNode from the component library, like a container does.
+  find_package(class_loader REQUIRED)
+  ament_add_gtest(test_blend_images_node test/test_blend_images_node.cpp)
+  target_compile_definitions(test_blend_images_node PRIVATE
+    "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
+  target_link_libraries(test_blend_images_node
+    class_loader::class_loader
+    cv_bridge::cv_bridge
+    rclcpp::rclcpp
+    rclcpp_components::component
+    ${sensor_msgs_TARGETS})
+  add_dependencies(test_blend_images_node ${PROJECT_NAME}_nodes)
+  if("${cv_bridge_VERSION}" VERSION_LESS "3.3.0")
+    target_compile_definitions(test_blend_images_node PRIVATE "-DUSE_CVBRIDGE_H_FILES")
+  endif()
 endif()
 
 install(DIRECTORY include/
