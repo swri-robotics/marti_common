@@ -68,18 +68,14 @@ public:
         const cv::Scalar black(0, 0, 0);
         const int thickness = 3;
         const int line_type = 8;  // 8-connected line
-        // Draw vertical line
+        // Draw vertical line, through the middle column.  cv::Point is (x, y).
         cv::line(
-          cv_image->image, cv::Point(0, w / 2), cv::Point(
-            h - 1,
-            w / 2), black, thickness,
-          line_type);
-        // Draw horizontal line
+          cv_image->image, cv::Point(w / 2, 0), cv::Point(w / 2, h - 1),
+          black, thickness, line_type);
+        // Draw horizontal line, through the middle row
         cv::line(
-          cv_image->image, cv::Point(h / 2, 0), cv::Point(
-            h / 2,
-            w - 1), black, thickness,
-          line_type);
+          cv_image->image, cv::Point(0, h / 2), cv::Point(w - 1, h / 2),
+          black, thickness, line_type);
         // Publish image
         image_pub_.publish(cv_image->toImageMsg());
       };
