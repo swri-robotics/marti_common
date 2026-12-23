@@ -25,8 +25,12 @@
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // *****************************************************************************
+#include <cmath>
 #include <initializer_list>
 #include <string>
+#include <vector>
+
+#include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
 #include "swri_image_util/image_warp_util.h"
@@ -121,4 +125,55 @@ TEST(PitchAndRollEstimatorQueue, CanBeReusedAfterClearing)
   EXPECT_EQ("empty", Stats(queue));
   Load(queue, {6.0});
   EXPECT_EQ("6.000000 6.000000", Stats(queue));
+}
+
+namespace
+{
+/// @p points as a column of 2D points, the form matching produces.
+cv::Mat Points(const std::vector<cv::Point2f> & points)
+{
+  return cv::Mat(points, true).reshape(2, static_cast<int>(points.size()));
+}
+}  // namespace
+
+TEST(PitchAndRollEstimator, EstimatesAnAngleFromMatchingPoints)
+{
+  // A grid of points, and the same grid moved by (5, 3) pixels.
+  std::vector<cv::Point2f> points1;
+  std::vector<cv::Point2f> points2;
+  for (int x = 100; x <= 500; x += 100) {
+    for (int y = 100; y <= 400; y += 100) {
+      points1.emplace_back(x, y);
+      points2.emplace_back(x + 5, y + 3);
+    }
+  }
+
+  double pitch = 1.0;
+  double roll = 1.0;
+  const cv::Mat transform = siu::PitchAndRollEstimator::EstimateNominalAngle(
+    Points(points1), Points(points2), cv::Size(640, 480), pitch, roll);
+  EXPECT_FALSE(transform.empty());
+  EXPECT_LT(std::abs(pitch), 0.001);
+  EXPECT_LT(std::abs(roll), 0.001);
+}
+
+TEST(PitchAndRollEstimator, FindsNoAngleWithoutEnoughPoints)
+{
+  const cv::Mat point1 = Points({{100.0F, 100.0F}});
+  const cv::Mat point2 = Points({{105.0F, 103.0F}});
+  double pitch = 1.0;
+  double roll = 1.0;
+  const cv::Mat transform = siu::PitchAndRollEstimator::EstimateNominalAngle(
+    point1, point2, cv::Size(640, 480), pitch, roll);
+  EXPECT_TRUE(transform.empty());
+  EXPECT_EQ(0.0, pitch);
+  EXPECT_EQ(0.0, roll);
+}
+
+TEST(PitchAndRollEstimatorQueue, IgnoresAnEstimateWithoutEnoughPoints)
+{
+  siu::PitchAndRollEstimatorQueue queue;
+  queue.GenerateNewEstimate(
+    Points({{100.0F, 100.0F}}), Points({{105.0F, 103.0F}}), cv::Size(640, 480));
+  EXPECT_EQ("empty", Stats(queue));
 }
