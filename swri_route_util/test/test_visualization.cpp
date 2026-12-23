@@ -32,12 +32,16 @@
 #include <geometry_msgs/msg/point.hpp>
 #include <marti_nav_msgs/msg/obstacle.hpp>
 #include <marti_nav_msgs/msg/obstacle_array.hpp>
+#include <marti_nav_msgs/msg/route_speed_array.hpp>
 #include <std_msgs/msg/color_rgba.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 #include <visualization_msgs/msg/marker.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
 #include "gtest/gtest.h"
 
+#include "swri_route_util/route.h"
+#include "swri_route_util/route_point.h"
 #include "swri_route_util/visualization.h"
 
 namespace
@@ -196,6 +200,37 @@ TEST(MarkerArrayForObstacles, ClearsAnyExistingMarkers)
     markers, obstacles, "obstacles", makeColor(1.0, 0.0, 0.0, 1.0), 0.1);
 
   EXPECT_EQ(1U, markers.markers.size());
+}
+
+TEST(MarkerForRouteSpeeds, ReplacesExistingPointsAndColors)
+{
+  swri_route_util::Route route;
+  for (const double x : {0.0, 10.0}) {
+    swri_route_util::RoutePoint point;
+    point.setPosition(tf2::Vector3(x, 0.0, 0.0));
+    point.setId(x == 0.0 ? "a" : "b");
+    route.points.push_back(point);
+  }
+  route.rebuildPointIndex();
+
+  marti_nav_msgs::msg::RouteSpeedArray speeds;
+  speeds.speeds.resize(1);
+  speeds.speeds[0].id = "a";
+  speeds.speeds[0].distance = 4.0;
+  speeds.speeds[0].speed = 2.0;
+
+  visualization_msgs::msg::Marker marker;
+  marker.points.assign(3, makePoint(100.0, 100.0));
+  marker.colors.assign(3, makeColor(1.0, 0.0, 0.0, 1.0));
+  swri_route_util::markerForRouteSpeeds(marker, route, speeds, 1.0);
+
+  // A line from the speed's position, as long as the speed, to the left.
+  ASSERT_EQ(2U, marker.points.size());
+  EXPECT_DOUBLE_EQ(4.0, marker.points[0].x);
+  EXPECT_DOUBLE_EQ(0.0, marker.points[0].y);
+  EXPECT_DOUBLE_EQ(4.0, marker.points[1].x);
+  EXPECT_DOUBLE_EQ(2.0, marker.points[1].y);
+  EXPECT_TRUE(marker.colors.empty());
 }
 
 int main(int argc, char ** argv)
