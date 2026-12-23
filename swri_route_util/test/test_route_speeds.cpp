@@ -26,7 +26,10 @@
 //
 // *****************************************************************************
 #include <cmath>
+#include <cstring>
 #include <memory>
+#include <new>
+#include <ostream>
 #include <vector>
 
 #include <marti_nav_msgs/msg/obstacle_array.hpp>
@@ -41,6 +44,15 @@
 #include "swri_route_util/route_point.h"
 #include "swri_route_util/route_speeds.h"
 #include "swri_transform_util/transform.h"
+
+// Print tf2 vectors and quaternions in failed checks, instead of their bytes.
+namespace tf2
+{
+void PrintTo(const Vector3 & v, std::ostream * os)
+{
+  *os << "(" << v.x() << ", " << v.y() << ", " << v.z() << ")";
+}
+}  // namespace tf2
 
 namespace sru = swri_route_util;
 
@@ -133,6 +145,7 @@ void ExpectSlowedBy(const std::vector<sru::ObstacleData> & obstacles, double x, 
   EXPECT_FALSE(result.reports[0].collision);
   EXPECT_DOUBLE_EQ(5.0, result.reports[0].vehicle_point.x());
   EXPECT_DOUBLE_EQ(x, result.reports[0].obstacle_point.x());
+  EXPECT_DOUBLE_EQ(x - 5.0, result.reports[0].distance);
   ASSERT_EQ(1u, result.speeds.speeds.size());
   EXPECT_DOUBLE_EQ(speed, result.speeds.speeds[0].speed);
 }
@@ -143,6 +156,7 @@ void ExpectStoppedBy(const std::vector<sru::ObstacleData> & obstacles)
   const Result result = CheckObstacles(obstacles, Vehicle(4.0, 1.0, 3.0, 1.0));
   ASSERT_EQ(1u, result.reports.size());
   EXPECT_TRUE(result.reports[0].collision);
+  EXPECT_LE(result.reports[0].distance, 0.0);
   ASSERT_EQ(3u, result.speeds.speeds.size());
   for (const auto & speed : result.speeds.speeds) {
     EXPECT_DOUBLE_EQ(0.0, speed.speed);
@@ -157,6 +171,22 @@ TEST(SpeedsForObstacles, VehicleRadiusReachesTheFarthestCorner)
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(4.0, 1.0, 1.0, 3.0)));  // Front right
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 3.0, 1.0)));  // Rear left
   EXPECT_DOUBLE_EQ(5.0, VehicleRadius(Vehicle(1.0, 4.0, 1.0, 3.0)));  // Rear right
+}
+
+TEST(DistanceReport, DefaultsToZero)
+{
+  // Build the report on top of garbage, so that any member the constructor
+  // leaves alone shows up.
+  alignas(sru::DistanceReport) unsigned char buffer[sizeof(sru::DistanceReport)];
+  std::memset(buffer, 0xff, sizeof(buffer));
+  const sru::DistanceReport * report = new (buffer) sru::DistanceReport();
+  EXPECT_FALSE(report->near);
+  EXPECT_FALSE(report->collision);
+  EXPECT_EQ(0u, report->route_index);
+  EXPECT_EQ(tf2::Vector3(0.0, 0.0, 0.0), report->vehicle_point);
+  EXPECT_EQ(tf2::Vector3(0.0, 0.0, 0.0), report->obstacle_point);
+  EXPECT_EQ(0.0, report->distance);
+  report->~DistanceReport();
 }
 
 TEST(GenerateObstacleData, ConvertsObstacleArrays)

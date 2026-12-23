@@ -129,6 +129,7 @@ struct DistanceReport
   size_t route_index;
   tf2::Vector3 vehicle_point;
   tf2::Vector3 obstacle_point;
+  // The distance from the vehicle to the obstacle, 0 or less for a collision.
   double distance;
 };
 
