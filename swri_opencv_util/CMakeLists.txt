@@ -73,6 +73,10 @@ if(BUILD_TESTING)
   set(ament_cmake_cppcheck_LANGUAGE "c++")
   set(ament_cmake_uncrustify_ADDITIONAL_ARGS LANGUAGE CPP)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_blend test/test_blend.cpp)
+  target_link_libraries(test_blend ${PROJECT_NAME})
 endif()
 
 ament_package(CONFIG_EXTRAS cmake/${PROJECT_NAME}-extras.cmake)

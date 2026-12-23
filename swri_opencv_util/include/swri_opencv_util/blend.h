@@ -45,6 +45,15 @@ cv::Mat blend(
   const cv::Mat & base,
   double aplha);
 
+/**
+ * Overlays @p color on @p src wherever @p mask is set, with an opacity of
+ * @p alpha from 0 to 1.
+ *
+ * @param src   An 8-bit, 16-bit or floating point image, with 1 or 3 channels.
+ *              Its channel order sets the order of @p color.
+ *
+ * @return A CV_8UC3 image, or an empty image for any other type of @p src.
+ */
 cv::Mat overlayColor(
   const cv::Mat & src,
   const cv::Mat & mask,

@@ -29,11 +29,23 @@
 #include "swri_opencv_util/blend.h"
 
 #include <algorithm>
+#include <vector>
 
 #include <opencv2/imgproc.hpp>
 
 namespace swri_opencv_util
 {
+// Repeat a single channel image into @p channels channels.
+static cv::Mat expandChannels(const cv::Mat & image, int channels)
+{
+  if (channels <= 1) {
+    return image;
+  }
+  cv::Mat expanded;
+  cv::merge(std::vector<cv::Mat>(channels, image), expanded);
+  return expanded;
+}
+
 
 cv::Mat blend(
   const cv::Mat & src1,
@@ -50,6 +62,11 @@ cv::Mat blend(
   cv::Mat w1;
   cv::divide(a1, a1 + a2, w1);
   cv::Mat w2 = -w1 + 1.0;
+
+  // Give each weight as many channels as its image, so that a color image
+  // can be weighted by a single channel alpha.
+  w1 = expandChannels(w1, s1.channels());
+  w2 = expandChannels(w2, s2.channels());
 
   cv::Mat blended = s1.mul(w1) + s2.mul(w2);
   cv::Mat blended_out;
@@ -89,7 +106,7 @@ cv::Mat overlayColor(
     cv::cvtColor(tmp, color_image, cv::COLOR_GRAY2BGR);
   } else if (src.type() == CV_32FC3 || src.type() == CV_16UC3) {
     src.convertTo(color_image, CV_8UC3);
-  } else if (src.type() != CV_8UC3) {
+  } else if (src.type() == CV_8UC3) {
     color_image = src;
   } else {
     return cv::Mat();
@@ -103,9 +120,9 @@ cv::Mat overlayColor(
   cv::Mat overlay_alpha = cv::Mat::zeros(size, CV_32F);
   overlay_alpha.setTo(alpha, mask);
 
-  // Create the alpha channel for the base image.
-  cv::Mat base_alpha(size, CV_32F);
-  base_alpha = 1.0 - alpha;
+  // Create the alpha channel for the base image.  Outside the mask it is 1,
+  // so that the weights never add up to 0, even for an alpha of 1.
+  cv::Mat base_alpha = 1.0 - overlay_alpha;
 
   // Blend the images based on the relative alpha values at each pixel.
   return swri_opencv_util::blend(overlay, overlay_alpha, color_image, base_alpha);
