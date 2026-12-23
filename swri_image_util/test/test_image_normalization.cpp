@@ -94,3 +94,25 @@ TEST(NormalizeResponse, RejectsImagesItCannotRead)
   EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_8UC3), normalized), std::invalid_argument);
   EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_16UC1), normalized), std::invalid_argument);
 }
+
+TEST(GenerateNormalizationImage, AveragesTheImagesFromZero)
+{
+  // Leave a block of large values where the sum is likely to be allocated, so
+  // that a sum that doesn't start at zero shows up.  This stays under the size
+  // that the allocator gets fresh, zeroed memory for.
+  const cv::Size size(80, 60);
+  cv::Mat(size, CV_64F, cv::Scalar(1e9)).release();
+
+  // Uniform images give a uniform result, scaled so that its brightest pixel
+  // is 255.
+  const std::vector<cv::Mat> images = {
+    cv::Mat(size, CV_8UC1, cv::Scalar(100)), cv::Mat(size, CV_8UC1, cv::Scalar(50))};
+  const cv::Mat normalization = swri_image_util::generate_normalization_image(images);
+  ASSERT_EQ(size, normalization.size());
+  EXPECT_EQ(0, cv::countNonZero(normalization != 255));
+}
+
+TEST(GenerateNormalizationImage, ReturnsNothingForNoImages)
+{
+  EXPECT_TRUE(swri_image_util::generate_normalization_image({}).empty());
+}
