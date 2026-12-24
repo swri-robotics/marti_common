@@ -33,12 +33,35 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
 
 namespace swri_opencv_util
 {
+// The smallest and largest values in any channel of @p mat, where @p mask is
+// set, or everywhere if it's empty.
+static void MinMax(const cv::Mat & mat, const cv::Mat & mask, double & min, double & max)
+{
+  if (mat.channels() == 1 || mask.empty()) {
+    cv::minMaxLoc(mat, &min, &max, nullptr, nullptr, mask);
+    return;
+  }
+
+  // minMaxLoc() only takes a mask for single channel images.
+  std::vector<cv::Mat> channels;
+  cv::split(mat, channels);
+  min = DBL_MAX;
+  max = -DBL_MAX;
+  for (const cv::Mat & channel : channels) {
+    double channel_min, channel_max;
+    cv::minMaxLoc(channel, &channel_min, &channel_max, nullptr, nullptr, mask);
+    min = std::min(min, channel_min);
+    max = std::max(max, channel_max);
+  }
+}
+
 class CvWindows
 {
 public:
@@ -94,7 +117,7 @@ void ShowScaled(
   // Autoscale if a is negative
   if (a < 0.0) {
     double min, max;
-    cv::minMaxLoc(mat, &min, &max, 0, 0, mask);
+    MinMax(mat, mask, min, max);
 
     if (mat.type() == CV_8UC1) {
       a = 255.0 / std::max(max - min, DBL_EPSILON);
