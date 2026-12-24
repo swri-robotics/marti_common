@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <chrono>
 #include <functional>
+#include <stdexcept>
 #include <string>
 
 #ifdef USE_CVBRIDGE_H_FILES
@@ -86,8 +87,10 @@ public:
         std::chrono::duration<float>(1.0 / rate),
         std::bind(&ImagePubNode::publish, this));
     } else {
-      RCLCPP_FATAL(this->get_logger(), "Failed to load image.");
-      rclcpp::shutdown();
+      // Fail to load the node, rather than shutting down ROS for every other
+      // node in the process.  A component container reports the error.
+      RCLCPP_FATAL(this->get_logger(), "Failed to load image '%s'.", image_file.c_str());
+      throw std::runtime_error("ImagePubNode failed to load image '" + image_file + "'");
     }
   }
 
