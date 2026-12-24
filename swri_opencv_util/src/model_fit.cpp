@@ -194,44 +194,41 @@ cv::Mat FitAffineTransform2d(const cv::Mat & points1, const cv::Mat & points2)
     return transform;
   }
 
-  bool row_order = points1.rows > 1;
-  int32_t size = row_order ? points1.rows : points1.cols;
-
-  // Perform least squares fit on inliers to refine model.
-  //    For least squares there are several decomposition methods:
-  //       DECOMP_LU
-  //       DECOMP_CHOLESKY ([A] must be symmetrical)
-  //       DECOMP_EIG ([A] must be symmetrical)
-  //       DECOMP_SVD
-  //       DECOMP_QR
-  cv::Mat A(size, 3, CV_32F);
-  cv::Mat B = points2.reshape(1, 2);
-  if (row_order) {
-    for (int32_t i = 0; i < size; ++i) {
-      const cv::Vec2f & point = points1.at<cv::Vec2f>(i, 0);
-      cv::Vec3f & A_i = A.at<cv::Vec3f>(i, 0);
-      A_i[0] = point[0];
-      A_i[1] = point[1];
-      A_i[2] = 1.0;
-    }
-  } else {
-    B = points2.t();
-    B = B.reshape(1, 2);
-
-    for (int32_t i = 0; i < size; ++i) {
-      const cv::Vec2f & point = points1.at<cv::Vec2f>(0, i);
-      cv::Vec3f & A_i = A.at<cv::Vec3f>(i, 0);
-      A_i[0] = point[0];
-      A_i[1] = point[1];
-      A_i[2] = 1.0;
-    }
+  // The points are a single row or column.  An affine transform has six
+  // unknowns, so it takes at least three points.
+  const int32_t size = static_cast<int32_t>(points1.total());
+  if (size < 3) {
+    return transform;
   }
 
-  cv::Mat x;
-  if (cv::solve(A, B, x)) {
-    transform = x;
+  // Solve A * X = B in the least squares sense, where each row of A is a
+  // point (x, y, 1) from points1, the same row of B is the matching point
+  // from points2, and X is the transposed 2 by 3 transform.
+  cv::Mat A(size, 3, CV_64F);
+  cv::Mat B(size, 2, CV_64F);
+  for (int32_t i = 0; i < size; ++i) {
+    const cv::Vec2f & point1 = points1.at<cv::Vec2f>(i);
+    const cv::Vec2f & point2 = points2.at<cv::Vec2f>(i);
+    A.at<double>(i, 0) = point1[0];
+    A.at<double>(i, 1) = point1[1];
+    A.at<double>(i, 2) = 1.0;
+    B.at<double>(i, 0) = point2[0];
+    B.at<double>(i, 1) = point2[1];
   }
 
+  // Points that all lie on one line don't determine a transform.
+  cv::Mat singular_values;
+  cv::SVD::compute(A, singular_values, cv::SVD::NO_UV);
+  if (singular_values.at<double>(2) <= 1e-9 * singular_values.at<double>(0)) {
+    return transform;
+  }
+
+  cv::Mat X;
+  if (!cv::solve(A, B, X, cv::DECOMP_SVD)) {
+    return transform;
+  }
+
+  cv::Mat(X.t()).convertTo(transform, CV_32F);
   return transform;
 }
 

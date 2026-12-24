@@ -140,6 +140,17 @@ cv::Mat FindAffineTransform2d(
   int32_t max_iterations = 1000,
   swri_math_util::RandomGeneratorPtr rng = swri_math_util::RandomGeneratorPtr());
 
+/**
+ * Finds the affine transform that best maps @p points1 onto @p points2, in
+ * the least squares sense.
+ *
+ * @param points1 CV_32FC2 points, in a single row or column.
+ * @param points2 The matching points, in the same shape.
+ *
+ * @return A 2 by 3 CV_32F transform, or an empty matrix if there are fewer
+ *         than three points, they all lie on one line, or the inputs don't
+ *         match.
+ */
 cv::Mat FitAffineTransform2d(const cv::Mat & points1, const cv::Mat & points2);
 
 cv::Mat FindHomography(
