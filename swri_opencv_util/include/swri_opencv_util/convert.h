@@ -35,6 +35,17 @@
 
 namespace swri_opencv_util
 {
+/**
+ * Converts @p mat, with 1, 3 or 4 channels of any depth, to a BGRA image with
+ * 8 bits per channel, scaling each value v to a * v + b.
+ *
+ * @param mask   Optional; pixels where it is 0 are made transparent black.
+ * @param is_rgb Whether a color @p mat is in RGB order rather than BGR.
+ * @param a      0 to scale the values where @p mask is set to span 0 to 255.
+ *
+ * @return The converted image, or an empty one for any other number of
+ *         channels.
+ */
 cv::Mat ToBgra8(
   const cv::Mat & mat,
   const cv::Mat & mask = cv::Mat(),
