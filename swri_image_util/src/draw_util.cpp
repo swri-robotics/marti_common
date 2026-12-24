@@ -54,6 +54,7 @@ void JetColorMap(
   float min,
   float max)
 {
+  // Work from the start of the range, so that it runs from 0 to max - min.
   float max4 = (max - min) / 4.0;
   value -= min;
 
@@ -75,7 +76,7 @@ void JetColorMap(
     r = (unsigned char) (255 * (value - 2 * max4) / max4);
     g = 255;
     b = 255 - r;
-  } else if (value < max) {
+  } else if (value < 4 * max4) {
     r = 255;
     g = (unsigned char) (255 - 255 * (value - 3 * max4) / max4);
     b = 0;
