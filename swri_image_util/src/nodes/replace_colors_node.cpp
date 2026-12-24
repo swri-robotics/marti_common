@@ -247,6 +247,8 @@ void ReplaceColorsNode::readColormap(
   // Now get the specified number of colors from the requested colormap
   cv::Mat original_colors = color_lut_.clone();
   cv::applyColorMap(original_colors, color_lut_, iter->second);
+  // OpenCV's colormaps are BGR, but the lookup table is RGB.
+  cv::cvtColor(color_lut_, color_lut_, cv::COLOR_BGR2RGB);
 
   // Now modify the original colormap to only have the number
   // of distinct entries specified by the user
