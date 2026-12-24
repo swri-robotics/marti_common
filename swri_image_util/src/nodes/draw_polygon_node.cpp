@@ -91,10 +91,14 @@ public:
     this->get_parameters("polygon", points);
     if (points.find("x") == points.end() ||
       points.find("y") == points.end() ||
-      points["x"].size() != points["y"].size())
+      points["x"].size() != points["y"].size() ||
+      points["x"].empty())
     {
+      // Without a polygon there's nothing to draw, so don't subscribe.
       RCLCPP_FATAL(
-        this->get_logger(), "'polygon' param must have an equal number of 'x' and 'y' points.");
+        this->get_logger(),
+        "'polygon' param must have an equal, nonzero number of 'x' and 'y' points.");
+      return;
     }
     std::vector<int64_t> & x_points = points["x"];
     std::vector<int64_t> & y_points = points["y"];
