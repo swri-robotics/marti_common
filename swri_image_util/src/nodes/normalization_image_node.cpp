@@ -26,6 +26,7 @@
 //
 // *****************************************************************************
 
+#include <algorithm>
 #include <cstdint>
 #include <exception>
 #include <functional>
@@ -52,8 +53,8 @@ namespace swri_image_util
 class NormalizationImageNode : public rclcpp::Node
 {
 public:
-  explicit NormalizationImageNode(const rclcpp::NodeOptions &)
-  : rclcpp::Node("image_normalization_node"),
+  explicit NormalizationImageNode(const rclcpp::NodeOptions & options)
+  : rclcpp::Node("image_normalization_node", options),
     raw_count_(0),
     image_count_(0),
     image_written_(false)
@@ -101,7 +102,10 @@ private:
           return;
         }
 
-        if (raw_count_++ % this->get_parameter("num_to_skip").as_int() == 0) {
+        // Use every image when num_to_skip is 1 or less.
+        const int64_t num_to_skip =
+          std::max<int64_t>(1, this->get_parameter("num_to_skip").as_int());
+        if (raw_count_++ % num_to_skip == 0) {
           image_count_++;
           RCLCPP_ERROR(
             this->get_logger(), "Got image %d of %ld",
@@ -141,7 +145,14 @@ private:
     if (!norm_im.empty()) {
       std::string filename = this->get_parameter("filename").as_string();
       try {
-        cv::imwrite(filename, norm_im);
+        // imwrite() returns false for some failures, such as a missing
+        // directory, and throws for others.
+        if (!cv::imwrite(filename, norm_im)) {
+          RCLCPP_ERROR(
+            this->get_logger(), "Failed to save the normalization image to: %s",
+            filename.c_str());
+          return;
+        }
       } catch (const std::exception & e) {
         RCLCPP_ERROR(
           this->get_logger(), "Failed to save the normalization image: %s",

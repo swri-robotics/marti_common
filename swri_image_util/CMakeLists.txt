@@ -147,6 +147,20 @@ if(BUILD_TESTING)
     target_compile_definitions(test_crosshairs_node PRIVATE "-DUSE_CVBRIDGE_H_FILES")
   endif()
 
+  ament_add_gtest(test_normalization_image_node test/test_normalization_image_node.cpp)
+  target_compile_definitions(test_normalization_image_node PRIVATE
+    "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
+  target_link_libraries(test_normalization_image_node
+    class_loader::class_loader
+    cv_bridge::cv_bridge
+    rclcpp::rclcpp
+    rclcpp_components::component
+    ${sensor_msgs_TARGETS})
+  add_dependencies(test_normalization_image_node ${PROJECT_NAME}_nodes)
+  if("${cv_bridge_VERSION}" VERSION_LESS "3.3.0")
+    target_compile_definitions(test_normalization_image_node PRIVATE "-DUSE_CVBRIDGE_H_FILES")
+  endif()
+
   ament_add_gtest(test_draw_polygon_node test/test_draw_polygon_node.cpp)
   target_compile_definitions(test_draw_polygon_node PRIVATE
     "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
