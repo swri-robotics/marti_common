@@ -81,6 +81,7 @@ void GetFundamentalInliers(
 
   indices.resize(inliers);
 
+  // Point lists are a single column, with one point in each row.
   if (inliers > 0) {
     inliers1 = cv::Mat(cv::Size(1, inliers), CV_32FC2);
     inliers2 = cv::Mat(cv::Size(1, inliers), CV_32FC2);
@@ -88,8 +89,8 @@ void GetFundamentalInliers(
     int index = 0;
     for (unsigned int i = 0; i < status.size(); i++) {
       if (status[i]) {
-        inliers1.at<cv::Vec2f>(0, index) = points1.at<cv::Vec2f>(0, i);
-        inliers2.at<cv::Vec2f>(0, index) = points2.at<cv::Vec2f>(0, i);
+        inliers1.at<cv::Vec2f>(index, 0) = points1.at<cv::Vec2f>(i, 0);
+        inliers2.at<cv::Vec2f>(index, 0) = points2.at<cv::Vec2f>(i, 0);
         indices[index] = i;
         index++;
       }
@@ -110,8 +111,8 @@ void ConvertMatches(
   kp2_out.create(cv::Size(1, matches.size()), CV_32FC2);
 
   for (unsigned int i = 0; i < matches.size(); i++) {
-    kp1_out.at<cv::Vec2f>(0, i) = kp1[matches[i].queryIdx].pt;
-    kp2_out.at<cv::Vec2f>(0, i) = kp2[matches[i].trainIdx].pt;
+    kp1_out.at<cv::Vec2f>(i, 0) = kp1[matches[i].queryIdx].pt;
+    kp2_out.at<cv::Vec2f>(i, 0) = kp2[matches[i].trainIdx].pt;
   }
 }
 }  // namespace swri_image_util

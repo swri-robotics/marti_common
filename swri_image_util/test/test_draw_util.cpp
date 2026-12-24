@@ -27,6 +27,8 @@
 // *****************************************************************************
 #include <string>
 
+#include <opencv2/core.hpp>
+
 #include "gtest/gtest.h"
 #include "swri_image_util/draw_util.h"
 
@@ -67,4 +69,29 @@ TEST(JetColorMap, GivesTheSameColorsForAnyStartOfTheRange)
     EXPECT_EQ(expected, Jet(value + 10.0F, 10.0F, 30.0F)) << "at " << value;
     EXPECT_EQ(expected, Jet(value - 10.0F, -10.0F, 10.0F)) << "at " << value;
   }
+}
+
+TEST(DrawMatches, ReadsPointsFromAColumn)
+{
+  // Two points, in a column of a wider matrix, so that the column isn't
+  // continuous in memory.
+  cv::Mat wide(2, 3, CV_32FC2, cv::Scalar(-100.0F, -100.0F));
+  cv::Mat points1 = wide.col(1);
+  points1.at<cv::Vec2f>(0, 0) = cv::Vec2f(10.0F, 10.0F);
+  points1.at<cv::Vec2f>(1, 0) = cv::Vec2f(30.0F, 20.0F);
+  ASSERT_FALSE(points1.isContinuous());
+  const cv::Mat points2 = points1.clone();
+
+  const cv::Mat image(40, 40, CV_8UC3, cv::Scalar(0, 0, 0));
+  cv::Mat drawn;
+  swri_image_util::DrawMatches(
+    drawn, image, image, points1, points2, cv::Scalar(0, 255, 0), false);
+
+  // A circle with a radius of 3 is drawn around each point in the first image.
+  ASSERT_EQ(cv::Size(80, 40), drawn.size());
+  // The circles are anti-aliased, so they aren't quite the full color.
+  EXPECT_GT(drawn.at<cv::Vec3b>(10, 13)[1], 200);
+  EXPECT_GT(drawn.at<cv::Vec3b>(20, 33)[1], 200);
+  // Nothing is drawn around the rest of the matrix's first row.
+  EXPECT_EQ(cv::Vec3b(0, 0, 0), drawn.at<cv::Vec3b>(30, 13));
 }

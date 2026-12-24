@@ -100,11 +100,11 @@ void DrawMatches(
 
   for (int i = 0; i < points1.rows; i++) {
     cv::Point2f center1(
-      cvRound(points1.at<cv::Vec2f>(0, i)[0] * 16.0),
-      cvRound(points1.at<cv::Vec2f>(0, i)[1] * 16.0));
+      cvRound(points1.at<cv::Vec2f>(i, 0)[0] * 16.0),
+      cvRound(points1.at<cv::Vec2f>(i, 0)[1] * 16.0));
     cv::Point2f center2(cvRound(
-        points2.at<cv::Vec2f>(0, i)[0] * 16.0),
-      cvRound(points2.at<cv::Vec2f>(0, i)[1] * 16.0));
+        points2.at<cv::Vec2f>(i, 0)[0] * 16.0),
+      cvRound(points2.at<cv::Vec2f>(i, 0)[1] * 16.0));
     circle(draw_image, center1, 48, color1, 1, cv::LINE_AA, 4);
     line(draw_image, center1, center2, color2, 1, cv::LINE_AA, 4);
   }

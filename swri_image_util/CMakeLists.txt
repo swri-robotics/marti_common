@@ -128,6 +128,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_draw_util test/test_draw_util.cpp)
   target_link_libraries(test_draw_util ${PROJECT_NAME})
 
+  ament_add_gtest(test_image_matching test/test_image_matching.cpp)
+  target_link_libraries(test_image_matching ${PROJECT_NAME} opencv_calib3d)
+
   ament_add_gtest(test_image_normalization test/test_image_normalization.cpp)
   target_link_libraries(test_image_normalization ${PROJECT_NAME})
 
