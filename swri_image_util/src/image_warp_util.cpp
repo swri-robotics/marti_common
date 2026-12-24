@@ -361,8 +361,8 @@ void PitchAndRollEstimator::WarpAffinePoints(
   cv::Mat aug_mat(cv::Size(3, pts_in.rows), CV_32F);
 
   for (int32_t i = 0; i < pts_in.rows; ++i) {
-    aug_mat.at<float>(i, 0) = pts_in.at<cv::Vec2f>(0, i)[0];
-    aug_mat.at<float>(i, 1) = pts_in.at<cv::Vec2f>(0, i)[1];
+    aug_mat.at<float>(i, 0) = pts_in.at<cv::Vec2f>(i, 0)[0];
+    aug_mat.at<float>(i, 1) = pts_in.at<cv::Vec2f>(i, 0)[1];
     aug_mat.at<float>(i, 2) = 1.0;
   }
 
@@ -373,8 +373,8 @@ void PitchAndRollEstimator::WarpAffinePoints(
   pts_out.create(cv::Size(1, pts_in.rows), CV_32FC2);
   // Convert points back to proper form:
   for (int32_t i = 0; i < pts_in.rows; ++i) {
-    pts_out.at<cv::Vec2f>(0, i)[0] = pts_out_temp.at<float>(i, 0);
-    pts_out.at<cv::Vec2f>(0, i)[1] = pts_out_temp.at<float>(i, 1);
+    pts_out.at<cv::Vec2f>(i, 0)[0] = pts_out_temp.at<float>(i, 0);
+    pts_out.at<cv::Vec2f>(i, 0)[1] = pts_out_temp.at<float>(i, 1);
   }
 }
 
