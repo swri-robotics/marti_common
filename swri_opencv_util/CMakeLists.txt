@@ -80,6 +80,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_convert test/test_convert.cpp)
   target_link_libraries(test_convert ${PROJECT_NAME})
+
+  ament_add_gtest(test_model_fit test/test_model_fit.cpp)
+  target_link_libraries(test_model_fit ${PROJECT_NAME})
 endif()
 
 ament_package(CONFIG_EXTRAS cmake/${PROJECT_NAME}-extras.cmake)
