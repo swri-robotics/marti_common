@@ -43,6 +43,7 @@
 #include <rcl_interfaces/msg/parameter_descriptor.hpp>
 #include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
 #include "swri_image_util/image_normalization.h"
@@ -88,6 +89,17 @@ public:
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void
       {
+        // ContrastStretch() reads one byte per pixel.
+        if (image->encoding != sensor_msgs::image_encodings::MONO8 &&
+          image->encoding != sensor_msgs::image_encodings::TYPE_8UC1)
+        {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't stretch the contrast of a %s image, only mono8 or 8UC1",
+            image->encoding.c_str());
+          return;
+        }
+
         cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
 
         if (mask_.empty()) {

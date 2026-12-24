@@ -27,7 +27,9 @@
 // *****************************************************************************
 
 #include <cmath>
+#include <exception>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 
@@ -65,13 +67,30 @@ public:
           return;
         }
 
-        cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
+        // The scaled image needs at least one pixel, and no more than an
+        // image's size can count.
+        const double width = swri_math_util::Round(image->width * scale);
+        const double height = swri_math_util::Round(image->height * scale);
+        const double max_size = std::numeric_limits<int>::max();
+        if (!(width >= 1.0 && height >= 1.0 && width <= max_size && height <= max_size)) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't scale a %u x %u image by %g", image->width, image->height, scale);
+          return;
+        }
+        const cv::Size size(static_cast<int>(width), static_cast<int>(height));
 
-        cv::Size size(
-          swri_math_util::Round(image->width * scale),
-          swri_math_util::Round(image->height * scale));
+        cv_bridge::CvImageConstPtr cv_image;
         cv::Mat scaled;
-        cv::resize(cv_image->image, scaled, size);
+        try {
+          cv_image = cv_bridge::toCvShare(image);
+          cv::resize(cv_image->image, scaled, size);
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't scale a %s image: %s", image->encoding.c_str(), e.what());
+          return;
+        }
 
         cv_bridge::CvImagePtr cv_scaled = std::make_shared<cv_bridge::CvImage>();
         cv_scaled->image = scaled;
