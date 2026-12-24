@@ -27,9 +27,11 @@
 // *****************************************************************************
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -38,6 +40,7 @@
 #include <rcl_interfaces/msg/parameter_descriptor.hpp>
 #include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
 namespace swri_image_util
@@ -71,27 +74,49 @@ public:
     image_pub_ = it_.advertise("image", 1);
 #endif
 
+    const double rate = this->get_parameter("rate").as_double();
+    if (!(rate > 0.0) || !std::isfinite(rate)) {
+      throw std::invalid_argument(
+              "DummyImagePublisherNode needs a positive rate, not " + std::to_string(rate));
+    }
+
     auto publisher = [this]() -> void
       {
-        int64_t width = this->get_parameter("width").as_int();
-        int64_t height = this->get_parameter("height").as_int();
+        const int64_t width = this->get_parameter("width").as_int();
+        const int64_t height = this->get_parameter("height").as_int();
+        const std::string encoding = this->get_parameter("encoding").as_string();
+        if (width < 0 || height < 0 || width > UINT32_MAX || height > UINT32_MAX) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't publish an image %ld pixels wide and %ld tall", width, height);
+          return;
+        }
+
+        // Each row holds every channel of every pixel.
+        int64_t bytes_per_pixel;
+        try {
+          bytes_per_pixel = sensor_msgs::image_encodings::numChannels(encoding) *
+            sensor_msgs::image_encodings::bitDepth(encoding) / 8;
+        } catch (const std::runtime_error & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't publish an image with encoding '%s': %s", encoding.c_str(), e.what());
+          return;
+        }
 
         sensor_msgs::msg::Image::UniquePtr image = std::make_unique<sensor_msgs::msg::Image>();
-        image->header.stamp = rclcpp::Clock().now();
-        image->encoding = this->get_parameter("encoding").as_string();
-        image->width = width;
-        image->height = height;
-        image->step = width;
-        image->data.resize(height * width);
+        image->header.stamp = this->now();
+        image->encoding = encoding;
+        image->width = static_cast<uint32_t>(width);
+        image->height = static_cast<uint32_t>(height);
+        image->step = static_cast<uint32_t>(width * bytes_per_pixel);
+        image->data.resize(height * width * bytes_per_pixel);
 
         image_pub_.publish(std::move(image));
       };
 
     timer_ =
-      this->create_wall_timer(
-      std::chrono::duration<float>(
-        1.0 /
-        this->get_parameter("rate").as_double()), publisher);
+      this->create_wall_timer(std::chrono::duration<double>(1.0 / rate), publisher);
   }
 
 private:
