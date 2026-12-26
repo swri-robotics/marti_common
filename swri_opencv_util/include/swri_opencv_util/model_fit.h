@@ -164,6 +164,19 @@ cv::Mat FindHomography(
   int32_t max_iterations = 1000,
   swri_math_util::RandomGeneratorPtr rng = swri_math_util::RandomGeneratorPtr());
 
+/**
+ * Finds the plane through a point that has the most points near it, out of the
+ * planes that are perpendicular to an axis.
+ *
+ * @param point_on_plane The point that the plane goes through.
+ * @param perp_axis The axis.  The normal of the plane points along it.
+ * @param max_angle_from_perp The largest angle between the normal and the axis,
+ *                            in radians.
+ * @param points At least two 3D points, in any of the layouts above.
+ * @param inliers The points that are within @p max_error of the plane.
+ * @param good_points The indices of the inliers.
+ * @param iterations The number of samples that it tried.
+ */
 PlaneModel FindPerpendicularPlaneWithPoint(
   const cv::Vec3f & point_on_plane,
   const cv::Vec3f & perp_axis,

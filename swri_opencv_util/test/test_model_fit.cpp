@@ -335,6 +335,23 @@ TEST(FindPerpendicularPlaneWithPoint, ReturnsInliersInTheLayoutOfThePoints)
   }
 }
 
+TEST(FindPerpendicularPlaneWithPoint, FindsAPlaneThroughTwoPoints)
+{
+  for (const float side : {1.0F, -1.0F}) {
+    const std::vector<cv::Point3f> points = {{3, 2, 3}, {1, 2 + 2 * side, 3}};
+    cv::Mat inliers;
+    std::vector<uint32_t> good_points;
+    int32_t iterations = 0;
+    const sou::PlaneModel plane = sou::FindPerpendicularPlaneWithPoint(
+      cv::Vec3f(1, 2, 3), cv::Vec3f(0, 0, 1), 0.1, cv::Mat(points, true), inliers, good_points,
+      iterations, 0.1, 0.9999, 1, 1000);
+    EXPECT_EQ(Indices(2), good_points);
+    EXPECT_LT(cv::norm(cv::Vec3f(plane.i, plane.j, plane.k) - cv::Vec3f(0, 0, 1)), 1e-4);
+    // Every sample gives this plane, so it takes only one.
+    EXPECT_EQ(1, iterations);
+  }
+}
+
 TEST(FindLine3d, ReturnsInliersInTheLayoutOfThePoints)
 {
   const std::vector<cv::Point3f> on_line = LinePoints();

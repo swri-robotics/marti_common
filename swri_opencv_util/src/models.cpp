@@ -462,6 +462,12 @@ bool PerpendicularPlaneWithPointFit::GetModel(
     return false;
   }
 
+  // The sign of the normal depends on the order of the points, so use the one
+  // that points along the axis.
+  if (normal.dot(perp_axis_) < 0) {
+    normal = -normal;
+  }
+
   if (!(AngleBetween(normal, perp_axis_) <= max_axis_angle_)) {
     return false;
   }

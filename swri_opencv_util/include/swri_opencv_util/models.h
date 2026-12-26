@@ -276,6 +276,11 @@ public:
   {}
 
   virtual bool GetModel(const std::vector<int32_t> & indices, M & model, double max_error) const;
+  // Hides the check in PlaneFit, which has a different MIN_SIZE.
+  bool ValidData() const
+  {
+    return data_.cols == 1 && data_.rows >= MIN_SIZE && data_.type() == CV_32FC3;
+  }
 
 protected:
   cv::Vec3f point_;

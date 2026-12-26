@@ -141,6 +141,33 @@ TEST(PerpendicularPlaneWithPointFit, AcceptsPlanesThatArePerpendicularToTheAxis)
   }
 }
 
+TEST(PerpendicularPlaneWithPointFit, FindsTheSameNormalForPointsInEitherOrder)
+{
+  for (const cv::Vec3f & direction : Directions()) {
+    SCOPED_TRACE(direction);
+    const cv::Vec3f x = Perpendicular(direction);
+    const cv::Vec3f y = direction.cross(x);
+    cv::Mat data(2, 1, CV_32FC3);
+    data.at<cv::Vec3f>(0, 0) = kPoint + x;
+    data.at<cv::Vec3f>(1, 0) = kPoint + y;
+    const sou::PerpendicularPlaneWithPointFit fit(data, kPoint, direction);
+    for (const std::vector<int32_t> & indices : {std::vector<int32_t>{0, 1}, {1, 0}}) {
+      sou::PlaneModel model;
+      ASSERT_TRUE(fit.GetModel(indices, model, kMaxError));
+      EXPECT_LT(cv::norm(cv::Vec3f(model.i, model.j, model.k) - direction), 1e-4);
+    }
+  }
+}
+
+TEST(PerpendicularPlaneWithPointFit, NeedsTwoPoints)
+{
+  for (int size = 0; size < 5; ++size) {
+    const cv::Mat data(size, 1, CV_32FC3, cv::Scalar::all(0));
+    EXPECT_EQ(size >= 2, sou::PerpendicularPlaneWithPointFit(data).ValidData()) << size;
+    EXPECT_EQ(size >= 3, sou::PlaneFit(data).ValidData()) << size;
+  }
+}
+
 TEST(PerpendicularPlaneWithPointFit, RejectsPlanesThatAreNotPerpendicularToTheAxis)
 {
   for (const cv::Vec3f & direction : Directions()) {
