@@ -35,6 +35,9 @@ if(BUILD_TESTING)
 
   find_package(ament_cmake_gtest REQUIRED)
 
+  ament_add_gtest(test_cubic_spline test/test_cubic_spline.cpp)
+  target_link_libraries(test_cubic_spline ${PROJECT_NAME})
+
   ament_add_gtest(test_intersection test/test_intersection.cpp)
   target_link_libraries(test_intersection ${PROJECT_NAME})
 
