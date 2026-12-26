@@ -333,6 +333,32 @@ TEST_F(SpeedsForCurvature, UsesTheCurvesStraightSpeedWithoutAFilter)
   }
 }
 
+TEST_F(SpeedsForCurvature, LoadsTheCurveFromParameters)
+{
+  typedef std::vector<double> Doubles;
+  const auto node = std::make_shared<rclcpp::Node>(
+    "speeds_for_curvature_test", rclcpp::NodeOptions().parameter_overrides(
+      {{"lateral_acceleration_mode", false},
+        {"curvature_vs_speed.x", Doubles{0.0, 0.5}},
+        {"curvature_vs_speed.y", Doubles{12.0, 2.0}},
+        {"curvature_vs_speed.interpolation_type", "linear"}}));
+  sru::SpeedForCurvatureParameters parameters(node);
+  parameters.loadFromRosParam();
+  EXPECT_FALSE(parameters.use_speed_from_accel_constant_);
+  ASSERT_EQ(2u, parameters.speed_curve_.numPoints());
+  EXPECT_DOUBLE_EQ(7.0, parameters.speed_curve_.eval(0.25));
+}
+
+TEST_F(SpeedsForCurvature, UsesTheAccelerationWithoutACurve)
+{
+  const auto node = std::make_shared<rclcpp::Node>(
+    "speeds_for_curvature_test", rclcpp::NodeOptions().parameter_overrides(
+      {{"lateral_acceleration_mode", false}}));
+  sru::SpeedForCurvatureParameters parameters(node);
+  parameters.loadFromRosParam();
+  EXPECT_TRUE(parameters.use_speed_from_accel_constant_);
+}
+
 class ObstacleParameters : public testing::Test
 {
 protected:

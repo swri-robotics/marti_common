@@ -64,6 +64,26 @@ public:
 
   void setInterpolationType(InterpolationType type);
 
+  /**
+   * Replaces the curve with one from the node's parameters.
+   *
+   * For example, this is how to set a curve with the name "speed_curve" in a
+   * parameter file:
+   *
+   *     speed_curve:
+   *       interpolation_type: linear
+   *       x: [0.0, 0.1, 0.5]
+   *       y: [10.0, 5.0, 1.0]
+   *
+   * The x values have to be increasing.  The interpolation type can also be
+   * zero_order_hold, which is the default.  This declares the parameters if the
+   * node hasn't.
+   *
+   * @param param_name The name of the curve.
+   *
+   * @return False if there isn't a valid curve with that name, which leaves this
+   *         one without any points.
+   */
   bool readFromParameter(const std::string & param_name);
 
   double minX() const;

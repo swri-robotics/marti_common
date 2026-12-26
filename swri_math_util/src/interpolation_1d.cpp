@@ -27,10 +27,47 @@
 // *****************************************************************************
 #include "swri_math_util/interpolation_1d.h"
 
-#include <map>
+#include <cstdint>
 
 namespace swri_math_util
 {
+namespace
+{
+/// Gets a parameter, or one without a value if it isn't set.
+rclcpp::Parameter getParameter(rclcpp::Node & node, const std::string & name)
+{
+  if (!node.has_parameter(name)) {
+    // This lets it be left unset, and lets numbers be integers or not.
+    rcl_interfaces::msg::ParameterDescriptor desc;
+    desc.dynamic_typing = true;
+    node.declare_parameter(name, rclcpp::ParameterValue(), desc);
+  }
+
+  rclcpp::Parameter parameter;
+  node.get_parameter(name, parameter);
+  return parameter;
+}
+
+/// Gets a parameter that is a list of numbers.
+bool getNumbers(rclcpp::Node & node, const std::string & name, std::vector<double> & numbers)
+{
+  const rclcpp::Parameter parameter = getParameter(node, name);
+  numbers.clear();
+  if (parameter.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE_ARRAY) {
+    numbers = parameter.as_double_array();
+  } else if (parameter.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER_ARRAY) {
+    const std::vector<int64_t> integers = parameter.as_integer_array();
+    numbers.assign(integers.begin(), integers.end());
+  }
+
+  if (numbers.empty()) {
+    RCLCPP_ERROR(node.get_logger(), "Parameter '%s' isn't a list of numbers.", name.c_str());
+    return false;
+  }
+  return true;
+}
+}  // namespace
+
 Interpolation1D::Interpolation1D(rclcpp::Node & node)
 : node_(node),
   interp_type_(ZERO_ORDER_HOLD)
@@ -112,52 +149,43 @@ void Interpolation1D::setInterpolationType(InterpolationType type)
 
 bool Interpolation1D::readFromParameter(const std::string & param_name)
 {
-  try {
-    std::string interp_type = node_.get_parameter(param_name + "/interpolation_type").as_string();
+  // Don't keep the points of the previous curve.
+  clear();
 
-    if (interp_type == "zero_order_hold") {
-      setInterpolationType(ZERO_ORDER_HOLD);
-    } else if (interp_type == "linear") {
-      setInterpolationType(LINEAR);
-    } else {
-      RCLCPP_ERROR(
-        node_.get_logger(), "Invalid interpolation type '%s' at '%s'.",
-        interp_type.c_str(), param_name.c_str());
-      clear();
-      return false;
-    }
-  } catch (...) {
+  const std::string type_name = param_name + ".interpolation_type";
+  const rclcpp::Parameter interp_type = getParameter(node_, type_name);
+  if (interp_type.get_type() == rclcpp::ParameterType::PARAMETER_NOT_SET) {
     RCLCPP_INFO(
-      node_.get_logger(), "No 'interpolation_type' found in %s. "
-      "Defaulting to zero_order_hold.",
-      param_name.c_str());
+      node_.get_logger(), "Parameter '%s' isn't set. Defaulting to zero_order_hold.",
+      type_name.c_str());
     setInterpolationType(ZERO_ORDER_HOLD);
-  }
-
-  std::map<std::string, std::vector<double>> values;
-  node_.get_parameters("value", values);
-
-  if (values.find("x") == values.end()) {
-    RCLCPP_ERROR(node_.get_logger(), "Parameter had no x values.");
-    clear();
-    return false;
-  }
-  if (values.find("y") == values.end()) {
-    RCLCPP_ERROR(node_.get_logger(), "Parameter had no y values.");
-    clear();
-    return false;
-  }
-  if (values["x"].size() != values["y"].size()) {
-    RCLCPP_ERROR(node_.get_logger(), "Number of x and y values differ.");
-    clear();
+  } else if (interp_type.value_to_string() == "zero_order_hold") {
+    setInterpolationType(ZERO_ORDER_HOLD);
+  } else if (interp_type.value_to_string() == "linear") {
+    setInterpolationType(LINEAR);
+  } else {
+    RCLCPP_ERROR(
+      node_.get_logger(), "Invalid interpolation type '%s' at '%s'.",
+      interp_type.value_to_string().c_str(), type_name.c_str());
     return false;
   }
 
-  for (int i = 0; i < values["x"].size(); i++) {
-    if (!appendPoint(values["x"][i], values["y"][i])) {
+  std::vector<double> x;
+  std::vector<double> y;
+  if (!getNumbers(node_, param_name + ".x", x) || !getNumbers(node_, param_name + ".y", y)) {
+    return false;
+  }
+  if (x.size() != y.size()) {
+    RCLCPP_ERROR(
+      node_.get_logger(), "Number of x and y values in '%s' differ (%zu != %zu).",
+      param_name.c_str(), x.size(), y.size());
+    return false;
+  }
+
+  for (size_t i = 0; i < x.size(); i++) {
+    if (!appendPoint(x[i], y[i])) {
       RCLCPP_ERROR(
-        node_.get_logger(), "Failed to add point %s/values[%d].",
-        param_name.c_str(), i);
+        node_.get_logger(), "Failed to add point %zu of '%s'.", i, param_name.c_str());
       clear();
       return false;
     }
