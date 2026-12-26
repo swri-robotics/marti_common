@@ -28,7 +28,9 @@
 
 #include "swri_opencv_util/models.h"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <opencv2/core/version.hpp>
 #include <opencv2/imgproc.hpp>
@@ -40,6 +42,72 @@
 
 namespace swri_opencv_util
 {
+namespace
+{
+// Vectors that are closer to parallel than this, in radians, could be parallel
+// vectors that were rounded.
+constexpr double kParallelAngle = 1e-6;
+
+/**
+ * Calculates the angle between two vectors, in radians.
+ *
+ * Unlike the arc cosine of the dot product, rounding doesn't make this NaN for
+ * parallel vectors.  It is only NaN if one of the vectors is zero or NaN.
+ */
+double AngleBetween(const cv::Vec3d & a, const cv::Vec3d & b)
+{
+  if (cv::norm(a) == 0 || cv::norm(b) == 0) {
+    return std::numeric_limits<double>::quiet_NaN();
+  }
+  return std::atan2(cv::norm(a.cross(b)), a.dot(b));
+}
+
+/**
+ * Finds the unit normal of the plane that two vectors span.
+ *
+ * @return False if the vectors are within @p min_angle radians of a line, so
+ *         that they don't determine a plane.
+ */
+bool FindNormal(const cv::Vec3f & a, const cv::Vec3f & b, double min_angle, cv::Vec3f & normal)
+{
+  const double angle = AngleBetween(a, b);
+  const double limit = std::max(min_angle, kParallelAngle);
+  // Written so that a NaN fails it.
+  if (!(angle >= limit && angle + limit <= CV_PI)) {
+    return false;
+  }
+
+  normal = cv::normalize(cv::Vec3d(a).cross(cv::Vec3d(b)));
+  return true;
+}
+
+/**
+ * Finds the unit vector from one point to another.
+ *
+ * @return False if the points are the same.
+ */
+bool FindDirection(const cv::Vec3f & from, const cv::Vec3f & to, cv::Vec3f & direction)
+{
+  const cv::Vec3d difference = cv::Vec3d(to) - cv::Vec3d(from);
+  const double length = cv::norm(difference);
+  if (!(length > 0)) {
+    return false;
+  }
+
+  direction = difference / length;
+  return true;
+}
+
+/// Whether three points lie on one line, which they also do if any are the same.
+bool AreCollinear(const cv::Vec2d & p1, const cv::Vec2d & p2, const cv::Vec2d & p3)
+{
+  const cv::Vec2d v12 = p2 - p1;
+  const cv::Vec2d v13 = p3 - p1;
+  const double cross = v12[0] * v13[1] - v12[1] * v13[0];
+  // Written so that a NaN counts as collinear.
+  return !(std::fabs(cross) > kParallelAngle * cv::norm(v12) * cv::norm(v13));
+}
+}  // namespace
 
 int32_t Correspondence2d::GetInlierCount(const M & model, double max_error)
 {
@@ -94,6 +162,20 @@ bool Homography::GetModel(const std::vector<int32_t> & indices, M & model, doubl
     dst.at<cv::Vec2f>(i, 0) = cv::Vec2f(sample[2], sample[3]);
   }
 
+  // A homography keeps points that are on a line on a line, and other points
+  // off of it, so it takes four points without three on a line in either set.
+  for (int32_t i = 0; i < MIN_SIZE; i++) {
+    const int32_t j = (i + 1) % MIN_SIZE;
+    const int32_t k = (i + 2) % MIN_SIZE;
+    for (const cv::Mat & points : {src, dst}) {
+      if (AreCollinear(
+          points.at<cv::Vec2f>(i, 0), points.at<cv::Vec2f>(j, 0), points.at<cv::Vec2f>(k, 0)))
+      {
+        return false;
+      }
+    }
+  }
+
   model = cv::getPerspectiveTransform(src, dst);
 
   // Test input points for if they all match the generated model.
@@ -143,6 +225,11 @@ bool AffineTransform2d::GetModel(
     dst.at<cv::Vec2f>(i, 0) = cv::Vec2f(sample[2], sample[3]);
   }
 
+  // Points on a line don't determine a transform.
+  if (AreCollinear(src.at<cv::Vec2f>(0, 0), src.at<cv::Vec2f>(1, 0), src.at<cv::Vec2f>(2, 0))) {
+    return false;
+  }
+
   model = cv::getAffineTransform(src, dst);
 
   // Test input points for if they all match the generated model.
@@ -183,7 +270,9 @@ bool RigidTransform2d::GetModel(
 
   double len_src = cv::norm(src[1] - src[0]);
   double len_dst = cv::norm(dst[1] - dst[0]);
-  if (std::fabs(len_src - len_dst) >= max_error) {
+  // Points that are the same don't determine a rotation.  This is written so that
+  // a NaN fails it.
+  if (!(len_src > 0 && len_dst > 0 && std::fabs(len_src - len_dst) < max_error)) {
     return false;
   }
 
@@ -361,34 +450,19 @@ bool PerpendicularPlaneWithPointFit::GetModel(
     return false;
   }
 
-  // Check if points are collinear.
-
   cv::Mat points = data_.reshape(3);
 
   cv::Vec3f p1 = points.at<cv::Vec3f>(indices[0], 0);
   cv::Vec3f p2 = points.at<cv::Vec3f>(indices[1], 0);
   cv::Vec3f p3 = point_;
 
-  cv::Point3f v12 = p2 - p1;
-  cv::Point3f v13 = p3 - p1;
-  float d12 = cv::norm(v12);
-  float d13 = cv::norm(v13);
-  float d = std::fabs(d12 * d13);
-  if (d == 0) {
+  // Points on a line don't determine a plane.
+  cv::Vec3f normal;
+  if (!FindNormal(p2 - p1, p3 - p1, min_angle_, normal)) {
     return false;
   }
 
-  float angle = std::acos(v12.dot(v13) / d);
-  if (angle < min_angle_ || angle + min_angle_ > M_PI) {
-    return false;
-  }
-
-  // Calculate model.
-
-  cv::Vec3f normal = v12.cross(v13);
-  normal = normal / cv::norm(normal);
-
-  if (std::acos(normal.dot(perp_axis_)) > max_axis_angle_) {
+  if (!(AngleBetween(normal, perp_axis_) <= max_axis_angle_)) {
     return false;
   }
 
@@ -408,32 +482,17 @@ bool PlaneFit::GetModel(const std::vector<int32_t> & indices, M & model, double 
     return false;
   }
 
-  // Check if points are collinear.
-
   cv::Mat points = data_.reshape(3);
 
   cv::Vec3f p1 = points.at<cv::Vec3f>(indices[0], 0);
   cv::Vec3f p2 = points.at<cv::Vec3f>(indices[1], 0);
   cv::Vec3f p3 = points.at<cv::Vec3f>(indices[2], 0);
 
-  cv::Point3f v12 = p2 - p1;
-  cv::Point3f v13 = p3 - p1;
-  float d12 = cv::norm(v12);
-  float d13 = cv::norm(v13);
-  float d = std::fabs(d12 * d13);
-  if (d == 0) {
+  // Points on a line don't determine a plane.
+  cv::Vec3f normal;
+  if (!FindNormal(p2 - p1, p3 - p1, min_angle_, normal)) {
     return false;
   }
-
-  float angle = std::acos(v12.dot(v13) / d);
-  if (angle < min_angle_ || angle + min_angle_ > M_PI) {
-    return false;
-  }
-
-  // Calculate model.
-
-  cv::Vec3f normal = v12.cross(v13);
-  normal = normal / cv::norm(normal);
 
   model.x = p1[0];
   model.y = p1[1];
@@ -473,18 +532,20 @@ bool LineFit3d::GetModel(const std::vector<int32_t> & indices, M & model, double
 
   cv::Mat points = data_.reshape(3);
 
-  cv::Point3f p1(points.at<cv::Vec3f>(indices[0], 0));
-  cv::Point3f p2(points.at<cv::Vec3f>(indices[1], 0));
+  cv::Vec3f p1 = points.at<cv::Vec3f>(indices[0], 0);
+  cv::Vec3f p2 = points.at<cv::Vec3f>(indices[1], 0);
 
-  cv::Point3f v12 = p2 - p1;
-  v12 = cv::Vec3f(v12) / cv::norm(v12);
+  cv::Vec3f v12;
+  if (!FindDirection(p1, p2, v12)) {
+    return false;
+  }
 
-  model.x = p1.x;
-  model.y = p1.y;
-  model.z = p1.z;
-  model.i = v12.x;
-  model.j = v12.y;
-  model.k = v12.z;
+  model.x = p1[0];
+  model.y = p1[1];
+  model.z = p1[2];
+  model.i = v12[0];
+  model.j = v12[1];
+  model.k = v12[2];
 
   return true;
 }
@@ -539,28 +600,27 @@ bool OrthoLineFit3d::GetModel(
 
   cv::Mat points = data_.reshape(3);
 
-  cv::Point3f p1(points.at<cv::Vec3f>(indices[0], 0));
-  cv::Point3f p2(points.at<cv::Vec3f>(indices[1], 0));
+  cv::Vec3f p1 = points.at<cv::Vec3f>(indices[0], 0);
+  cv::Vec3f p2 = points.at<cv::Vec3f>(indices[1], 0);
 
-  cv::Point3f v12 = p2 - p1;
-  v12 = cv::Vec3f(v12) / cv::norm(v12);
-
-  // Check if orthogonal
-  cv::Point3f ortho(ortho_.i, ortho_.j, ortho_.k);
-  ortho = cv::Vec3f(ortho) / cv::norm(ortho);
-
-  float angle = std::acos(v12.dot(ortho));
-  float error = std::fabs(M_PI * 0.5 - angle);
-  if (error > angle_tolerance_) {
+  cv::Vec3f v12;
+  if (!FindDirection(p1, p2, v12)) {
     return false;
   }
 
-  model.x = p1.x;
-  model.y = p1.y;
-  model.z = p1.z;
-  model.i = v12.x;
-  model.j = v12.y;
-  model.k = v12.z;
+  // Check if orthogonal
+  const cv::Vec3f ortho(ortho_.i, ortho_.j, ortho_.k);
+  const double error = std::fabs(CV_PI * 0.5 - AngleBetween(v12, ortho));
+  if (!(error <= angle_tolerance_)) {
+    return false;
+  }
+
+  model.x = p1[0];
+  model.y = p1[1];
+  model.z = p1[2];
+  model.i = v12[0];
+  model.j = v12[1];
+  model.k = v12[2];
 
   return true;
 }
@@ -571,49 +631,43 @@ bool CrossFit3d::GetModel(const std::vector<int32_t> & indices, M & model, doubl
     return false;
   }
 
-  // Check if points are collinear.
-
   cv::Mat points = data_.reshape(3);
 
   cv::Point3f p1(points.at<cv::Vec3f>(indices[0], 0));
   cv::Point3f p2(points.at<cv::Vec3f>(indices[1], 0));
   cv::Point3f p3(points.at<cv::Vec3f>(indices[2], 0));
 
-  cv::Point3f v12 = p2 - p1;
-  cv::Point3f v13 = p3 - p1;
-  float d12 = cv::norm(v12);
-  float d13 = cv::norm(v13);
-  float d = std::fabs(d12 * d13);
-  if (d == 0) {
-    return false;
-  }
-
-  float angle = std::acos(v12.dot(v13) / d);
-  if (angle < min_angle_ || angle + min_angle_ > M_PI) {
+  // Points on a line don't determine a second line.
+  cv::Vec3f normal;
+  if (!FindNormal(p2 - p1, p3 - p1, min_angle_, normal)) {
     return false;
   }
 
   // Calculate model.
 
+  cv::Point3f v12 = p2 - p1;
+  cv::Point3f v13 = p3 - p1;
+
   // Orthogonally project 3rd point onto first line to
   // get line through 3rd point orthogonal to the first
   // line.
   cv::Point3f p4 = p1 + (v13.dot(v12) / v12.dot(v12)) * v12;
-  cv::Point3f v34 = p4 - p3;
 
   // Get unit vector of the lines.
-  v12 = cv::Vec3f(v12) / cv::norm(v12);
-  v34 = cv::Vec3f(v34) / cv::norm(v34);
+  cv::Vec3f direction1, direction2;
+  if (!FindDirection(p1, p2, direction1) || !FindDirection(p3, p4, direction2)) {
+    return false;
+  }
 
   model.x = p4.x;
   model.y = p4.y;
   model.z = p4.z;
-  model.i1 = v12.x;
-  model.j1 = v12.y;
-  model.k1 = v12.z;
-  model.i2 = v34.x;
-  model.j2 = v34.y;
-  model.k2 = v34.z;
+  model.i1 = direction1[0];
+  model.j1 = direction1[1];
+  model.k1 = direction1[2];
+  model.i2 = direction2[0];
+  model.j2 = direction2[1];
+  model.k2 = direction2[2];
 
   return true;
 }
