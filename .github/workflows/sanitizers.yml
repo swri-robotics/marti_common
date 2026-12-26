@@ -104,7 +104,7 @@ jobs:
             --packages-select swri_geometry_util swri_image_util swri_math_util \
               swri_route_util swri_transform_util \
             --event-handlers console_direct+ \
-            --ctest-args -R '^(test_intersection|test_geometry_util|test_trig_util|test_math_util|test_random|test_visualization|transform_test|local_xy_util_test|utm_util_test|georeference_test|transform_util_test)$'
+            --ctest-args -R '^(test_intersection|test_geometry_util|test_polygon|test_trig_util|test_math_util|test_random|test_visualization|transform_test|local_xy_util_test|utm_util_test|georeference_test|transform_util_test)$'
           # colcon test exits 0 on test failures; test-result does not.
           colcon test-result --verbose
 

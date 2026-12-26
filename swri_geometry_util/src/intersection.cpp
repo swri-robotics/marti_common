@@ -153,6 +153,26 @@ bool PointOnLineSegment(
   return DistanceFromLineSegment(p2, p3, p1) <= kTolerance;
 }
 
+bool LineSegmentIntersectsPolygon(
+  const std::vector<cv::Vec2d> & polygon,
+  const cv::Vec2d & start,
+  const cv::Vec2d & end)
+{
+  if (PointInPolygon(polygon, start) || PointInPolygon(polygon, end)) {
+    return true;
+  }
+
+  for (size_t i = 0; i < polygon.size(); i++) {
+    const cv::Vec2d & next = polygon[(i + 1) % polygon.size()];
+    cv::Vec2d intersection;
+    if (LineSegmentIntersection(polygon[i], next, start, end, intersection)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b)

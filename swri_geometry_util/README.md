@@ -23,5 +23,5 @@ target_link_libraries(my_target PRIVATE swri_geometry_util::swri_geometry_util)
 
 - `swri_geometry_util/cubic_spline.h`: `CubicSplineInterpolation` overloads for `cv::Vec2d` and `tf2::Vector3`.
 - `swri_geometry_util/geometry_util.h`: plane distance and projection (`DistanceFromPlane`, `ProjectPointToPlane`), line-segment distance and projection (`DistanceFromLineSegment`, `ProjectToLineSegment`), polygon containment and distance (`PointInPolygon`, `DistanceFromPolygon`), and `ClosestPointToLines`.
-- `swri_geometry_util/intersection.h`: line and segment intersection (`LineIntersection`, `LineSegmentIntersection`, `PointOnLineSegment`) and GEOS-backed polygon intersection queries (`PolygonsIntersect`, `PolygonIntersectionArea`).
+- `swri_geometry_util/intersection.h`: line and segment intersection (`LineIntersection`, `LineSegmentIntersection`, `PointOnLineSegment`, `LineSegmentIntersectsPolygon`) and GEOS-backed polygon intersection queries (`PolygonsIntersect`, `PolygonIntersectionArea`).
 - `swri_geometry_util/polygon.h`: `Polygon` and `Vertex` classes (`VertexInPolygon`, `LineOverlapsPolygon`).

@@ -1216,6 +1216,72 @@ TEST(IntersectionTests, ShortSegmentIntersectsALongOne)
   }
 }
 
+namespace
+{
+// Checks both directions of the line segment, and both of the polygon.
+void ExpectIntersectsPolygon(
+  bool expected, const std::vector<cv::Vec2d> & polygon, const cv::Vec2d & start,
+  const cv::Vec2d & end)
+{
+  const std::vector<cv::Vec2d> reversed(polygon.rbegin(), polygon.rend());
+  for (const std::vector<cv::Vec2d> & vertices : {polygon, reversed}) {
+    EXPECT_EQ(expected, swri_geometry_util::LineSegmentIntersectsPolygon(vertices, start, end))
+      << start << " to " << end;
+    EXPECT_EQ(expected, swri_geometry_util::LineSegmentIntersectsPolygon(vertices, end, start))
+      << end << " to " << start;
+  }
+}
+}  // namespace
+
+TEST(IntersectionTests, LineSegmentIntersectsPolygon)
+{
+  // The coordinate -999 isn't special.
+  for (const double center : {0.0, 5.0, -999.0}) {
+    SCOPED_TRACE(center);
+    const cv::Vec2d c(center, center);
+    const auto at = [&](double x, double y) {return cv::Vec2d(c + cv::Vec2d(x, y));};
+    const std::vector<cv::Vec2d> square = {at(-4, -4), at(-4, 4), at(4, 4), at(4, -4)};
+    // Through the square.
+    ExpectIntersectsPolygon(true, square, at(0, -9), at(0, 9));
+    ExpectIntersectsPolygon(true, square, at(-9, 0), at(9, 0));
+    ExpectIntersectsPolygon(true, square, at(-9, -8), at(9, 8));
+    // With one end or both ends in it.
+    ExpectIntersectsPolygon(true, square, at(0, 0), at(0, 9));
+    ExpectIntersectsPolygon(true, square, at(0, 0), at(1, 1));
+    ExpectIntersectsPolygon(true, square, at(1, 1), at(1, 1));
+    // Along each edge, and touching a corner.
+    ExpectIntersectsPolygon(true, square, at(-1, 4), at(1, 4));
+    ExpectIntersectsPolygon(true, square, at(-1, -4), at(1, -4));
+    ExpectIntersectsPolygon(true, square, at(4, -1), at(4, 1));
+    ExpectIntersectsPolygon(true, square, at(-4, -1), at(-4, 1));
+    ExpectIntersectsPolygon(true, square, at(8, 0), at(0, 8));
+    // Outside of it.
+    ExpectIntersectsPolygon(false, square, at(0, 5), at(0, 9));
+    ExpectIntersectsPolygon(false, square, at(-9, 0), at(-5, 0));
+    ExpectIntersectsPolygon(false, square, at(-9, 5), at(9, 5));
+    ExpectIntersectsPolygon(false, square, at(9, 0), at(0, 9));
+    ExpectIntersectsPolygon(false, square, at(5, 5), at(5, 5));
+  }
+}
+
+TEST(IntersectionTests, LineSegmentIntersectsConcavePolygon)
+{
+  // A U shape, with a gap from x = 1 to x = 3 above y = 1.
+  const std::vector<cv::Vec2d> polygon = {
+    {0, 0}, {0, 4}, {1, 4}, {1, 1}, {3, 1}, {3, 4}, {4, 4}, {4, 0}};
+  ExpectIntersectsPolygon(false, polygon, {2, 2}, {2, 5});
+  ExpectIntersectsPolygon(false, polygon, {1.5, 2}, {2.5, 3});
+  ExpectIntersectsPolygon(true, polygon, {2, 2}, {2, 0.5});
+  ExpectIntersectsPolygon(true, polygon, {2, 2}, {5, 2});
+  // Both ends are in the polygon, but the middle isn't.
+  ExpectIntersectsPolygon(true, polygon, {0.5, 3}, {3.5, 3});
+}
+
+TEST(IntersectionTests, LineSegmentDoesNotIntersectAnEmptyPolygon)
+{
+  ExpectIntersectsPolygon(false, {}, {0, 0}, {1, 1});
+}
+
 // Run all the tests that were declared with TEST()
 int main(int argc, char ** argv)
 {

@@ -43,6 +43,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_geometry_util test/test_geometry_util.cpp)
   target_link_libraries(test_geometry_util ${PROJECT_NAME})
+
+  ament_add_gtest(test_polygon test/test_polygon.cpp)
+  target_link_libraries(test_polygon ${PROJECT_NAME})
 endif()
 
 install(DIRECTORY include/

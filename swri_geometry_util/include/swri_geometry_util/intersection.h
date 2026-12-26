@@ -100,6 +100,23 @@ bool PointOnLineSegment(
   const cv::Vec2d & p2,
   const cv::Vec2d & p3);
 
+/**
+   * Check if any part of a line segment is in a polygon.
+   *
+   * This includes line segments that are completely inside of the polygon, and
+   * ones that only touch its boundary.
+   *
+   * @param[in]   polygon  The vertices of the polygon, in order.
+   * @param[in]   start    First point of the line segment.
+   * @param[in]   end      Second point of the line segment.
+   *
+   * @returns True if any part of the line segment is in the polygon.
+   */
+bool LineSegmentIntersectsPolygon(
+  const std::vector<cv::Vec2d> & polygon,
+  const cv::Vec2d & start,
+  const cv::Vec2d & end);
+
 bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b);

@@ -71,15 +71,12 @@ public:
 
   int GetNumVerticies();
 
+  [[deprecated("Use LineSegmentIntersectsPolygon() from intersection.h")]]
   bool LineOverlapsPolygon(Vertex start, Vertex end);
 
   ~Polygon();
 
 private:
-  Vertex FindLineIntersectLine(
-    Vertex start1, Vertex end1, Vertex start2,
-    Vertex end2);
-
   PolygonD _shape;    // list of polygon vertices
   int _nvert;     // number of vertices in this polygon
 };

@@ -29,6 +29,11 @@
 #include "swri_geometry_util/polygon.h"
 
 #include <cstddef>
+#include <vector>
+
+#include <opencv2/core.hpp>
+
+#include "swri_geometry_util/intersection.h"
 
 namespace swri_geometry_util
 {
@@ -57,12 +62,12 @@ Polygon::Polygon(const Polygon & other)
 Polygon & Polygon::operator=(const Polygon & other)
 {
   if (this != &other) {  // protect against invalid self-assignment
-    if (this->_nvert > 0) {
-      delete[] this->_shape.x;
-      this->_shape.x = NULL;
-      delete[] this->_shape.y;
-      this->_shape.y = NULL;
-    }
+    // An empty polygon can have arrays too, and deleting NULL does nothing.
+    delete[] this->_shape.x;
+    this->_shape.x = NULL;
+    delete[] this->_shape.y;
+    this->_shape.y = NULL;
+
     this->_shape.x = new double[other._nvert];
     this->_shape.y = new double[other._nvert];
     this->_nvert = other._nvert;
@@ -110,68 +115,13 @@ bool Polygon::VertexInPolygon(Vertex vertex)
 //          lies within this polygon, False otherwise
 bool Polygon::LineOverlapsPolygon(Vertex start, Vertex end)
 {
-  Vertex pStart, pEnd, intersect;
-
-  // check if either end point is within the polygon
-  if (VertexInPolygon(start) || VertexInPolygon(end)) {
-    return true;
-  }
-
-  // check for line intersection with the polygon
+  std::vector<cv::Vec2d> polygon;
   for (int i = 0; i < _nvert; i++) {
-    pStart.x = _shape.x[i];
-    pStart.y = _shape.y[i];
-    pEnd.x = _shape.x[(i + 1) % _nvert];
-    pEnd.y = _shape.y[(i + 1) % _nvert];
-
-    intersect = FindLineIntersectLine(pStart, pEnd, start, end);
-    if (intersect.x != -999.0 && intersect.y != -999.0) {  // intersection found
-      return true;
-    }
+    polygon.emplace_back(_shape.x[i], _shape.y[i]);
   }
 
-  return false;
-}
-
-// Private Function
-// Determines if two line segments intersect
-// Returns:  True if line segments intersect, False otherwise
-Vertex Polygon::FindLineIntersectLine(
-  Vertex start1, Vertex end1,
-  Vertex start2, Vertex end2)
-{
-  Vertex result;
-  result.x = -999.0;
-  result.y = -999.0;
-
-  double denom = ((end1.x - start1.x) * (end2.y - start2.y)) -
-    ((end1.y - start1.y) * (end2.x - start2.x));
-
-  // no intersection (lines are parallel)
-  if (denom == 0) {
-    return result;
-  }
-
-  double numer = ((start1.y - start2.y) * (end2.x - start2.x)) -
-    ((start1.x - start2.x) * (end2.y - start2.y));
-
-  double r = numer / denom;
-
-  double numer2 = ((start1.y - start2.y) * (end1.x - start1.x)) -
-    ((start1.x - start2.x) * (end1.y - start1.y));
-
-  double s = numer2 / denom;
-
-  // no intersection
-  if ((r < 0 || r > 1) || (s < 0 || s > 1)) {
-    return result;
-  }
-
-  // Find intersection point
-  result.x = start1.x + (r * (end1.x - start1.x));
-  result.y = start1.y + (r * (end1.y - start1.y));
-
-  return result;
+  return LineSegmentIntersectsPolygon(
+    polygon, cv::Vec2d(start.x, start.y), cv::Vec2d(end.x, end.y));
 }
 
 // returns all x vertices for this polygon
