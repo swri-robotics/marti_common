@@ -277,5 +277,7 @@ int main(int argc, char ** argv)
   // Initialize the ROS core parameters can be loaded from the launch file
   rclcpp::init(argc, argv);
 
-  return RUN_ALL_TESTS();
+  const int result = RUN_ALL_TESTS();
+  rclcpp::shutdown();
+  return result;
 }
