@@ -37,6 +37,45 @@
 
 #include "swri_geometry_util/geometry_util.h"
 
+namespace
+{
+// Normals of planes, which don't all have a length of 1.
+const std::vector<tf2::Vector3> kNormals = {
+  {0, 0, 1}, {0, 0, -1}, {0, 0, 5}, {0, 0.01, 0}, {1, 2, -3}, {-100, 40, 7}};
+}  // namespace
+
+TEST(GeometryUtilTests, DistanceFromPlane)
+{
+  const tf2::Vector3 plane_point(1, -2, 3);
+  for (const tf2::Vector3 & normal : kNormals) {
+    // Vectors along the plane, and perpendicular to it.
+    const tf2::Vector3 along = normal.cross(tf2::Vector3(3, 1, 2));
+    const tf2::Vector3 unit_normal = normal / normal.length();
+    for (const double distance : {-4.0, 0.0, 0.5, 20.0}) {
+      const tf2::Vector3 point = plane_point + along + unit_normal * distance;
+      // It is positive on the side that the normal points to.
+      EXPECT_NEAR(
+        distance, swri_geometry_util::DistanceFromPlane(normal, plane_point, point), 1e-9);
+    }
+  }
+}
+
+TEST(GeometryUtilTests, ProjectPointToPlane)
+{
+  const tf2::Vector3 plane_point(1, -2, 3);
+  for (const tf2::Vector3 & normal : kNormals) {
+    const tf2::Vector3 along = normal.cross(tf2::Vector3(3, 1, 2));
+    const tf2::Vector3 unit_normal = normal / normal.length();
+    const tf2::Vector3 expected = plane_point + along;
+    for (const double distance : {-4.0, 0.0, 0.5, 20.0}) {
+      const tf2::Vector3 projected = swri_geometry_util::ProjectPointToPlane(
+        normal, plane_point, expected + unit_normal * distance);
+      EXPECT_NEAR(0, projected.distance(expected), 1e-9)
+        << "normal length " << normal.length() << ", distance " << distance;
+    }
+  }
+}
+
 TEST(GeometryUtilTests, ClosestPointToLinesInvalid)
 {
   tf2::Vector3 point;

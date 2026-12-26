@@ -50,6 +50,16 @@ double DistanceFromPlane(
   const tf2::Vector3 & plane_point,
   const tf2::Vector3 & point);
 
+/**
+   * Find the closest point on a plane to a point.
+   *
+   * @param[in]  plane_normal  The normal vector of the plane.  It can have any
+   *                           length except for 0.
+   * @param[in]  plane_point   A point on the plane.
+   * @param[in]  point         The point to project.
+   *
+   * @returns The point on the plane.
+   */
 tf2::Vector3 ProjectPointToPlane(
   const tf2::Vector3 & plane_normal,
   const tf2::Vector3 & plane_point,

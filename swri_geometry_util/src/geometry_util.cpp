@@ -48,7 +48,7 @@ tf2::Vector3 ProjectPointToPlane(
   const tf2::Vector3 & point)
 {
   double d = DistanceFromPlane(plane_normal, plane_point, point);
-  return point - plane_normal * d;
+  return point - plane_normal.normalized() * d;
 }
 
 double DistanceFromLineSegment(
