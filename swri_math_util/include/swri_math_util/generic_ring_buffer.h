@@ -60,6 +60,7 @@ public:
 
   GenRingBuffer(const GenRingBuffer<T> & src)
   {
+    NumElements = 0;
     this->alloc_mem(src.MaxNumElements);
     this->init_array();
     this->copyRB(src);
@@ -68,7 +69,9 @@ public:
   // Copy Assignment
   GenRingBuffer<T> & operator=(const GenRingBuffer<T> & src)
   {
-    this->copyRB(src);
+    if (this != &src) {
+      this->copyRB(src);
+    }
     return *this;
   }
 
@@ -99,14 +102,14 @@ public:
 
   virtual T * get(int i = 0) const
   {
-    if (i >= NumElements) {return NULL;}
+    if (i < 0 || i >= NumElements) {return NULL;}
     int j = ((consumePtr - HEAD) + i) % MaxNumElements;
     return &HEAD[j].Data;
   }
 
   T * getRaw(int i) const
   {
-    if (i >= MaxNumElements) {
+    if (i < 0 || i >= MaxNumElements) {
       return NULL;
     }
     return &HEAD[i].Data;
@@ -120,7 +123,7 @@ public:
   // getTail searches backward from index i
   T * getTail(int i = 0) const
   {
-    if (i >= NumElements) {return NULL;}
+    if (i < 0 || i >= NumElements) {return NULL;}
     int j = ((loadPtr - 1 - HEAD) - i);
     if (j < 0) {
       j += MaxNumElements;
@@ -169,12 +172,14 @@ protected:
     delete[] HEAD;
     HEAD = temp;
     TAIL = HEAD + NumElements2Alloc;
-    loadPtr = HEAD;
-    consumePtr = HEAD;
     MaxNumElements = NumElements2Alloc;
     if (MaxNumElements < NumElements) {
       NumElements = MaxNumElements;
     }
+    // The elements are at the start of the new memory, so load the next one
+    // after them, or over the oldest one if the buffer is full.
+    consumePtr = HEAD;
+    loadPtr = NumElements < MaxNumElements ? HEAD + NumElements : HEAD;
     this->init_array();
   }
 
@@ -248,13 +253,13 @@ private:
     int j, k;
     for (int i = 0; i < MaxNumElements; i++) {
       j = (i + 1) % MaxNumElements;
-      k = (i - 1) % MaxNumElements;
+      k = (i + MaxNumElements - 1) % MaxNumElements;
       HEAD[i].next = &HEAD[j];
       HEAD[i].prev = &HEAD[k];
     }
   }
 
-  void copyRB(GenRingBuffer<T> & src)
+  void copyRB(const GenRingBuffer<T> & src)
   {
     this->clear();
     if (src.MaxNumElements != this->MaxNumElements) {
@@ -269,7 +274,7 @@ private:
     // copy-from buffer by 1:
     // this->NumElements = src.NumElements;
     for (int i = 0; i < src.NumElements; ++i) {
-      this->load(*(src[i]));
+      this->load(*(src.get(i)));
     }
   }
 };

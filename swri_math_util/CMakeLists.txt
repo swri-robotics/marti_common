@@ -32,6 +32,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_interpolation_1d test/test_interpolation_1d.cpp)
   target_link_libraries(test_interpolation_1d ${PROJECT_NAME})
 
+  ament_add_gtest(test_ring_buffer test/test_ring_buffer.cpp)
+  target_link_libraries(test_ring_buffer ${PROJECT_NAME})
+
   ament_add_gtest(test_trig_util test/test_trig_util.cpp)
   target_link_libraries(test_trig_util ${PROJECT_NAME})
 
