@@ -132,6 +132,32 @@ public:
   }
 };
 
+/**
+ * Arranges a list of points as a single column, with one channel for each
+ * coordinate.
+ *
+ * @param points Points with CV_32F coordinates, either in a single row or
+ *               column with a channel for each coordinate, or in a single
+ *               channel with a row for each point.
+ * @param dimensions The number of coordinates in each point.
+ *
+ * @return A column that shares its data with @p points, or an empty matrix if
+ *         @p points isn't a list of points.
+ */
+cv::Mat PointsAsColumn(const cv::Mat & points, int dimensions);
+
+/**
+ * Copies some of the points in a list, in the same layout as the list.
+ *
+ * @param points Points in any layout that PointsAsColumn() accepts.
+ * @param dimensions The number of coordinates in each point.
+ * @param indices The indices of the points to copy.
+ */
+cv::Mat SelectPoints(
+  const cv::Mat & points,
+  int dimensions,
+  const std::vector<uint32_t> & indices);
+
 bool Valid2dPointCorrespondences(
   const cv::Mat & points1,
   const cv::Mat & points2);

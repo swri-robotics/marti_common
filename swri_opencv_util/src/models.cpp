@@ -29,7 +29,6 @@
 #include "swri_opencv_util/models.h"
 
 #include <cmath>
-#include <cstddef>
 
 #include <opencv2/core/version.hpp>
 #include <opencv2/imgproc.hpp>
@@ -268,50 +267,72 @@ bool Translation2d::GetModel(
   return true;
 }
 
+cv::Mat PointsAsColumn(const cv::Mat & points, int dimensions)
+{
+  if (points.empty() || points.dims > 2 || points.depth() != CV_32F) {
+    return cv::Mat();
+  }
+
+  if (points.channels() == 1 && points.cols == dimensions) {
+    return points.reshape(dimensions, points.rows);
+  }
+
+  if (points.channels() == dimensions && (points.rows == 1 || points.cols == 1)) {
+    return points.reshape(0, static_cast<int>(points.total()));
+  }
+
+  return cv::Mat();
+}
+
+cv::Mat SelectPoints(
+  const cv::Mat & points,
+  int dimensions,
+  const std::vector<uint32_t> & indices)
+{
+  const cv::Mat column = PointsAsColumn(points, dimensions);
+  if (column.empty() || indices.empty()) {
+    return cv::Mat();
+  }
+
+  const int size = static_cast<int>(indices.size());
+  cv::Mat selected(size, 1, column.type());
+  for (int i = 0; i < size; ++i) {
+    column.row(static_cast<int>(indices[i])).copyTo(selected.row(i));
+  }
+
+  if (points.channels() == 1) {
+    return selected.reshape(1);
+  }
+  return points.rows == 1 ? selected.reshape(0, 1) : selected;
+}
+
+namespace
+{
+bool ValidPointCorrespondences(
+  const cv::Mat & points1,
+  const cv::Mat & points2,
+  int dimensions)
+{
+  return points1.type() == points2.type() &&
+         points1.rows == points2.rows &&
+         points1.cols == points2.cols &&
+         !PointsAsColumn(points1, dimensions).empty() &&
+         !PointsAsColumn(points2, dimensions).empty();
+}
+}  // namespace
+
 bool Valid2dPointCorrespondences(
   const cv::Mat & points1,
   const cv::Mat & points2)
 {
-  if (points1.type() != points2.type()) {
-    return false;
-  }
-
-  if (points1.type() != CV_32FC2) {
-    return false;
-  }
-
-  if (points1.cols != points2.cols || points1.rows != points2.rows) {
-    return false;
-  }
-
-  if (points1.cols != 1 && points1.rows != 1) {
-    return false;
-  }
-
-  return true;
+  return ValidPointCorrespondences(points1, points2, 2);
 }
 
 bool Valid3dPointCorrespondences(
   const cv::Mat & points1,
   const cv::Mat & points2)
 {
-  if (points1.type() != points2.type()) {
-    return false;
-  }
-
-  if (points1.type() != CV_32FC3) {
-    return false;
-  }
-
-  if (points1.cols != points2.cols || points1.rows != points2.rows) {
-    return false;
-  }
-
-  if (points1.cols != 1) {
-    return false;
-  }
-
-  return true;
+  return ValidPointCorrespondences(points1, points2, 3);
 }
 
 bool ZipCorrespondences(
@@ -323,22 +344,10 @@ bool ZipCorrespondences(
     return false;
   }
 
-  size_t num_points = points1.cols;
-  bool row_order = false;
-  if (points1.rows > 1) {
-    row_order = true;
-    num_points = points1.rows;
-  }
-
-  // Put data into the correct format.
-  if (row_order) {
-    cv::hconcat(points1.reshape(1), points2.reshape(1), correspondeces);
-  } else {
-    cv::hconcat(
-      points1.reshape(0, num_points).reshape(1),
-      points2.reshape(0, num_points).reshape(1),
-      correspondeces);
-  }
+  cv::hconcat(
+    PointsAsColumn(points1, 2).reshape(1),
+    PointsAsColumn(points2, 2).reshape(1),
+    correspondeces);
 
   return true;
 }

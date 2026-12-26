@@ -29,7 +29,6 @@
 #ifndef SWRI_OPENCV_UTIL__MODEL_FIT_H_
 #define SWRI_OPENCV_UTIL__MODEL_FIT_H_
 
-#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -42,6 +41,18 @@
 
 namespace swri_opencv_util
 {
+// The functions in this file take lists of 2D or 3D points with CV_32F
+// coordinates, in any of these layouts:
+//
+//   - A single row or column, with a channel for each coordinate.
+//   - A single channel, with a row for each point and a column for each
+//     coordinate.
+//
+// Lists of matching points have to be in the same layout as each other.  Inliers
+// are returned in the layout of the points that they came from.  The result is
+// an empty matrix, or a model that is all zeros, if the input isn't a list of
+// points.
+
 template<class Model>
 cv::Mat FindModel2d(
   const cv::Mat & points1,
@@ -56,6 +67,8 @@ cv::Mat FindModel2d(
   swri_math_util::RandomGeneratorPtr rng = swri_math_util::RandomGeneratorPtr())
 {
   cv::Mat model;
+  good_points.clear();
+  iterations = 0;
 
   // Put data into the expected format.
   cv::Mat correspondences;
@@ -76,22 +89,8 @@ cv::Mat FindModel2d(
   }
 
   // Populate output data.
-  bool row_order = points1.rows > 1;
-  if (row_order) {
-    inliers1 = cv::Mat(good_points.size(), 1, CV_32FC2);
-    inliers2 = cv::Mat(good_points.size(), 1, CV_32FC2);
-    for (size_t i = 0; i < good_points.size(); ++i) {
-      inliers1.at<cv::Vec2f>(i, 0) = points1.at<cv::Vec2f>(good_points[i], 0);
-      inliers2.at<cv::Vec2f>(i, 0) = points2.at<cv::Vec2f>(good_points[i], 0);
-    }
-  } else {
-    inliers1 = cv::Mat(1, good_points.size(), CV_32FC2);
-    inliers2 = cv::Mat(1, good_points.size(), CV_32FC2);
-    for (size_t i = 0; i < good_points.size(); ++i) {
-      inliers1.at<cv::Vec2f>(0, i) = points1.at<cv::Vec2f>(0, good_points[i]);
-      inliers2.at<cv::Vec2f>(0, i) = points2.at<cv::Vec2f>(0, good_points[i]);
-    }
-  }
+  inliers1 = SelectPoints(points1, 2, good_points);
+  inliers2 = SelectPoints(points2, 2, good_points);
 
   return model;
 }
@@ -144,8 +143,8 @@ cv::Mat FindAffineTransform2d(
  * Finds the affine transform that best maps @p points1 onto @p points2, in
  * the least squares sense.
  *
- * @param points1 CV_32FC2 points, in a single row or column.
- * @param points2 The matching points, in the same shape.
+ * @param points1 2D points, in any of the layouts above.
+ * @param points2 The matching points, in the same layout.
  *
  * @return A 2 by 3 CV_32F transform, or an empty matrix if there are fewer
  *         than three points, they all lie on one line, or the inputs don't

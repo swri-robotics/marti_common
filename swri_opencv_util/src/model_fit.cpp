@@ -79,17 +79,20 @@ cv::Mat FitRigidTransform2d(const cv::Mat & points1, const cv::Mat & points2)
   // minimizes the RMSD (root mean squared deviation) between two paired sets
   // of points.  http://en.wikipedia.org/wiki/Kabsch_algorithm
 
+  const cv::Mat column1 = PointsAsColumn(points1, 2);
+  const cv::Mat column2 = PointsAsColumn(points2, 2);
+
   // Get the centroids of the points.
-  cv::Scalar centroid1 = cv::mean(points1);
-  cv::Scalar centroid2 = cv::mean(points2);
+  cv::Scalar centroid1 = cv::mean(column1);
+  cv::Scalar centroid2 = cv::mean(column2);
 
   // Center the points around the origin.
-  cv::Mat points1_centered = (points1 - centroid1);
-  cv::Mat points2_centered = (points2 - centroid2);
+  cv::Mat points1_centered = (column1 - centroid1);
+  cv::Mat points2_centered = (column2 - centroid2);
 
-  // Reshape the points into 2xN matrices.
-  points1_centered = points1_centered.reshape(1, points1.rows);
-  points2_centered = points2_centered.reshape(1, points1.rows);
+  // Reshape the points into Nx2 matrices.
+  points1_centered = points1_centered.reshape(1);
+  points2_centered = points2_centered.reshape(1);
 
   // Compute the covariance matrix.
   cv::Mat cov = points1_centered.t() * points2_centered;
@@ -134,8 +137,8 @@ cv::Mat FitRotation3d(const cv::Mat & points1, const cv::Mat & points2)
   // of points.  http://en.wikipedia.org/wiki/Kabsch_algorithm
 
   // Compute the covariance matrix.
-  cv::Mat src = points1.reshape(1, points1.rows);
-  cv::Mat dst = points2.reshape(1, points1.rows);
+  cv::Mat src = PointsAsColumn(points1, 3).reshape(1);
+  cv::Mat dst = PointsAsColumn(points2, 3).reshape(1);
 
   cv::Mat cov = src.t() * dst;
 
@@ -194,9 +197,11 @@ cv::Mat FitAffineTransform2d(const cv::Mat & points1, const cv::Mat & points2)
     return transform;
   }
 
-  // The points are a single row or column.  An affine transform has six
-  // unknowns, so it takes at least three points.
-  const int32_t size = static_cast<int32_t>(points1.total());
+  const cv::Mat column1 = PointsAsColumn(points1, 2);
+  const cv::Mat column2 = PointsAsColumn(points2, 2);
+
+  // An affine transform has six unknowns, so it takes at least three points.
+  const int32_t size = column1.rows;
   if (size < 3) {
     return transform;
   }
@@ -207,8 +212,8 @@ cv::Mat FitAffineTransform2d(const cv::Mat & points1, const cv::Mat & points2)
   cv::Mat A(size, 3, CV_64F);
   cv::Mat B(size, 2, CV_64F);
   for (int32_t i = 0; i < size; ++i) {
-    const cv::Vec2f & point1 = points1.at<cv::Vec2f>(i);
-    const cv::Vec2f & point2 = points2.at<cv::Vec2f>(i);
+    const cv::Vec2f & point1 = column1.at<cv::Vec2f>(i);
+    const cv::Vec2f & point2 = column2.at<cv::Vec2f>(i);
     A.at<double>(i, 0) = point1[0];
     A.at<double>(i, 1) = point1[1];
     A.at<double>(i, 2) = 1.0;
@@ -248,8 +253,9 @@ PlaneModel FindPerpendicularPlaneWithPoint(
 {
   swri_math_util::Ransac<PerpendicularPlaneWithPointFit> ransac(rng);
 
-  cv::Mat reshaped = points.reshape(3);
-  PerpendicularPlaneWithPointFit fit_model(reshaped, point_on_plane, perp_axis,
+  iterations = 0;
+  const cv::Mat column = PointsAsColumn(points, 3);
+  PerpendicularPlaneWithPointFit fit_model(column, point_on_plane, perp_axis,
     max_angle_from_perp);
   PlaneModel model = ransac.FitModel(
     fit_model, max_error, confidence, min_iterations, max_iterations, good_points, iterations);
@@ -258,11 +264,7 @@ PlaneModel FindPerpendicularPlaneWithPoint(
     return model;
   }
 
-  inliers = cv::Mat(good_points.size(), reshaped.cols, reshaped.type());
-  for (size_t i = 0; i < good_points.size(); ++i) {
-    inliers.at<cv::Vec3f>(i, 0) = reshaped.at<cv::Vec3f>(good_points[i], 0);
-  }
-  inliers.reshape(points.channels());
+  inliers = SelectPoints(points, 3, good_points);
   return model;
 }
 
@@ -280,8 +282,9 @@ PlaneModel FindPlane(
 {
   swri_math_util::Ransac<PlaneFit> ransac(rng);
 
-  cv::Mat reshaped = points.reshape(3);
-  PlaneFit fit_model(reshaped);
+  iterations = 0;
+  const cv::Mat column = PointsAsColumn(points, 3);
+  PlaneFit fit_model(column);
   PlaneModel model = ransac.FitModel(
     fit_model, max_error, confidence, min_iterations, max_iterations, good_points, iterations);
 
@@ -289,27 +292,24 @@ PlaneModel FindPlane(
     return model;
   }
 
-  inliers = cv::Mat(good_points.size(), reshaped.cols, reshaped.type());
-  for (size_t i = 0; i < good_points.size(); ++i) {
-    inliers.at<cv::Vec3f>(i, 0) = reshaped.at<cv::Vec3f>(good_points[i], 0);
-  }
-  inliers.reshape(points.channels());
+  inliers = SelectPoints(points, 3, good_points);
   return model;
 }
 
 PlaneModel FitPlane(const cv::Mat & points)
 {
   PlaneModel model;
-  if (points.rows < 3) {
+  const cv::Mat column = PointsAsColumn(points, 3);
+  if (column.rows < 3) {
     return model;
   }
   cv::Mat centroid;
-  cv::reduce(points.reshape(3), centroid, 0, cv::REDUCE_AVG);
+  cv::reduce(column, centroid, 0, cv::REDUCE_AVG);
 
   cv::Scalar c(centroid.at<float>(0, 0), centroid.at<float>(0, 1), centroid.at<float>(0, 2));
 
   cv::Mat A;
-  cv::subtract(points, c, A);
+  cv::subtract(column, c, A);
 
   cv::SVD svd;
   cv::Mat w, u, vt;
@@ -343,8 +343,9 @@ LineModel3d FindLine3d(
 {
   swri_math_util::Ransac<LineFit3d> ransac(rng);
 
-  cv::Mat reshaped = points.reshape(3);
-  LineFit3d fit_model(reshaped);
+  iterations = 0;
+  const cv::Mat column = PointsAsColumn(points, 3);
+  LineFit3d fit_model(column);
   LineModel3d model = ransac.FitModel(
     fit_model, max_error, confidence, min_iterations, max_iterations, good_points, iterations);
 
@@ -352,11 +353,7 @@ LineModel3d FindLine3d(
     return model;
   }
 
-  inliers = cv::Mat(good_points.size(), reshaped.cols, reshaped.type());
-  for (size_t i = 0; i < good_points.size(); ++i) {
-    inliers.at<cv::Vec3f>(i, 0) = reshaped.at<cv::Vec3f>(good_points[i], 0);
-  }
-  inliers.reshape(points.channels());
+  inliers = SelectPoints(points, 3, good_points);
   return model;
 }
 
@@ -374,8 +371,9 @@ LineModel3d FindOrthoLine3d(
 {
   swri_math_util::Ransac<LineFit3d> ransac(rng);
 
-  cv::Mat reshaped = points.reshape(3);
-  OrthoLineFit3d fit_model(reshaped, ortho);
+  iterations = 0;
+  const cv::Mat column = PointsAsColumn(points, 3);
+  OrthoLineFit3d fit_model(column, ortho);
   LineModel3d model = ransac.FitModel(
     fit_model, max_error, confidence, min_iterations, max_iterations, good_points, iterations);
 
@@ -383,27 +381,24 @@ LineModel3d FindOrthoLine3d(
     return model;
   }
 
-  inliers = cv::Mat(good_points.size(), reshaped.cols, reshaped.type());
-  for (size_t i = 0; i < good_points.size(); ++i) {
-    inliers.at<cv::Vec3f>(i, 0) = reshaped.at<cv::Vec3f>(good_points[i], 0);
-  }
-  inliers.reshape(points.channels());
+  inliers = SelectPoints(points, 3, good_points);
   return model;
 }
 
 LineModel3d FitLine3d(const cv::Mat & points)
 {
   LineModel3d model;
-  if (points.rows < 2) {
+  const cv::Mat column = PointsAsColumn(points, 3);
+  if (column.rows < 2) {
     return model;
   }
   cv::Mat centroid;
-  cv::reduce(points.reshape(3), centroid, 0, cv::REDUCE_AVG);
+  cv::reduce(column, centroid, 0, cv::REDUCE_AVG);
 
   cv::Scalar c(centroid.at<float>(0, 0), centroid.at<float>(0, 1), centroid.at<float>(0, 2));
 
   cv::Mat A;
-  cv::subtract(points, c, A);
+  cv::subtract(column, c, A);
 
   cv::SVD svd;
   cv::Mat w, u, vt;
@@ -437,8 +432,9 @@ CrossModel3d FindCross3d(
 {
   swri_math_util::Ransac<CrossFit3d> ransac(rng);
 
-  cv::Mat reshaped = points.reshape(3);
-  CrossFit3d fit_model(reshaped);
+  iterations = 0;
+  const cv::Mat column = PointsAsColumn(points, 3);
+  CrossFit3d fit_model(column);
   CrossModel3d model = ransac.FitModel(
     fit_model, max_error, confidence, min_iterations, max_iterations, good_points, iterations);
 
@@ -446,11 +442,7 @@ CrossModel3d FindCross3d(
     return model;
   }
 
-  inliers = cv::Mat(good_points.size(), reshaped.cols, reshaped.type());
-  for (size_t i = 0; i < good_points.size(); ++i) {
-    inliers.at<cv::Vec3f>(i, 0) = reshaped.at<cv::Vec3f>(good_points[i], 0);
-  }
-  inliers.reshape(points.channels());
+  inliers = SelectPoints(points, 3, good_points);
   return model;
 }
 }  // namespace swri_opencv_util
