@@ -1099,6 +1099,123 @@ TEST(IntersectionTests, SegmentWithoutALengthIntersects)
   }
 }
 
+namespace
+{
+struct SegmentPair
+{
+  cv::Vec2d p1, p2, p3, p4;
+  // Where the segments intersect, starting from p1.
+  cv::Vec2d intersection;
+};
+
+const std::vector<SegmentPair> kIntersecting = {
+  // Crossing each other.
+  {{0, 0}, {2, 2}, {0, 2}, {2, 0}, {1, 1}},
+  {{0, 0}, {4, 0}, {1, -1}, {3, 3}, {1.5, 0}},
+  // Overlapping, in the same direction and in opposite ones.
+  {{0, 0}, {4, 0}, {1, 0}, {6, 0}, {1, 0}},
+  {{0, 0}, {4, 0}, {6, 0}, {1, 0}, {1, 0}},
+  {{2, 0}, {4, 0}, {1, 0}, {6, 0}, {2, 0}},
+  {{0, 0}, {4, 0}, {3, 0}, {1, 0}, {1, 0}},
+  {{0, 0}, {4, 0}, {4, 0}, {0, 0}, {0, 0}},
+  // Parallel and touching at one end.
+  {{0, 0}, {4, 0}, {4, 0}, {6, 0}, {4, 0}},
+  {{0, 0}, {4, 0}, {-2, 0}, {0, 0}, {0, 0}}};
+
+const std::vector<SegmentPair> kNotIntersecting = {
+  // Next to each other.
+  {{0, 0}, {4, 0}, {0, 1}, {4, 1}, {}},
+  {{0, 0}, {4, 0}, {3, -0.5}, {1, -0.5}, {}},
+  // On the same line, with a gap between them.
+  {{0, 0}, {4, 0}, {4.5, 0}, {6, 0}, {}},
+  {{0, 0}, {4, 0}, {-1, 0}, {-3, 0}, {}},
+  // On lines that cross each other past the ends of the segments.
+  {{0, 0}, {4, 0}, {2, 0.5}, {2, 3}, {}},
+  {{0, 0}, {4, 0}, {5, -1}, {5, 1}, {}},
+  {{0, 0}, {4, 0}, {5, 1}, {8, 1.5}, {}}};
+
+// Calls a function with a function that scales, rotates and moves points.
+template<class Function>
+void ForEachPlacement(const Function & function)
+{
+  for (const cv::Vec2d & offset : kStarts) {
+    for (const cv::Vec2d & direction : Directions()) {
+      for (const double scale : {1e-5, 1e-3, 1.0, 1000.0}) {
+        const cv::Matx22d rotation(direction[0], -direction[1], direction[1], direction[0]);
+        function(
+          [ = ](const cv::Vec2d & point) {
+            return cv::Vec2d(offset + rotation * (point * scale));
+          });
+      }
+    }
+  }
+}
+}  // namespace
+
+TEST(IntersectionTests, SegmentsOfAnySizeIntersect)
+{
+  ForEachPlacement(
+    [](const auto & place) {
+      for (size_t i = 0; i < kIntersecting.size(); ++i) {
+        SCOPED_TRACE(i);
+        const SegmentPair & pair = kIntersecting[i];
+        cv::Vec2d c;
+        ASSERT_TRUE(
+          swri_geometry_util::LineSegmentIntersection(
+            place(pair.p1), place(pair.p2), place(pair.p3), place(pair.p4), c));
+        EXPECT_LT(cv::norm(c - place(pair.intersection)), 1e-7);
+      }
+    });
+}
+
+TEST(IntersectionTests, SegmentsOfAnySizeDontIntersect)
+{
+  ForEachPlacement(
+    [](const auto & place) {
+      for (size_t i = 0; i < kNotIntersecting.size(); ++i) {
+        SCOPED_TRACE(i);
+        const SegmentPair & pair = kNotIntersecting[i];
+        const cv::Vec2d p1 = place(pair.p1);
+        const cv::Vec2d p2 = place(pair.p2);
+        const cv::Vec2d p3 = place(pair.p3);
+        const cv::Vec2d p4 = place(pair.p4);
+        cv::Vec2d c;
+        EXPECT_FALSE(swri_geometry_util::LineSegmentIntersection(p1, p2, p3, p4, c)) << p1 << p2;
+        EXPECT_FALSE(swri_geometry_util::LineSegmentIntersection(p3, p4, p1, p2, c)) << p1 << p2;
+      }
+    });
+}
+
+TEST(IntersectionTests, ShortSegmentIntersectsALongOne)
+{
+  for (const cv::Vec2d & start : kStarts) {
+    for (const cv::Vec2d & direction : Directions()) {
+      SCOPED_TRACE(direction);
+      const cv::Vec2d side(-direction[1], direction[0]);
+      const cv::Vec2d end = start + direction * 5000.0;
+      const cv::Vec2d middle = start + direction * 2500.0;
+      const double length = 0.001;
+      cv::Vec2d c;
+      // Along the long segment.
+      EXPECT_TRUE(
+        swri_geometry_util::LineSegmentIntersection(
+          start, end, middle, middle + direction * length, c));
+      EXPECT_LT(cv::norm(c - middle), 1e-6);
+      EXPECT_FALSE(
+        swri_geometry_util::LineSegmentIntersection(
+          start, end, middle + side * length, middle + side * length + direction * length, c));
+      // Across it.
+      EXPECT_TRUE(
+        swri_geometry_util::LineSegmentIntersection(
+          start, end, middle - side * length, middle + side * length, c));
+      EXPECT_LT(cv::norm(c - middle), 1e-6);
+      EXPECT_FALSE(
+        swri_geometry_util::LineSegmentIntersection(
+          start, end, middle + side * length, middle + side * (2 * length), c));
+    }
+  }
+}
+
 // Run all the tests that were declared with TEST()
 int main(int argc, char ** argv)
 {

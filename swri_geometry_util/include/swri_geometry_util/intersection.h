@@ -65,6 +65,9 @@ bool LineIntersection(
    * In the case of parallel overlapping segments, the intersection point
    * closest to p1 is returned.
    *
+   * Parallel segments can be up to about 1e-7 away from each other, to allow for
+   * rounding.
+   *
    * @param[in]   p1   First point of line segment 1.
    * @param[in]   p2   Second point of line segment 1.
    * @param[in]   p3   First point of line segment 2.

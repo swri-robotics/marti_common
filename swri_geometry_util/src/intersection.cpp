@@ -36,7 +36,6 @@
 #include <cstddef>
 #include <exception>
 #include <limits>
-#include <utility>
 #include <vector>
 
 #include <opencv2/core.hpp>
@@ -50,6 +49,10 @@
 
 namespace swri_geometry_util
 {
+// The distance between points that count as touching, to allow for the rounding
+// of the coordinates.
+static constexpr double kTolerance = std::numeric_limits<float>::epsilon();
+
 static void geos_msg_handler(const char * fmt, ...)
 {
   va_list ap;
@@ -99,69 +102,47 @@ bool LineSegmentIntersection(
   // See: "Intersection of two lines in three-space"
   //      by Ronald Goldman from Graphics Gems
 
-  // Handle case of singe points.
-  if (p1 == p2) {
-    if (PointOnLineSegment(p1, p3, p4)) {
-      c = p1;
-      return true;
-    }
+  const cv::Point2d r(p2 - p1);
+  const cv::Point2d s(p4 - p3);
+  const cv::Point2d qp(p3 - p1);
 
-    return false;
-  } else if (p3 == p4) {
-    if (PointOnLineSegment(p3, p1, p2)) {
-      c = p3;
-      return true;
-    }
+  // The cross product is the length of the longer segment times the distance that
+  // the shorter one moves away from it.  The segments are parallel if that
+  // distance is within the tolerance, which it also is if either is a point.
+  const double rs = r.cross(s);
+  if (std::fabs(rs) > kTolerance * std::max(cv::norm(r), cv::norm(s))) {
+    const double t = qp.cross(s) / rs;
+    const double u = qp.cross(r) / rs;
 
-    return false;
-  }
-
-  cv::Point2d p(p1);
-  cv::Point2d r(p2 - p1);
-  cv::Point2d q(p3);
-  cv::Point2d s(p4 - p3);
-  cv::Point2d qp(q - p);
-
-  double rs = r.cross(s);
-  if (std::fabs(rs) > std::numeric_limits<float>::epsilon()) {
-    // Explicitly divide components since cv::Point doesn't support division
-    // in indigo.
-    double t = qp.cross(cv::Point2d(s.x / rs, s.y / rs));
-    double u = (qp * -1).cross(cv::Point2d(r.x / -rs, r.y / -rs));
-
+    // The lines intersect, but it may be outside of the line segments.
     if (u >= 0 && t >= 0 && u <= 1.0 && t <= 1.0) {
-      // The lines intersect within the line segments.
-      c = p + t * r;
-      return true;
-    } else {
-      // The lines intersect, but outside the line segments.
-      return false;
-    }
-  } else if (std::fabs(qp.cross(r)) > std::numeric_limits<float>::epsilon()) {
-    // The lines are parellel and non-intersecting.
-    return false;
-  } else {
-    // The lines are parellel and coincident.
-    double rlen = r.dot(r);
-    cv::Point2d unit_r(r.x / rlen, r.y / rlen);
-    double t0 = qp.dot(unit_r);
-    double t1 = t0 + s.dot(unit_r);
-
-    if (t0 > t1) {
-      std::swap(t0, t1);
-    }
-
-    if (t0 <= 1.0 && t1 >= 0.0) {
-      // The line segments overlap.
-
-      double t = std::max(0.0, t0);
-      c = p + t * r;
+      c = p1 + cv::Vec2d(r.x * t, r.y * t);
       return true;
     }
-
-    // The line segments don't overlap.
     return false;
   }
+
+  // Parallel line segments intersect if an end of one is on the other.  Find
+  // the closest one to p1.
+  bool intersects = false;
+  cv::Vec2d closest;
+  const auto check_end = [&](const cv::Vec2d & end, const cv::Vec2d & a, const cv::Vec2d & b) {
+      if (PointOnLineSegment(end, a, b) &&
+        (!intersects || cv::norm(end - p1) < cv::norm(closest - p1)))
+      {
+        closest = end;
+        intersects = true;
+      }
+    };
+  check_end(p1, p3, p4);
+  check_end(p2, p3, p4);
+  check_end(p3, p1, p2);
+  check_end(p4, p1, p2);
+
+  if (intersects) {
+    c = closest;
+  }
+  return intersects;
 }
 
 bool PointOnLineSegment(
@@ -169,8 +150,7 @@ bool PointOnLineSegment(
   const cv::Vec2d & p2,
   const cv::Vec2d & p3)
 {
-  // Allow for the rounding of the coordinates.
-  return DistanceFromLineSegment(p2, p3, p1) <= std::numeric_limits<float>::epsilon();
+  return DistanceFromLineSegment(p2, p3, p1) <= kTolerance;
 }
 
 bool PolygonsIntersect(
