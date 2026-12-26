@@ -52,8 +52,10 @@ void Correspondences(
     const float offset = (i % 2 == 0) ? noise : -noise;
     moved.emplace_back(transformed[0] + offset, transformed[1] - offset);
   }
-  points1 = cv::Mat(points, true);
-  points2 = cv::Mat(moved, true);
+  // OpenCV 5 makes a one dimensional matrix from a vector, not a column.
+  const int size = static_cast<int>(points.size());
+  points1 = cv::Mat(points, true).reshape(0, size);
+  points2 = cv::Mat(moved, true).reshape(0, size);
 }
 
 void ExpectTransform(const cv::Mat & transform, float tolerance = 1e-4F)

@@ -81,7 +81,9 @@ void GetFundamentalInliers(
 
   indices.resize(inliers);
 
-  // Point lists are a single column, with one point in each row.
+  // The inlier lists are a single column, with one point in each row.  The input
+  // lists are indexed by element, since OpenCV 5 makes a one dimensional matrix
+  // from a vector where OpenCV 4 made a column.
   if (inliers > 0) {
     inliers1 = cv::Mat(cv::Size(1, inliers), CV_32FC2);
     inliers2 = cv::Mat(cv::Size(1, inliers), CV_32FC2);
@@ -89,8 +91,8 @@ void GetFundamentalInliers(
     int index = 0;
     for (unsigned int i = 0; i < status.size(); i++) {
       if (status[i]) {
-        inliers1.at<cv::Vec2f>(index, 0) = points1.at<cv::Vec2f>(i, 0);
-        inliers2.at<cv::Vec2f>(index, 0) = points2.at<cv::Vec2f>(i, 0);
+        inliers1.at<cv::Vec2f>(index, 0) = points1.at<cv::Vec2f>(i);
+        inliers2.at<cv::Vec2f>(index, 0) = points2.at<cv::Vec2f>(i);
         indices[index] = i;
         index++;
       }

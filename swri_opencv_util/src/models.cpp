@@ -31,7 +31,13 @@
 #include <cmath>
 #include <cstddef>
 
+#include <opencv2/core/version.hpp>
 #include <opencv2/imgproc.hpp>
+// OpenCV 5 moved getAffineTransform() and getPerspectiveTransform() from the
+// imgproc module to the new geometry module.
+#if CV_VERSION_MAJOR >= 5
+#include <opencv2/geometry.hpp>
+#endif
 
 namespace swri_opencv_util
 {

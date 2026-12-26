@@ -229,9 +229,10 @@ bool GeoReference::Load()
       x_offset_ = coordinates_.at<cv::Vec2d>(0, 0)[0];
       y_offset_ = coordinates_.at<cv::Vec2d>(0, 0)[1];
 
-      transform_ = (cv::Mat_<double>(2, 3) <<
+      const cv::Matx23d transform(
         x_scale, 0.0, -pixels_.at<cv::Vec2i>(0, 0)[0] * x_scale,
         0.0, y_scale, -pixels_.at<cv::Vec2i>(0, 0)[1] * y_scale);
+      transform_ = cv::Mat(transform);
       cv::invertAffineTransform(transform_, inverse_transform_);
     } else {
       RCLCPP_ERROR(logger_, "georeference: At least 3 tiepoints required.");

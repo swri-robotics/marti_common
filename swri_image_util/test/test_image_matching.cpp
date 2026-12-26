@@ -46,13 +46,14 @@ void StereoPoints(cv::Mat & points1, cv::Mat & points2)
     world.emplace_back(
       -2.0F + 0.2F * i, -1.5F + 0.15F * ((i * 7) % 20), 4.0F + 0.3F * ((i * 3) % 20));
   }
-  const cv::Mat K = (cv::Mat_<double>(3, 3) << 500, 0, 320, 0, 500, 240, 0, 0, 1);
+  const cv::Matx33d K(500, 0, 320, 0, 500, 240, 0, 0, 1);
   std::vector<cv::Point2f> image1;
   std::vector<cv::Point2f> image2;
   cv::projectPoints(world, cv::Vec3d(0, 0, 0), cv::Vec3d(0, 0, 0), K, cv::noArray(), image1);
   cv::projectPoints(world, cv::Vec3d(0, 0.05, 0), cv::Vec3d(-0.5, 0, 0), K, cv::noArray(), image2);
-  points1 = cv::Mat(image1, true);
-  points2 = cv::Mat(image2, true);
+  // OpenCV 5 makes a one dimensional matrix from a vector, not a column.
+  points1 = cv::Mat(image1, true).reshape(0, static_cast<int>(image1.size()));
+  points2 = cv::Mat(image2, true).reshape(0, static_cast<int>(image2.size()));
 }
 }  // namespace
 
@@ -71,6 +72,24 @@ TEST(GetFundamentalInliers, ReturnsTheMatchingPointsAsAColumn)
   ASSERT_EQ(cv::Size(1, 20), inliers2.size());
   for (int i = 0; i < 20; ++i) {
     EXPECT_EQ(static_cast<uint32_t>(i), indices[i]);
+    EXPECT_EQ(points1.at<cv::Vec2f>(i, 0), inliers1.at<cv::Vec2f>(i, 0));
+    EXPECT_EQ(points2.at<cv::Vec2f>(i, 0), inliers2.at<cv::Vec2f>(i, 0));
+  }
+}
+
+TEST(GetFundamentalInliers, AcceptsPointsInARow)
+{
+  cv::Mat points1, points2;
+  StereoPoints(points1, points2);
+
+  cv::Mat fundamental, inliers1, inliers2;
+  std::vector<uint32_t> indices;
+  siu::GetFundamentalInliers(
+    points1.t(), points2.t(), fundamental, inliers1, inliers2, indices);
+  ASSERT_EQ(20u, indices.size());
+  ASSERT_EQ(cv::Size(1, 20), inliers1.size());
+  ASSERT_EQ(cv::Size(1, 20), inliers2.size());
+  for (int i = 0; i < 20; ++i) {
     EXPECT_EQ(points1.at<cv::Vec2f>(i, 0), inliers1.at<cv::Vec2f>(i, 0));
     EXPECT_EQ(points2.at<cv::Vec2f>(i, 0), inliers2.at<cv::Vec2f>(i, 0));
   }

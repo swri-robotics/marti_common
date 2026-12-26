@@ -5,6 +5,12 @@ set(CMAKE_CXX_STANDARD 17)
 
 find_package(ament_cmake REQUIRED)
 find_package(OpenCV REQUIRED core imgproc highgui)
+# OpenCV 5 moved some of the imgproc module into a new geometry module.
+set(OPENCV_GEOMETRY_TARGET "")
+if(OpenCV_VERSION VERSION_GREATER_EQUAL "5.0.0")
+  find_package(OpenCV REQUIRED geometry)
+  set(OPENCV_GEOMETRY_TARGET opencv_geometry)
+endif()
 find_package(swri_math_util REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED
@@ -22,6 +28,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   ${swri_math_util_TARGETS})
 target_link_libraries(${PROJECT_NAME} PRIVATE
   opencv_imgproc
+  ${OPENCV_GEOMETRY_TARGET}
 )
 
 # ShowScaled() opens HighGUI windows, so it lives in its own library.  HighGUI

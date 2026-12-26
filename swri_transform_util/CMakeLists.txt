@@ -9,7 +9,14 @@ find_package(geographic_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(gps_msgs REQUIRED)
 find_package(marti_nav_msgs REQUIRED)
-find_package(OpenCV REQUIRED calib3d core imgproc video)
+find_package(OpenCV REQUIRED core imgproc video)
+# OpenCV 5 split the calib3d module; the functions used here are in geometry.
+if(OpenCV_VERSION VERSION_GREATER_EQUAL "5.0.0")
+  set(OPENCV_GEOMETRY_MODULE geometry)
+else()
+  set(OPENCV_GEOMETRY_MODULE calib3d)
+endif()
+find_package(OpenCV REQUIRED ${OPENCV_GEOMETRY_MODULE})
 find_package(rcl_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
@@ -88,8 +95,12 @@ target_compile_definitions(${PROJECT_NAME}
     USE_NEW_TF2_TOMSG=${USE_NEW_TF2_TOMSG}
     USE_NEW_TF2_ROS_CTORS=${USE_NEW_TF2_ROS_CTORS})
 
+# PROJ_LIBRARIES is a bare library name, so the linker also needs its directory
+# when PROJ is outside the default search path, as with Homebrew on macOS.
+target_link_directories(${PROJECT_NAME} PUBLIC ${PROJ_LIBRARY_DIRS})
+
 target_link_libraries(${PROJECT_NAME} PUBLIC
-  opencv_calib3d
+  opencv_${OPENCV_GEOMETRY_MODULE}
   opencv_core
   opencv_imgproc
   opencv_video
