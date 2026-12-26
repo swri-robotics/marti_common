@@ -207,11 +207,7 @@ private:
       } else {
         median = vec1[NumElems / 2];
       }
-      if (NumElems <= 1) {
-        delete vec1;
-      } else {
-        delete[] vec1;
-      }
+      delete[] vec1;
     }
 
     return true;
