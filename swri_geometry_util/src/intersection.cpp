@@ -41,6 +41,7 @@
 
 #include <opencv2/core.hpp>
 
+#include "swri_geometry_util/geometry_util.h"
 #include "util.hpp"
 
 #define HAVE_INT64_T_64  // Prevents conflict with OpenCV typedef of int64
@@ -168,18 +169,8 @@ bool PointOnLineSegment(
   const cv::Vec2d & p2,
   const cv::Vec2d & p3)
 {
-  // Check if the points are collinear.
-  if (((p2[0] - p1[0]) * (p3[1] - p1[0])) - ((p3[0] - p1[0]) * (p2[1] - p1[1])) >
-    std::numeric_limits<float>::epsilon())
-  {
-    return false;
-  }
-
-  if (p2[0] != p3[0]) {
-    return (p1[0] <= p3[0] && p2[0] <= p1[0]) || (p1[0] <= p2[0] && p3[0] <= p1[0]);
-  } else {
-    return (p1[1] <= p3[1] && p2[1] <= p1[1]) || (p1[1] <= p2[1] && p3[1] <= p1[1]);
-  }
+  // Allow for the rounding of the coordinates.
+  return DistanceFromLineSegment(p2, p3, p1) <= std::numeric_limits<float>::epsilon();
 }
 
 bool PolygonsIntersect(

@@ -83,9 +83,12 @@ bool LineSegmentIntersection(
 /**
    * Check if a point is on a line segment.
    *
+   * The point can be up to about 1e-7 away from the line segment, to allow for
+   * rounding.
+   *
    * @param[in]   p1   The point.
-   * @param[in]   p2   First point of the line segemnt.
-   * @param[in]   p3   Second point of the line segemnt.
+   * @param[in]   p2   First point of the line segment.
+   * @param[in]   p3   Second point of the line segment.
    *
    * @returns True if the point is on the line segment.
    */

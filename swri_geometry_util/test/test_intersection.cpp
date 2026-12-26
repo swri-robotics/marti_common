@@ -26,6 +26,7 @@
 //
 // *****************************************************************************
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -1004,6 +1005,98 @@ TEST(IntersectionTests, ParallelSegments)
       cv::Vec2d(10.00001, 0),
       cv::Vec2d(20, 0),
       c));
+}
+
+namespace
+{
+// Segments that start near the origin, and at coordinates the size of UTM ones.
+const std::vector<cv::Vec2d> kStarts = {{0, 0}, {-3, 7}, {512345.6, 4123456.7}};
+
+// Unit vectors that are spread around a circle.
+std::vector<cv::Vec2d> Directions()
+{
+  std::vector<cv::Vec2d> directions = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+  for (int i = 0; i < 36; ++i) {
+    directions.emplace_back(std::cos(0.17 * i), std::sin(0.17 * i));
+  }
+  return directions;
+}
+
+// Checks both orders of the points on the segment.
+void ExpectOnLineSegment(
+  bool expected, const cv::Vec2d & point, const cv::Vec2d & start, const cv::Vec2d & end)
+{
+  EXPECT_EQ(expected, swri_geometry_util::PointOnLineSegment(point, start, end))
+    << point << " on " << start << " to " << end;
+  EXPECT_EQ(expected, swri_geometry_util::PointOnLineSegment(point, end, start))
+    << point << " on " << end << " to " << start;
+}
+}  // namespace
+
+TEST(IntersectionTests, PointOnLineSegment)
+{
+  for (const cv::Vec2d & start : kStarts) {
+    for (const cv::Vec2d & direction : Directions()) {
+      for (const double length : {0.001, 1.0, 5000.0}) {
+        const cv::Vec2d end = start + direction * length;
+        for (const double t : {0.0, 0.1, 1.0 / 3.0, 0.5, 0.9, 1.0}) {
+          ExpectOnLineSegment(true, start + (end - start) * t, start, end);
+        }
+      }
+    }
+  }
+}
+
+TEST(IntersectionTests, PointNotOnLineSegment)
+{
+  for (const cv::Vec2d & start : kStarts) {
+    for (const cv::Vec2d & direction : Directions()) {
+      const cv::Vec2d side(-direction[1], direction[0]);
+      for (const double length : {0.001, 1.0, 5000.0}) {
+        const cv::Vec2d end = start + direction * length;
+        // On either side of the line.
+        for (const double distance : {1e-5, 0.1, 100.0}) {
+          for (const double t : {0.0, 0.5, 1.0}) {
+            const cv::Vec2d point = start + (end - start) * t;
+            ExpectOnLineSegment(false, point + side * distance, start, end);
+            ExpectOnLineSegment(false, point - side * distance, start, end);
+          }
+          // On the line, but past the ends of the segment.
+          ExpectOnLineSegment(false, start - direction * distance, start, end);
+          ExpectOnLineSegment(false, end + direction * distance, start, end);
+        }
+      }
+    }
+  }
+}
+
+TEST(IntersectionTests, PointOnLineSegmentWithoutALength)
+{
+  for (const cv::Vec2d & start : kStarts) {
+    ExpectOnLineSegment(true, start, start, start);
+    for (const cv::Vec2d & direction : Directions()) {
+      ExpectOnLineSegment(false, start + direction * 1e-5, start, start);
+      ExpectOnLineSegment(false, start + direction * 100.0, start, start);
+    }
+  }
+}
+
+TEST(IntersectionTests, SegmentWithoutALengthIntersects)
+{
+  const cv::Vec2d start(1, 2);
+  const cv::Vec2d end(7, 5);
+  const cv::Vec2d on(3, 3);
+  cv::Vec2d c;
+  EXPECT_TRUE(swri_geometry_util::LineSegmentIntersection(on, on, start, end, c));
+  EXPECT_EQ(on, c);
+  c = cv::Vec2d();
+  EXPECT_TRUE(swri_geometry_util::LineSegmentIntersection(start, end, on, on, c));
+  EXPECT_EQ(on, c);
+
+  for (const cv::Vec2d & off : {cv::Vec2d(3, 4), cv::Vec2d(3, 2), cv::Vec2d(9, 6)}) {
+    EXPECT_FALSE(swri_geometry_util::LineSegmentIntersection(off, off, start, end, c)) << off;
+    EXPECT_FALSE(swri_geometry_util::LineSegmentIntersection(start, end, off, off, c)) << off;
+  }
 }
 
 // Run all the tests that were declared with TEST()
