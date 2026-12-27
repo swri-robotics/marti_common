@@ -29,13 +29,24 @@
 #ifndef SWRI_MATH_UTIL__STAT_BUFFER_H_
 #define SWRI_MATH_UTIL__STAT_BUFFER_H_
 
-#include <cmath>
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
+#include <vector>
 
 #include "swri_math_util/generic_ring_buffer.h"
 
 namespace swri_math_util
 {
+/**
+ * A ring buffer of numbers that calculates statistics of its elements, and of the
+ * differences between consecutive elements.
+ *
+ * The statistics are only calculated by UpdateStats() and UpdateDiffStats(). They
+ * are 0 until then. If the elements are integers, so are the statistics.
+ */
 template<class T>
 class StatBuffer : public GenRingBuffer<T>
 {
@@ -50,218 +61,151 @@ public:
     T variance = T();
   };
 
-  void modifyBufferSize(int NumElements)    // moved from private 04/02/2008 JJC
-  {
-    this->realloc_mem(NumElements);
-  }
-
   StatBuffer()
+  : StatBuffer(30) {}
+
+  explicit StatBuffer(int max_size)
+  : GenRingBuffer<T>(max_size) {}
+
+  void modifyBufferSize(int max_size)
   {
-    this->modifyBufferSize(30);
+    this->ResizeBuffer(max_size);
   }
 
-  explicit StatBuffer(int NumElements)
-  {
-    this->modifyBufferSize(NumElements);
-  }
-
-  ~StatBuffer()
-  {
-    this->modifyBufferSize(0);
-  }
-
+  /// Returns false, and keeps the last statistics, if the buffer is empty.
   bool UpdateStats()
   {
-    return this->computeStats();
+    CopyElements();
+    if (values_.empty()) {
+      return false;
+    }
+
+    stats_ = CalculateStats();
+    return true;
   }
 
+  /// Returns false, and keeps the last statistics, without at least two elements.
   bool UpdateDiffStats()
   {
-    return this->computeDiffStats();
+    if (this->size() < 2) {
+      return false;
+    }
+
+    CopyElements();
+    for (size_t i = 0; i + 1 < values_.size(); ++i) {
+      values_[i] = static_cast<T>(Sum(values_[i + 1]) - Sum(values_[i]));
+    }
+    values_.pop_back();
+    diff_stats_ = CalculateStats();
+    return true;
   }
 
-  T reportDiffMean()
-  {
-    return RetainedDiffStats.mean;
-  }
+  T reportDiffMean() const {return diff_stats_.mean;}
+  T reportDiffMedian() const {return diff_stats_.median;}
+  T reportDiffMin() const {return diff_stats_.min;}
+  T reportDiffMax() const {return diff_stats_.max;}
 
-  T reportDiffMedian()
-  {
-    return RetainedDiffStats.median;
-  }
+  T reportMean() const {return stats_.mean;}
+  T reportMedian() const {return stats_.median;}
+  T reportMin() const {return stats_.min;}
+  T reportMax() const {return stats_.max;}
+  T reportStd() const {return stats_.std;}
+  T reportVar() const {return stats_.variance;}
+  StatPack reportRetainedStats() const {return stats_;}
 
-  T reportDiffMin()
+  /// Calculates the mean of the newest elements, or returns 0 if there are none.
+  T reportPartialMean(int count) const
   {
-    return RetainedDiffStats.min;
-  }
+    count = std::min(count, this->size());
+    if (count <= 0) {
+      return T();
+    }
 
-  T reportDiffMax()
-  {
-    return RetainedDiffStats.max;
-  }
-
-  T reportMean()
-  {
-    return RetainedStats.mean;
-  }
-
-  // Computes the mean of the last NumToAvg items in the buffer, or returns 0 if
-  // there are none
-  T reportPartialMean(int NumToAvg)
-  {
-    return this->computeMean(NumToAvg);
-  }
-
-  T reportMedian()
-  {
-    return RetainedStats.median;
-  }
-
-  T reportMin()
-  {
-    return RetainedStats.min;
-  }
-
-  T reportMax()
-  {
-    return RetainedStats.max;
-  }
-  T reportStd()
-  {
-    return RetainedStats.std;
-  }
-
-  T reportVar()
-  {
-    return RetainedStats.variance;
-  }
-  StatPack reportRetainedStats()
-  {
-    return RetainedStats;
+    Sum sum = 0;
+    for (int i = 0; i < count; ++i) {
+      sum += *this->getTail(i);
+    }
+    return static_cast<T>(sum / static_cast<Sum>(count));
   }
 
 private:
-  StatPack RetainedStats;
-  StatPack RetainedDiffStats;
+  /// Sums of integers use 64 bits, so that they don't overflow.
+  using Sum = std::conditional_t<
+    std::is_integral_v<T>,
+    std::conditional_t<std::is_unsigned_v<T>, uint64_t, int64_t>, T>;
 
-  T computeMean(int NumToAvg)
+  /// Copies the elements to values_, from the oldest to the newest.
+  void CopyElements()
   {
-    int NumElems = this->size();
-    if (NumElems <= 0 || NumToAvg <= 0) {return (T)(0.0);}
-    T CurVal = *this->getTail(0);
-    T sum = 0;
-    NumToAvg = std::min(NumToAvg, NumElems);
-    for (int i = 0; i < NumToAvg; ++i) {
-      CurVal = *this->getTail(i);
-      sum += CurVal;
+    const int size = this->size();
+    values_.resize(size);
+    for (int i = 0; i < size; ++i) {
+      values_[i] = *GenRingBuffer<T>::get(i);
     }
-    T mean = sum / ((T)NumToAvg);
-    return mean;
   }
 
-  bool computeStats()
+  /// Calculates the statistics of values_, which must not be empty. This changes
+  /// the order of the values.
+  StatPack CalculateStats()
   {
-    int NumElems = this->size();
-    if (NumElems <= 0) {return false;}
+    const size_t count = values_.size();
+    StatPack stats;
 
-    T sum = 0;
-    T & min = RetainedStats.min;
-    T & max = RetainedStats.max;
-    T & mean = RetainedStats.mean;
-    T & median = RetainedStats.median;
-    T & std = RetainedStats.std;
-    T & var = RetainedStats.variance;
-
-    T CurVal = *this->get(0);
-    sum += CurVal;
-    min = CurVal;
-    max = CurVal;
-    mean = CurVal;
-    median = CurVal;
-    std = 0;
-    var = std * std;
-
-    // compute mean, min and max
-    for (int i = 1; i < NumElems; i++) {
-      CurVal = *this->get(i);
-      sum += CurVal;
-      if (CurVal > max) {max = CurVal;} else if (CurVal < min) {min = CurVal;}
+    Sum sum = 0;
+    T min = values_[0];
+    T max = values_[0];
+    for (const T value : values_) {
+      sum += value;
+      min = value < min ? value : min;
+      max = value > max ? value : max;
     }
-    mean = sum / ((T)NumElems);
-    sum = 0;
+    const Sum mean = sum / static_cast<Sum>(count);
+    stats.mean = static_cast<T>(mean);
+    stats.min = min;
+    stats.max = max;
 
-    // compute
-    if (NumElems > 1) {
-      T * vec1 = new T[NumElems];   // for median calculation
-      for (int i = 0; i < NumElems; i++) {
-        CurVal = *this->get(i);
-        sum += (CurVal - mean) * (CurVal - mean);
-        vec1[i] = CurVal;    // for median calculation
+    if (count > 1) {
+      Sum squares = 0;
+      for (const T value : values_) {
+        squares += (value - mean) * (value - mean);
       }
-      std = (T)sqrt(static_cast<double>(sum / (NumElems - 1)));
-      var = std * std;
+      const Sum variance = squares / static_cast<Sum>(count - 1);
+      stats.variance = static_cast<T>(variance);
+      stats.std = static_cast<T>(std::sqrt(variance));
+    }
 
-      // Compute Median
-      std::sort(vec1, vec1 + NumElems);  // first sort the data
-      if (NumElems % 2 == 0) {
-        median = (vec1[NumElems / 2 - 1] + vec1[NumElems / 2]) / 2;
-      } else {
-        median = vec1[NumElems / 2];
+    if constexpr (std::is_floating_point_v<T>) {
+      if (std::isnan(sum)) {
+        // Sorting needs a consistent order, so NaN is larger than any number.
+        // This is slower, so only do it if one of the values could be NaN.
+        stats.median = CalculateMedian(
+          [](T a, T b) {return a < b || (std::isnan(b) && !std::isnan(a));});
+        return stats;
       }
-      delete[] vec1;
     }
-
-    return true;
+    stats.median = CalculateMedian([](T a, T b) {return a < b;});
+    return stats;
   }
 
-  bool computeDiffStats()
+  /// Calculates the median of values_ by partly sorting them.
+  template<class Compare>
+  T CalculateMedian(Compare less)
   {
-    int NumElems = this->size();
-    if (NumElems <= 1) {return false;}
-
-    T sum = 0;
-    T & min = RetainedDiffStats.min;
-    T & max = RetainedDiffStats.max;
-    T & mean = RetainedDiffStats.mean;
-    T & median = RetainedDiffStats.median;
-
-    T * vec1 = new T[NumElems];
-
-    T CurVal1 = *this->get(0);
-    T CurVal2 = *this->get(1);
-    T CVDiff = CurVal2 - CurVal1;
-
-    vec1[0] = CVDiff;
-
-    sum += CVDiff;
-    min = CVDiff;
-    max = CVDiff;
-    mean = CVDiff;
-    median = CVDiff;
-    for (int i = 1; i < NumElems - 1; i++) {
-      CurVal1 = *this->get(i);
-      CurVal2 = *this->get(i + 1);
-      CVDiff = CurVal2 - CurVal1;
-      vec1[i] = CVDiff;
-      sum += CVDiff;
-      if (CVDiff > max) {max = CVDiff;} else if (CVDiff < min) {min = CVDiff;}
+    const auto middle = values_.begin() + values_.size() / 2;
+    std::nth_element(values_.begin(), middle, values_.end(), less);
+    if (values_.size() % 2 == 1) {
+      return *middle;
     }
-
-    NumElems--;    // we put in one fewer than NumElems into the vector
-    mean = sum / ((T)NumElems);
-    std::sort(vec1, vec1 + NumElems);  // first sort the data
-    if (NumElems % 2 == 0) {
-      median = (vec1[NumElems / 2 - 1] + vec1[NumElems / 2]) / 2;
-    } else {
-      median = vec1[NumElems / 2];
-    }
-
-    delete[] vec1;
-
-    return true;
+    // The other middle value is the largest one in the lower half.
+    const T lower = *std::max_element(values_.begin(), middle, less);
+    return static_cast<T>((static_cast<Sum>(lower) + static_cast<Sum>(*middle)) / 2);
   }
+
+  StatPack stats_;
+  StatPack diff_stats_;
+  /// This is kept so that updating the statistics doesn't allocate it every time.
+  std::vector<T> values_;
 };
 }  // namespace swri_math_util
-
 
 #endif  // SWRI_MATH_UTIL__STAT_BUFFER_H_

@@ -29,70 +29,88 @@
 #ifndef SWRI_MATH_UTIL__GENERIC_RING_BUFFER_H_
 #define SWRI_MATH_UTIL__GENERIC_RING_BUFFER_H_
 
-#ifndef NULL
-#define NULL 0
-#endif
-#define GEN_RING_BUFF_DEFAULT_NUM_ELEMENTS 16
-
-#include <cassert>
 #include <algorithm>
+#include <cstddef>
+#include <utility>
+#include <vector>
 
 namespace swri_math_util
 {
+/**
+ * A buffer that holds a limited number of elements, and replaces the oldest one
+ * when it is full.
+ *
+ * All of the elements are allocated when the buffer is created or resized, so
+ * loading an element doesn't allocate any memory itself. T must have a default
+ * constructor.
+ *
+ * The methods that return pointers return a null pointer if there is no such
+ * element. The pointers are valid until the element is replaced, or the buffer
+ * is resized, assigned to, or destroyed.
+ */
 template<class T>
 class GenRingBuffer
 {
 public:
-  // Default constructor
+  static constexpr int kDefaultMaxSize = 16;
+
   GenRingBuffer()
+  : GenRingBuffer(kDefaultMaxSize) {}
+
+  /// Creates an empty buffer. It can't hold anything if the size isn't positive.
+  explicit GenRingBuffer(int max_size)
+  : slots_(SlotCount(max_size)) {}
+
+  GenRingBuffer(const GenRingBuffer & other) = default;
+
+  /// This leaves the other buffer empty, with a maximum size of 0.
+  GenRingBuffer(GenRingBuffer && other) noexcept
+  : slots_(std::move(other.slots_)),
+    start_(std::exchange(other.start_, 0)),
+    size_(std::exchange(other.size_, 0))
   {
-    NumElements = 0;
-    this->alloc_mem(GEN_RING_BUFF_DEFAULT_NUM_ELEMENTS);
-    this->init_array();
+    other.slots_.clear();
   }
 
-  explicit GenRingBuffer(int NumElements2Alloc)
+  GenRingBuffer & operator=(const GenRingBuffer & other)
   {
-    NumElements = 0;
-    this->alloc_mem(NumElements2Alloc);
-    this->init_array();
-  }
-
-  GenRingBuffer(const GenRingBuffer<T> & src)
-  {
-    NumElements = 0;
-    this->alloc_mem(src.MaxNumElements);
-    this->init_array();
-    this->copyRB(src);
-  }
-
-  // Copy Assignment
-  GenRingBuffer<T> & operator=(const GenRingBuffer<T> & src)
-  {
-    if (this != &src) {
-      this->copyRB(src);
-    }
+    // If copying an element throws an exception, this doesn't change.
+    GenRingBuffer copy(other);
+    Swap(copy);
     return *this;
   }
 
-  virtual ~GenRingBuffer()
+  GenRingBuffer & operator=(GenRingBuffer && other) noexcept
   {
-    delete[] HEAD;
+    GenRingBuffer moved(std::move(other));
+    Swap(moved);
+    return *this;
   }
 
-  void ResizeBuffer(int newSize)
+  virtual ~GenRingBuffer() = default;
+
+  /// Changes the maximum size. If the elements don't fit, this keeps the newest.
+  void ResizeBuffer(int max_size)
   {
-    this->realloc_mem(newSize);
+    std::vector<Slot> slots(SlotCount(max_size));
+    const size_t size = std::min(size_, slots.size());
+    const size_t first = start_ + size_ - size;
+    for (size_t i = 0; i < size; ++i) {
+      slots[i].value = std::move_if_noexcept(slots_[Wrap(first + i)].value);
+    }
+    slots_ = std::move(slots);
+    start_ = 0;
+    size_ = size;
   }
 
   int size() const
   {
-    return NumElements;
+    return static_cast<int>(size_);
   }
 
   int MaxSize() const
   {
-    return MaxNumElements;
+    return static_cast<int>(slots_.size());
   }
 
   virtual T * operator[](int i)
@@ -100,183 +118,119 @@ public:
     return this->get(i);
   }
 
+  /// Returns an element, counting from the oldest one.
   virtual T * get(int i = 0) const
   {
-    if (i < 0 || i >= NumElements) {return NULL;}
-    int j = ((consumePtr - HEAD) + i) % MaxNumElements;
-    return &HEAD[j].Data;
+    return indexValid(i) ? Value(Wrap(start_ + i)) : nullptr;
   }
 
+  /// Returns an element by its place in memory, even if nothing is loaded there.
   T * getRaw(int i) const
   {
-    if (i < 0 || i >= MaxNumElements) {
-      return NULL;
-    }
-    return &HEAD[i].Data;
+    return i >= 0 && i < MaxSize() ? Value(i) : nullptr;
   }
 
+  /// Returns the element that the next one to be loaded will replace.
   T * getLoad() const
   {
-    return &loadPtr->Data;
+    return slots_.empty() ? nullptr : Value(Wrap(start_ + size_));
   }
 
-  // getTail searches backward from index i
+  /// Returns an element, counting back from the newest one.
   T * getTail(int i = 0) const
   {
-    if (i < 0 || i >= NumElements) {return NULL;}
-    int j = ((loadPtr - 1 - HEAD) - i);
-    if (j < 0) {
-      j += MaxNumElements;
-    }
-    return &HEAD[j].Data;
+    return indexValid(i) ? Value(Wrap(start_ + size_ - 1 - i)) : nullptr;
   }
 
-  void load(const T & newElem)
+  void load(const T & element)
   {
-    this->push(newElem);
+    Push(element);
   }
 
-  void load1(T newElem)
+  void load(T && element)
   {
-    this->push(newElem);
+    Push(std::move(element));
   }
 
+  void load1(T element)
+  {
+    Push(std::move(element));
+  }
+
+  /// Removes the oldest element. The pointer is valid until it is replaced.
   T * pop()
   {
-    T * temp;
-    if (this->size() == 0) {
-      return 0;
-    } else {
-      temp = this->get();
-      this->incConsumePtr();
-      NumElements--;
+    if (size_ == 0) {
+      return nullptr;
     }
-    return temp;
+    T * const oldest = Value(start_);
+    start_ = Wrap(start_ + 1);
+    --size_;
+    return oldest;
   }
 
-  bool indexValid(int i)
+  bool indexValid(int i) const
   {
-    return i >= 0 && i < this->NumElements;
+    return i >= 0 && i < size();
   }
 
   void clear()
   {
-    while (this->pop()) {}
-  }
-
-protected:
-  void realloc_mem(int NumElements2Alloc)
-  {
-    temp = new ctr[std::max(2, NumElements2Alloc)];
-    this->copy_elems(temp, NumElements2Alloc);
-    delete[] HEAD;
-    HEAD = temp;
-    TAIL = HEAD + NumElements2Alloc;
-    MaxNumElements = NumElements2Alloc;
-    if (MaxNumElements < NumElements) {
-      NumElements = MaxNumElements;
+    if (size_ > 0) {
+      start_ = Wrap(start_ + size_);
+      size_ = 0;
     }
-    // The elements are at the start of the new memory, so load the next one
-    // after them, or over the oldest one if the buffer is full.
-    consumePtr = HEAD;
-    loadPtr = NumElements < MaxNumElements ? HEAD + NumElements : HEAD;
-    this->init_array();
   }
 
 private:
-  struct ctr
+  /// This allows pointers to the elements of a vector of booleans.
+  struct Slot
   {
-    T Data;
-    ctr * next;
-    ctr * prev;
+    T value{};
   };
-  ctr * temp;
-  ctr * HEAD;
-  ctr * TAIL;
-  ctr * loadPtr;
-  ctr * consumePtr;
 
-  int NumElements;
-  int MaxNumElements;
-
-
-  bool copy_elems(ctr * dest, int MaxNum2Copy)
+  static size_t SlotCount(int max_size)
   {
-    bool success;
-    int Num2Copy = std::min(NumElements, MaxNum2Copy);
-    if (Num2Copy != NumElements) {
-      success = false;
+    return static_cast<size_t>(std::max(0, max_size));
+  }
+
+  /// Wraps an index that is less than twice the maximum size.
+  size_t Wrap(size_t i) const
+  {
+    return i < slots_.size() ? i : i - slots_.size();
+  }
+
+  T * Value(size_t i) const
+  {
+    // Constant buffers have always allowed changes to their elements.
+    return const_cast<T *>(&slots_[i].value);
+  }
+
+  template<class U>
+  void Push(U && element)
+  {
+    if (slots_.empty()) {
+      return;
+    }
+    slots_[Wrap(start_ + size_)].value = std::forward<U>(element);
+    if (size_ < slots_.size()) {
+      ++size_;
     } else {
-      success = true;
-    }
-    for (int i = 0; i < Num2Copy; i++) {
-      dest[i].Data = *(this->get(i));
-    }
-    return success;
-  }
-
-  void push(const T & newElem)
-  {
-    assert(NumElements <= MaxNumElements);
-    loadPtr->Data = newElem;
-    if (NumElements >= MaxNumElements) {
-      this->incLoadPtr();
-      this->incConsumePtr();
-    } else {
-      this->incLoadPtr();
-      NumElements++;
+      start_ = Wrap(start_ + 1);
     }
   }
 
-  void incLoadPtr()
+  void Swap(GenRingBuffer & other) noexcept
   {
-    loadPtr = loadPtr->next;
+    std::swap(slots_, other.slots_);
+    std::swap(start_, other.start_);
+    std::swap(size_, other.size_);
   }
 
-  void incConsumePtr()
-  {
-    consumePtr = consumePtr->next;
-  }
-
-  ctr * alloc_mem(int NumElems)
-  {
-    HEAD = new ctr[std::max(NumElems, 2)];
-    TAIL = HEAD + NumElems;
-    loadPtr = HEAD;
-    consumePtr = HEAD;
-    MaxNumElements = NumElems;
-    return HEAD;
-  }
-
-  void init_array()
-  {
-    int j, k;
-    for (int i = 0; i < MaxNumElements; i++) {
-      j = (i + 1) % MaxNumElements;
-      k = (i + MaxNumElements - 1) % MaxNumElements;
-      HEAD[i].next = &HEAD[j];
-      HEAD[i].prev = &HEAD[k];
-    }
-  }
-
-  void copyRB(const GenRingBuffer<T> & src)
-  {
-    this->clear();
-    if (src.MaxNumElements != this->MaxNumElements) {
-      this->realloc_mem(src.MaxNumElements);
-    }
-
-    // Initialize the new buffer's number of elements to zero. The for loop
-    // below will take care of incrementing NumElements to the correct value.
-    this->NumElements = 0;
-    // This was the previously-used line of code, which resulted in the
-    // copied-to buffer incorrectly having a NumElements greater than the
-    // copy-from buffer by 1:
-    // this->NumElements = src.NumElements;
-    for (int i = 0; i < src.NumElements; ++i) {
-      this->load(*(src.get(i)));
-    }
-  }
+  std::vector<Slot> slots_;
+  /// The index of the oldest element.
+  size_t start_ = 0;
+  size_t size_ = 0;
 };
 }  // namespace swri_math_util
 
