@@ -32,6 +32,7 @@
 #include <sys/select.h>
 #include <termios.h>
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 
@@ -45,9 +46,21 @@ public:
   ProgressBar();
   ~ProgressBar();
 
+  /**
+   * Sets the time to measure the elapsed time from.
+   *
+   * It can be from any type of clock, but simulated time is not supported.
+   */
   void SetStartTime(const rclcpp::Time & start_time);
   void SetProgress(double percent_complete);
   void PrintTime();
+
+  /**
+   * Pauses or resumes if the space bar was pressed.
+   *
+   * If it is paused, this waits until the space bar is pressed again, the
+   * standard input ends, or ROS is shut down.
+   */
   void CheckForPause();
   signed char ReadCharFromStdin();
 
@@ -55,6 +68,8 @@ public:
   static std::string IntToString(int64_t i, int width = 0);
 
 private:
+  /// Returns true if there is something to read before the timeout.
+  bool WaitForStdin(std::chrono::milliseconds timeout);
   void SetupTerminal();
   void RestoreTerminal();
 
@@ -66,6 +81,7 @@ private:
   rclcpp::Time start_time_;
   rclcpp::Duration paused_time_;
 
+  bool restore_terminal_;
   termios orig_flags_;
   fd_set stdin_fdset_;
   int maxfd_;
