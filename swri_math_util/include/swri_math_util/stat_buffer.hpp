@@ -33,6 +33,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 #include <vector>
 
@@ -45,7 +46,8 @@ namespace swri_math_util
  * differences between consecutive elements.
  *
  * The statistics are only calculated by UpdateStats() and UpdateDiffStats(). They
- * are 0 until then. If the elements are integers, so are the statistics.
+ * are 0 until then. If the elements are integers, so are the statistics, and a
+ * variance or standard deviation that doesn't fit is the largest number that does.
  */
 template<class T>
 class StatBuffer : public GenRingBuffer<T>
@@ -134,6 +136,20 @@ private:
     std::is_integral_v<T>,
     std::conditional_t<std::is_unsigned_v<T>, uint64_t, int64_t>, T>;
 
+  /// The sum of the squares of integers might not fit in 64 bits.
+  using Squares = std::conditional_t<std::is_integral_v<T>, double, T>;
+
+  /// Converts a positive number, limiting it to the largest one if it doesn't fit.
+  static T Limit(Squares value)
+  {
+    if constexpr (std::is_integral_v<T>) {
+      if (value >= static_cast<Squares>(std::numeric_limits<T>::max())) {
+        return std::numeric_limits<T>::max();
+      }
+    }
+    return static_cast<T>(value);
+  }
+
   /// Copies the elements to values_, from the oldest to the newest.
   void CopyElements()
   {
@@ -165,13 +181,17 @@ private:
     stats.max = max;
 
     if (count > 1) {
-      Sum squares = 0;
+      Squares squares = 0;
       for (const T value : values_) {
-        squares += (value - mean) * (value - mean);
+        // This can't be negative, because Sum could be unsigned.
+        const Sum number = value;
+        const Squares difference =
+          static_cast<Squares>(number > mean ? number - mean : mean - number);
+        squares += difference * difference;
       }
-      const Sum variance = squares / static_cast<Sum>(count - 1);
-      stats.variance = static_cast<T>(variance);
-      stats.std = static_cast<T>(std::sqrt(variance));
+      const Squares variance = squares / static_cast<Squares>(count - 1);
+      stats.variance = Limit(variance);
+      stats.std = Limit(std::sqrt(variance));
     }
 
     if constexpr (std::is_floating_point_v<T>) {

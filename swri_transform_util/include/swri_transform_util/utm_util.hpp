@@ -39,7 +39,8 @@ namespace swri_transform_util
 /**
    * Given a longitude angle, get the UTM zone
    * @param longitude Longitude angle in degrees
-   * @return UTM zone number
+   * @return UTM zone number, from 1 to 60. This is the first or last zone if the
+   *         longitude is out of range, and 1 if it is NaN.
    */
 uint32_t GetZone(double longitude);
 

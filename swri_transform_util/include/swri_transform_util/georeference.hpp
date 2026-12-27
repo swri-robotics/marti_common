@@ -61,6 +61,13 @@ public:
   std::string Projection() const {return projection_;}
 
   void GetCoordinate(int x_pixel, int y_pixel, double & x_coordinate, double & y_coordinate) const;
+
+  /**
+   * Gets the pixel at a coordinate, which doesn't have to be in the image.
+   *
+   * If the pixel is too far from the image to fit in an int, it is limited to the
+   * smallest or largest int. It is the smallest int if the coordinate is NaN.
+   */
   void GetPixel(double x_coordinate, double y_coordinate, int & x_pixel, int & y_pixel) const;
 
 private:

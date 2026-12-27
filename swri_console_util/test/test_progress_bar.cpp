@@ -33,8 +33,10 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <future>
+#include <limits>
 #include <string>
 #include <thread>
 
@@ -219,4 +221,26 @@ TEST_F(ProgressBarTest, OnlyRestoresSettingsThatItRead)
   EXPECT_EQ(original.c_iflag, TerminalSettings().c_iflag);
   EXPECT_EQ(original.c_oflag, TerminalSettings().c_oflag);
   EXPECT_EQ(original.c_lflag, TerminalSettings().c_lflag);
+}
+
+TEST(ProgressBar, FormatsTimes)
+{
+  using swri_console_util::ProgressBar;
+  EXPECT_EQ("00s", ProgressBar::GetTimeString(0.0));
+  EXPECT_EQ("59s", ProgressBar::GetTimeString(59.9));
+  EXPECT_EQ("01:00m", ProgressBar::GetTimeString(60.0));
+  EXPECT_EQ("01:00:01h", ProgressBar::GetTimeString(3601.0));
+  EXPECT_EQ("01:02:03:04d", ProgressBar::GetTimeString(93784.0));
+  EXPECT_EQ("2000000000:02:03:04d", ProgressBar::GetTimeString(2e9 * 86400.0 + 7384.0));
+}
+
+TEST(ProgressBar, LimitsTimesThatAreTooLong)
+{
+  using swri_console_util::ProgressBar;
+  // The number of days doesn't fit in an integer.
+  for (const double seconds : {2e14, 1e20, 1e300, std::numeric_limits<double>::infinity()}) {
+    EXPECT_EQ("2147483647:00:00:00d", ProgressBar::GetTimeString(seconds)) << seconds;
+    EXPECT_EQ("00s", ProgressBar::GetTimeString(-seconds)) << -seconds;
+  }
+  EXPECT_EQ("NaN", ProgressBar::GetTimeString(std::nan("")));
 }
