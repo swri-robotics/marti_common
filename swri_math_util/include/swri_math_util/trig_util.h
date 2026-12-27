@@ -37,7 +37,8 @@ namespace swri_math_util
    * @param[in]:  angle   The input angle in radians.
    * @param[in]:  center  The center of the range in radians.
    *
-   * @returns An equivalent angle in the desired range.
+   * @returns An equivalent angle in the desired range, or NaN if the angle or the
+   *          center isn't finite.
    */
 double WrapRadians(double angle, double center);
 
