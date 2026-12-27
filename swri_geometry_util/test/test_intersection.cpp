@@ -27,6 +27,8 @@
 // *****************************************************************************
 
 #include <cmath>
+#include <cstddef>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -456,6 +458,87 @@ TEST(IntersectionTests, GetOverlappingArea_SelfIntersecting_Reentrant)
     swri_geometry_util::PolygonIntersectionArea(bowtie, bowtie, ctx);
   });
 
+  swri_geometry_util::ReleaseContext(ctx);
+}
+
+TEST(IntersectionTests, PolygonsWithNan)
+{
+  // GEOS can't make a polygon if the first vertex has a NaN, and ignores the
+  // other vertices that have one.
+  const std::vector<cv::Vec2d> square = {
+    cv::Vec2d(0, 0),
+    cv::Vec2d(10, 0),
+    cv::Vec2d(10, 10),
+    cv::Vec2d(0, 10)};
+
+  auto ctx = swri_geometry_util::GetContext();
+  for (size_t i = 0; i < square.size(); ++i) {
+    for (int axis = 0; axis < 2; ++axis) {
+      SCOPED_TRACE(testing::Message() << "vertex " << i << ", axis " << axis);
+      std::vector<cv::Vec2d> invalid = square;
+      invalid[i][axis] = std::numeric_limits<double>::quiet_NaN();
+
+      EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(invalid, square));
+      EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(square, invalid));
+      EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(invalid, square, ctx));
+      EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(square, invalid, ctx));
+
+      EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(invalid, square));
+      EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(square, invalid));
+      EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(invalid, square, ctx));
+      EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(square, invalid, ctx));
+    }
+  }
+
+  // The context still works afterward.
+  EXPECT_TRUE(swri_geometry_util::PolygonsIntersect(square, square, ctx));
+  EXPECT_FLOAT_EQ(100, swri_geometry_util::PolygonIntersectionArea(square, square, ctx));
+  swri_geometry_util::ReleaseContext(ctx);
+}
+
+TEST(IntersectionTests, PolygonsWithInfinity)
+{
+  const std::vector<cv::Vec2d> square = {
+    cv::Vec2d(0, 0),
+    cv::Vec2d(10, 0),
+    cv::Vec2d(10, 10),
+    cv::Vec2d(0, 10)};
+
+  // Everything to the right of x.
+  const auto half_plane = [](double x) {
+      const double infinity = std::numeric_limits<double>::infinity();
+      return std::vector<cv::Vec2d> {
+      cv::Vec2d(x, -infinity),
+      cv::Vec2d(infinity, -infinity),
+      cv::Vec2d(infinity, infinity),
+      cv::Vec2d(x, infinity)};
+    };
+  EXPECT_TRUE(swri_geometry_util::PolygonsIntersect(half_plane(5), square));
+  EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(half_plane(20), square));
+
+  auto ctx = swri_geometry_util::GetContext();
+  EXPECT_TRUE(swri_geometry_util::PolygonsIntersect(square, half_plane(5), ctx));
+  EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(square, half_plane(20), ctx));
+  swri_geometry_util::ReleaseContext(ctx);
+}
+
+TEST(IntersectionTests, PolygonsWithTooFewVertices)
+{
+  const std::vector<cv::Vec2d> square = {
+    cv::Vec2d(0, 0),
+    cv::Vec2d(10, 0),
+    cv::Vec2d(10, 10),
+    cv::Vec2d(0, 10)};
+
+  auto ctx = swri_geometry_util::GetContext();
+  for (size_t count = 0; count < 3; ++count) {
+    SCOPED_TRACE(testing::Message() << count << " vertices");
+    const std::vector<cv::Vec2d> partial(square.begin(), square.begin() + count);
+    EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(partial, square));
+    EXPECT_FALSE(swri_geometry_util::PolygonsIntersect(square, partial, ctx));
+    EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(square, partial));
+    EXPECT_EQ(0, swri_geometry_util::PolygonIntersectionArea(partial, square, ctx));
+  }
   swri_geometry_util::ReleaseContext(ctx);
 }
 

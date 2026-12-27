@@ -173,11 +173,22 @@ bool LineSegmentIntersectsPolygon(
   return false;
 }
 
+/// Checks that GEOS can make a polygon from vertices.  It can't if the first one
+/// has a NaN, because the ring isn't closed then, and it ignores the others.
+static bool IsPolygon(const std::vector<cv::Vec2d> & vertices)
+{
+  return vertices.size() >= 3 &&
+         std::none_of(
+    vertices.begin(), vertices.end(), [](const cv::Vec2d & vertex) {
+      return std::isnan(vertex[0]) || std::isnan(vertex[1]);
+    });
+}
+
 bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b)
 {
-  if (a.size() < 3 || b.size() < 3) {
+  if (!IsPolygon(a) || !IsPolygon(b)) {
     return 0;
   }
   initGEOS(geos_msg_handler, geos_msg_handler);
@@ -203,7 +214,7 @@ bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & b,
   GEOSContextHandle_t & ctx)
 {
-  if (a.size() < 3 || b.size() < 3) {
+  if (!IsPolygon(a) || !IsPolygon(b)) {
     return 0;
   }
 
@@ -226,7 +237,7 @@ double PolygonIntersectionArea(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b)
 {
-  if (a.size() < 3 || b.size() < 3) {
+  if (!IsPolygon(a) || !IsPolygon(b)) {
     return 0;
   }
 
@@ -269,7 +280,7 @@ double PolygonIntersectionArea(
   const std::vector<cv::Vec2d> & b,
   GEOSContextHandle_t & ctx)
 {
-  if (a.size() < 3 || b.size() < 3) {
+  if (!IsPolygon(a) || !IsPolygon(b)) {
     return 0;
   }
 

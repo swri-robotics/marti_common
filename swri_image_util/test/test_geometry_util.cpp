@@ -342,6 +342,17 @@ TEST(GeometryUtilTests, GetOverlappingArea_13)
   EXPECT_FLOAT_EQ(136.3961, swri_image_util::GetOverlappingArea(rect2, rotate45));
 }
 
+TEST(GeometryUtilTests, GetOverlappingAreaOfAnInvalidTransform)
+{
+  const cv::Rect rect(-5, -5, 10, 10);
+  for (const float value : {std::numeric_limits<float>::quiet_NaN(),
+      std::numeric_limits<float>::infinity()})
+  {
+    const cv::Mat transform(2, 3, CV_32FC1, cv::Scalar(value));
+    EXPECT_EQ(0, swri_image_util::GetOverlappingArea(rect, transform));
+  }
+}
+
 TEST(GeometryUtilTests, TestProjectEllipse_0)
 {
   cv::Mat ellipsoid1(3, 3, CV_32FC1);

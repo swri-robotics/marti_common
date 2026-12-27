@@ -117,19 +117,59 @@ bool LineSegmentIntersectsPolygon(
   const cv::Vec2d & start,
   const cv::Vec2d & end);
 
+/**
+   * Check if two polygons intersect.
+   *
+   * @param[in]   a    The vertices of the first polygon, in order.
+   * @param[in]   b    The vertices of the second polygon, in order.
+   *
+   * @returns True if the polygons intersect.  This is false if either one has
+   *          fewer than 3 vertices, or a coordinate that is NaN.
+   */
 bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b);
 
+/**
+   * Check if two polygons intersect.
+   *
+   * @param[in]   a    The vertices of the first polygon, in order.
+   * @param[in]   b    The vertices of the second polygon, in order.
+   * @param[in]   ctx  A context from GetContext().
+   *
+   * @returns True if the polygons intersect.  This is false if either one has
+   *          fewer than 3 vertices, or a coordinate that is NaN.
+   */
 bool PolygonsIntersect(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b,
   GEOSContextHandle_t & ctx);
 
+/**
+   * Calculate the area of the intersection of two polygons.
+   *
+   * @param[in]   a    The vertices of the first polygon, in order.
+   * @param[in]   b    The vertices of the second polygon, in order.
+   *
+   * @returns The area.  This is 0 if either polygon has fewer than 3 vertices or
+   *          a coordinate that is NaN, or if GEOS can't calculate it, which can
+   *          happen if a polygon's edges cross each other.
+   */
 double PolygonIntersectionArea(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b);
 
+/**
+   * Calculate the area of the intersection of two polygons.
+   *
+   * @param[in]   a    The vertices of the first polygon, in order.
+   * @param[in]   b    The vertices of the second polygon, in order.
+   * @param[in]   ctx  A context from GetContext().
+   *
+   * @returns The area.  This is 0 if either polygon has fewer than 3 vertices or
+   *          a coordinate that is NaN, or if GEOS can't calculate it, which can
+   *          happen if a polygon's edges cross each other.
+   */
 double PolygonIntersectionArea(
   const std::vector<cv::Vec2d> & a,
   const std::vector<cv::Vec2d> & b,
