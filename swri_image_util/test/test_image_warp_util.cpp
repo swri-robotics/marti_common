@@ -395,6 +395,89 @@ TEST(PitchAndRollEstimator, FindsNoAngleWithoutEnoughPoints)
   EXPECT_EQ(0.0, roll);
 }
 
+namespace
+{
+enum class Errors
+{
+  kNoise,
+  kOutliers,
+  kMovingObject,
+};
+
+/// Matches points on flat ground in two images from a tilted camera. The noise and
+/// the size of the errors scale with the image.
+void MatchPoints(
+  double pitch, double roll, const cv::Size & size, double focal_length, Errors errors,
+  std::vector<cv::Point2f> & points1, std::vector<cv::Point2f> & points2)
+{
+  const double scale = size.width / 640.0;
+  cv::RNG random(1);
+  const auto add_noise = [&](const cv::Point2d & point) {
+      return cv::Point2f(
+        point + scale * cv::Point2d(random.gaussian(0.5), random.gaussian(0.5)));
+    };
+  for (int i = 0; i < 300; ++i) {
+    const cv::Point2d ground(
+      random.uniform(0.02, 0.98) * size.width, random.uniform(0.02, 0.98) * size.height);
+    const cv::Point2d moved(
+      0.99 * ground.x - 0.14 * ground.y + 60 * scale,
+      0.14 * ground.x + 0.99 * ground.y - 20 * scale);
+    const cv::Point2d point1 = UnwarpPoint(ground, pitch, roll, size, focal_length);
+    cv::Point2d point2 = UnwarpPoint(moved, pitch, roll, size, focal_length);
+    if (errors == Errors::kOutliers && random.uniform(0.0, 1.0) < 0.4) {
+      point2 += scale * cv::Point2d(random.uniform(-25.0, 25.0), random.uniform(-25.0, 25.0));
+    } else if (errors == Errors::kMovingObject && ground.x < 0.25 * size.width) {
+      point2 += scale * cv::Point2d(12.0, 9.0);
+    }
+    points1.push_back(add_noise(point1));
+    points2.push_back(add_noise(point2));
+  }
+}
+}  // namespace
+
+TEST(PitchAndRollEstimator, ToleratesErrorsInImagesOfAnySize)
+{
+  const double degree = M_PI / 180.0;
+  for (const cv::Size & size : {cv::Size(640, 480), cv::Size(4000, 3000)}) {
+    // This is the same camera, with more pixels.
+    const double focal_length = size.width * 500.0 / 640.0;
+    for (const Errors errors : {Errors::kNoise, Errors::kOutliers, Errors::kMovingObject}) {
+      for (const cv::Point2d & angles : {cv::Point2d(2.0, -1.0), cv::Point2d(-9.0, 6.0)}) {
+        SCOPED_TRACE(testing::Message() << size << " " << static_cast<int>(errors) << angles);
+        std::vector<cv::Point2f> points1;
+        std::vector<cv::Point2f> points2;
+        MatchPoints(
+          angles.x * degree, angles.y * degree, size, focal_length, errors, points1, points2);
+
+        double pitch;
+        double roll;
+        const cv::Mat transform = siu::PitchAndRollEstimator::EstimateNominalAngle(
+          Points(points1), Points(points2), size, pitch, roll, focal_length);
+        ASSERT_FALSE(transform.empty());
+        EXPECT_NEAR(angles.x, pitch / degree, 0.6);
+        EXPECT_NEAR(angles.y, roll / degree, 0.6);
+
+        // The camera turned by atan(0.14 / 0.99), or 8 degrees.
+        EXPECT_NEAR(0.14, transform.at<float>(1, 0), 0.01);
+      }
+    }
+  }
+}
+
+TEST(PitchAndRollEstimator, FindsNoAngleIfTooFewPointsAgree)
+{
+  // Any two points fit whatever the angle is, and the others are too far away.
+  const cv::Mat points1 = Points({{100, 100}, {500, 100}, {300, 400}, {100, 400}});
+  const cv::Mat points2 = Points({{105, 103}, {505, 103}, {10, 10}, {600, 20}});
+  double pitch = 1.0;
+  double roll = 1.0;
+  const cv::Mat transform = siu::PitchAndRollEstimator::EstimateNominalAngle(
+    points1, points2, cv::Size(640, 480), pitch, roll);
+  EXPECT_TRUE(transform.empty());
+  EXPECT_EQ(0.0, pitch);
+  EXPECT_EQ(0.0, roll);
+}
+
 TEST(PitchAndRollEstimatorQueue, IgnoresAnEstimateWithoutEnoughPoints)
 {
   siu::PitchAndRollEstimatorQueue queue;

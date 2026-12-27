@@ -131,9 +131,15 @@ public:
    * @brief      Estimates the nominal pitch and roll of the camera (from
    *             perfectly vertical) from two overlapping images.
    *
-   * This searches angles of up to about 0.01 degrees for each pixel of the focal
-   * length, and no more than about 30 degrees. The estimate is more sensitive to
-   * errors in the points if the focal length is long compared to the image.
+   * This searches angles of up to about 16 degrees times the focal length divided
+   * by the diagonal of the image, which is 10 degrees for a 640x480 image with a
+   * focal length of 500, and no more than about 30 degrees. The estimate is more
+   * sensitive to errors in the points if the focal length is long compared to the
+   * image.
+   *
+   * Points can be outliers, but at least three have to fit. They are inliers if
+   * their error is up to 0.5% of the diagonal of the image, or 3 pixels if that is
+   * more. This doesn't correct lens distortion, so undistort the points first.
    *
    * @param[in]  points1       Points from the first image
    * @param[in]  points2       The corresponding points from the second image
@@ -160,22 +166,22 @@ public:
 
 private:
   /**
-   * @brief      Estimates the "nearest" rigid, and corresponding full affine
-   *             transformation for a set of matching points
+   * @brief      Fits a rigid transform to a set of matching points, ignoring
+   *             outliers
    *
    * @param[in]  pts1
    * @param[in]  pts2
-   * @param[out] T_affine
-   * @param[out] T_rigid
-   * @param[out] rms_error    The RMS (distance) error for inlier points using
-   *                          the rigid transform
+   * @param[in]  max_error    The largest error of an inlier, in pixels
+   * @param[out] T_rigid      The transform from pts1 to pts2
+   * @param[out] rms_error    The RMS (distance) error of all of the points,
+   *                          with the error of each limited to max_error
    *
-   * @retval     Returns false if unable to find enough valid matches
+   * @retval     Returns false if there are fewer than three inliers
    */
-  static bool EstimateTransforms(
-    cv::Mat & pts1,
-    cv::Mat & pts2,
-    cv::Mat & T_affine,
+  static bool EstimateRigidTransform(
+    const cv::Mat & pts1,
+    const cv::Mat & pts2,
+    double max_error,
     cv::Mat & T_rigid,
     double & rms_error);
 };
