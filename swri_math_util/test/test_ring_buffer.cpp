@@ -27,6 +27,9 @@
 // *****************************************************************************
 
 #include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -223,4 +226,104 @@ TEST(StatBuffer, ReportsStatsAfterItGrows)
   EXPECT_DOUBLE_EQ(3, buffer.reportMean());
   EXPECT_DOUBLE_EQ(2, buffer.reportMedian());
   EXPECT_DOUBLE_EQ(4, buffer.reportPartialMean(2));
+}
+
+TEST(StatBuffer, ReportsZerosBeforeTheFirstUpdate)
+{
+  // Build the buffer on top of garbage, so that any value the constructor
+  // leaves alone shows up.
+  typedef smu::StatBuffer<double> Buffer;
+  alignas(Buffer) unsigned char memory[sizeof(Buffer)];
+  std::memset(memory, 0x55, sizeof(memory));
+  Buffer * buffer = new (memory) Buffer(3);
+  EXPECT_FALSE(buffer->UpdateStats());
+  EXPECT_FALSE(buffer->UpdateDiffStats());
+  EXPECT_EQ(0, buffer->reportMean());
+  EXPECT_EQ(0, buffer->reportMedian());
+  EXPECT_EQ(0, buffer->reportMin());
+  EXPECT_EQ(0, buffer->reportMax());
+  EXPECT_EQ(0, buffer->reportStd());
+  EXPECT_EQ(0, buffer->reportVar());
+  EXPECT_EQ(0, buffer->reportDiffMean());
+  EXPECT_EQ(0, buffer->reportDiffMedian());
+  EXPECT_EQ(0, buffer->reportDiffMin());
+  EXPECT_EQ(0, buffer->reportDiffMax());
+  EXPECT_EQ(0, buffer->reportPartialMean(2));
+  buffer->~Buffer();
+}
+
+TEST(StatBuffer, ReportsStats)
+{
+  smu::StatBuffer<double> buffer(4);
+  // The buffer only holds the last four.
+  for (const double value : {100, 2, 4, 4, 6}) {
+    buffer.load(value);
+  }
+  ASSERT_TRUE(buffer.UpdateStats());
+  EXPECT_DOUBLE_EQ(4, buffer.reportMean());
+  EXPECT_DOUBLE_EQ(4, buffer.reportMedian());
+  EXPECT_DOUBLE_EQ(2, buffer.reportMin());
+  EXPECT_DOUBLE_EQ(6, buffer.reportMax());
+  EXPECT_DOUBLE_EQ(8.0 / 3, buffer.reportVar());
+  EXPECT_DOUBLE_EQ(std::sqrt(8.0 / 3), buffer.reportStd());
+}
+
+// BEGIN RETAINED
+TEST(StatBuffer, ReportsAllOfTheRetainedStats)
+{
+  smu::StatBuffer<double> buffer(4);
+  for (const double value : {1, 2, 9}) {
+    buffer.load(value);
+  }
+  ASSERT_TRUE(buffer.UpdateStats());
+  const smu::StatBuffer<double>::StatPack stats = buffer.reportRetainedStats();
+  EXPECT_DOUBLE_EQ(4, stats.mean);
+  EXPECT_DOUBLE_EQ(2, stats.median);
+  EXPECT_DOUBLE_EQ(1, stats.min);
+  EXPECT_DOUBLE_EQ(9, stats.max);
+  EXPECT_DOUBLE_EQ(19, stats.variance);
+  EXPECT_DOUBLE_EQ(std::sqrt(19), stats.std);
+}
+// END RETAINED
+
+TEST(StatBuffer, ReportsStatsOfTheDifferences)
+{
+  smu::StatBuffer<double> buffer(5);
+  buffer.load(1);
+  EXPECT_FALSE(buffer.UpdateDiffStats());
+
+  buffer.load(4);
+  ASSERT_TRUE(buffer.UpdateDiffStats());
+  EXPECT_DOUBLE_EQ(3, buffer.reportDiffMean());
+  EXPECT_DOUBLE_EQ(3, buffer.reportDiffMedian());
+
+  // The differences are 3, 5, -2 and 6.
+  for (const double value : {9, 7, 13}) {
+    buffer.load(value);
+  }
+  ASSERT_TRUE(buffer.UpdateDiffStats());
+  EXPECT_DOUBLE_EQ(3, buffer.reportDiffMean());
+  EXPECT_DOUBLE_EQ(4, buffer.reportDiffMedian());
+  EXPECT_DOUBLE_EQ(-2, buffer.reportDiffMin());
+  EXPECT_DOUBLE_EQ(6, buffer.reportDiffMax());
+}
+
+TEST(StatBuffer, ReportsPartialMeans)
+{
+  smu::StatBuffer<double> buffer(5);
+  smu::StatBuffer<int> integers(5);
+  for (const int value : {1, 2, 3, 10}) {
+    buffer.load(value);
+    integers.load(value);
+  }
+  EXPECT_DOUBLE_EQ(10, buffer.reportPartialMean(1));
+  EXPECT_DOUBLE_EQ(5, buffer.reportPartialMean(3));
+  // It averages all of them if there are fewer than that.
+  EXPECT_DOUBLE_EQ(4, buffer.reportPartialMean(100));
+  EXPECT_EQ(4, integers.reportPartialMean(100));
+  // The mean of nothing is 0, as it is for an empty buffer.
+  for (const int count : {0, -1, -100}) {
+    EXPECT_EQ(0, buffer.reportPartialMean(count)) << count;
+    EXPECT_EQ(0, integers.reportPartialMean(count)) << count;
+  }
 }

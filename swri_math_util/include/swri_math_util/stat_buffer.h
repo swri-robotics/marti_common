@@ -40,6 +40,16 @@ template<class T>
 class StatBuffer : public GenRingBuffer<T>
 {
 public:
+  struct StatPack
+  {
+    T mean = T();
+    T min = T();
+    T max = T();
+    T median = T();
+    T std = T();
+    T variance = T();
+  };
+
   void modifyBufferSize(int NumElements)    // moved from private 04/02/2008 JJC
   {
     this->realloc_mem(NumElements);
@@ -95,7 +105,8 @@ public:
     return RetainedStats.mean;
   }
 
-  // Computes the mean of the last NumToAvg items in the buffer
+  // Computes the mean of the last NumToAvg items in the buffer, or returns 0 if
+  // there are none
   T reportPartialMean(int NumToAvg)
   {
     return this->computeMean(NumToAvg);
@@ -124,29 +135,19 @@ public:
   {
     return RetainedStats.variance;
   }
-  T reportRetainedStats()
+  StatPack reportRetainedStats()
   {
     return RetainedStats;
   }
 
 private:
-  typedef struct
-  {
-    T mean;
-    T min;
-    T max;
-    T median;
-    T std;
-    T variance;
-  } StatPack;
-
   StatPack RetainedStats;
   StatPack RetainedDiffStats;
 
   T computeMean(int NumToAvg)
   {
     int NumElems = this->size();
-    if (NumElems <= 0) {return (T)(0.0);}
+    if (NumElems <= 0 || NumToAvg <= 0) {return (T)(0.0);}
     T CurVal = *this->getTail(0);
     T sum = 0;
     NumToAvg = std::min(NumToAvg, NumElems);
@@ -245,9 +246,9 @@ private:
       sum += CVDiff;
       if (CVDiff > max) {max = CVDiff;} else if (CVDiff < min) {min = CVDiff;}
     }
-    mean = sum / ((T)NumElems);
 
     NumElems--;    // we put in one fewer than NumElems into the vector
+    mean = sum / ((T)NumElems);
     std::sort(vec1, vec1 + NumElems);  // first sort the data
     if (NumElems % 2 == 0) {
       median = (vec1[NumElems / 2 - 1] + vec1[NumElems / 2]) / 2;
