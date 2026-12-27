@@ -26,6 +26,8 @@
 //
 // *****************************************************************************
 
+#include <cmath>
+#include <limits>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -66,6 +68,54 @@ TEST(TrigUtilTests, WrapRadians)
   EXPECT_FLOAT_EQ(
     swri_math_util::_pi * 1.5,
     swri_math_util::WrapRadians(swri_math_util::_pi * 3.5, swri_math_util::_pi));
+}
+
+TEST(TrigUtilTests, WrapRadiansKeepsAnglesInTheRange)
+{
+  for (const double center : {0.0, 1.0, -2.5, 100.0}) {
+    for (const double offset : {-3.14159, -1.0, 0.0, 1e-9, 2.0, 3.14159}) {
+      EXPECT_EQ(center + offset, swri_math_util::WrapRadians(center + offset, center))
+        << center << ", " << offset;
+    }
+  }
+}
+
+TEST(TrigUtilTests, WrapRadiansFindsAnEquivalentAngle)
+{
+  for (const double center : {0.0, 1.0, -2.5, 100.0}) {
+    for (double angle = -1000.0; angle <= 1000.0; angle += 0.37) {
+      const double wrapped = swri_math_util::WrapRadians(angle, center);
+      EXPECT_LE(std::fabs(wrapped - center), 3.14159265358980) << angle << ", " << center;
+      EXPECT_NEAR(std::sin(angle), std::sin(wrapped), 1e-11) << angle << ", " << center;
+      EXPECT_NEAR(std::cos(angle), std::cos(wrapped), 1e-11) << angle << ", " << center;
+    }
+  }
+}
+
+// These used to take a very long time, or never finish.
+TEST(TrigUtilTests, WrapRadiansWrapsLargeAngles)
+{
+  for (const double angle : {1e12, 1e16, 1e17, 1e100, std::numeric_limits<double>::max()}) {
+    for (const double center : {0.0, 1.0, -2.5, 100.0}) {
+      EXPECT_LE(
+        std::fabs(swri_math_util::WrapRadians(angle, center) - center), 3.14159265358980)
+        << angle << ", " << center;
+      EXPECT_LE(
+        std::fabs(swri_math_util::WrapRadians(-angle, center) - center), 3.14159265358980)
+        << -angle << ", " << center;
+    }
+  }
+}
+
+TEST(TrigUtilTests, WrapRadiansReturnsNanForAnglesThatAreNotFinite)
+{
+  const double infinity = std::numeric_limits<double>::infinity();
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  for (const double value : {infinity, -infinity, nan}) {
+    EXPECT_TRUE(std::isnan(swri_math_util::WrapRadians(value, 0))) << value;
+    EXPECT_TRUE(std::isnan(swri_math_util::WrapRadians(0, value))) << value;
+    EXPECT_TRUE(std::isnan(swri_math_util::WrapRadians(value, value))) << value;
+  }
 }
 
 // Run all the tests that were declared with TEST()

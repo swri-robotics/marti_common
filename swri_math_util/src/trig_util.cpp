@@ -28,22 +28,33 @@
 
 #include "swri_math_util/trig_util.h"
 
+#include <cmath>
+#include <limits>
+
 #include "swri_math_util/constants.h"
 
 namespace swri_math_util
 {
 double WrapRadians(double angle, double center)
 {
-  double wrapped = angle;
-  while (wrapped < center && center - wrapped > _pi) {
+  if (!std::isfinite(angle) || !std::isfinite(center)) {
+    return std::numeric_limits<double>::quiet_NaN();
+  }
+
+  const double offset = angle - center;
+  if (std::fabs(offset) <= _pi) {
+    return angle;
+  }
+
+  // This has the same sign as the offset, and is less than a full turn.
+  double wrapped = std::fmod(static_cast<long double>(offset), _2pi);
+  if (wrapped > _pi) {
+    wrapped -= _2pi;
+  } else if (wrapped < -_pi) {
     wrapped += _2pi;
   }
 
-  while (wrapped > center && wrapped - center > _pi) {
-    wrapped -= _2pi;
-  }
-
-  return wrapped;
+  return center + wrapped;
 }
 
 double ToRadians(double degrees)
