@@ -1,0 +1,110 @@
+// *****************************************************************************
+//
+// Copyright (c) 2026, Southwest Research Institute® (SwRI®)
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above copyright
+//       notice, this list of conditions and the following disclaimer in the
+//       documentation and/or other materials provided with the distribution.
+//     * Neither the name of the Southwest Research Institute® (SwRI®) nor the
+//       names of its contributors may be used to endorse or promote products
+//       derived from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+// DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+// (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+// LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+// ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+// SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// *****************************************************************************
+
+#include <fcntl.h>
+#include <stdlib.h>
+#include <termios.h>
+#include <unistd.h>
+
+#include <string>
+
+#include "gtest/gtest.h"
+#include "swri_serial_util/serial_port.h"
+
+namespace
+{
+/// Uses a pseudo-terminal in place of a serial port.
+class SerialPortTest : public testing::Test
+{
+protected:
+  void SetUp() override
+  {
+    controller_ = posix_openpt(O_RDWR | O_NOCTTY);
+    ASSERT_GE(controller_, 0);
+    ASSERT_EQ(0, grantpt(controller_));
+    ASSERT_EQ(0, unlockpt(controller_));
+    const char * name = ptsname(controller_);
+    ASSERT_NE(nullptr, name);
+    device_ = name;
+    // This keeps the settings from being reset when the port is closed.
+    terminal_ = open(name, O_RDWR | O_NOCTTY);
+    ASSERT_GE(terminal_, 0);
+  }
+
+  void TearDown() override
+  {
+    if (terminal_ >= 0) {
+      close(terminal_);
+    }
+    if (controller_ >= 0) {
+      close(controller_);
+    }
+  }
+
+  termios Settings() const
+  {
+    termios settings = {};
+    EXPECT_EQ(0, tcgetattr(terminal_, &settings));
+    return settings;
+  }
+
+  int controller_ = -1;
+  int terminal_ = -1;
+  std::string device_;
+};
+}  // namespace
+
+TEST_F(SerialPortTest, EnablesFlowControl)
+{
+  ASSERT_EQ(0u, Settings().c_cflag & CRTSCTS);
+
+  swri_serial_util::SerialConfig config;
+  config.flow_control = true;
+  swri_serial_util::SerialPort port;
+  ASSERT_TRUE(port.Open(device_, config)) << port.ErrorMsg();
+
+  EXPECT_NE(0u, Settings().c_cflag & CRTSCTS);
+  EXPECT_EQ(0u, Settings().c_iflag & (IXON | IXOFF));
+}
+
+TEST_F(SerialPortTest, DisablesFlowControl)
+{
+  // Another program could have left it enabled.
+  termios settings = Settings();
+  settings.c_cflag |= CRTSCTS;
+  settings.c_iflag |= IXON | IXOFF;
+  ASSERT_EQ(0, tcsetattr(terminal_, TCSANOW, &settings));
+  ASSERT_NE(0u, Settings().c_cflag & CRTSCTS);
+  ASSERT_NE(0u, Settings().c_iflag & IXOFF);
+
+  swri_serial_util::SerialPort port;
+  ASSERT_TRUE(port.Open(device_)) << port.ErrorMsg();
+
+  EXPECT_EQ(0u, Settings().c_cflag & CRTSCTS);
+  EXPECT_EQ(0u, Settings().c_iflag & (IXON | IXOFF));
+}

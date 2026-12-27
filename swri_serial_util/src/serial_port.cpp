@@ -159,6 +159,14 @@ bool SerialPort::Open(const std::string & device, SerialConfig config)
     term.c_cflag |= CS7;
   }
 
+  // cfmakeraw() doesn't disable software flow control of the input.
+  term.c_iflag &= ~IXOFF;
+  if (config.flow_control) {
+    term.c_cflag |= CRTSCTS;
+  } else {
+    term.c_cflag &= ~CRTSCTS;
+  }
+
   if (cfsetspeed(&term, config.baud) < 0) {
     error_msg_ = "Invalid baud rate: " + std::to_string(config.baud);
     Close();
