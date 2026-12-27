@@ -27,6 +27,7 @@
 // *****************************************************************************
 #include <cmath>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,65 @@ std::string Stats(siu::PitchAndRollEstimatorQueue & queue)
   return std::to_string(mean_pitch) + " " + std::to_string(median_pitch);
 }
 }  // namespace
+
+TEST(WarpImage, WarpsByAnglesThatLeaveTheImageInView)
+{
+  const cv::Mat image(480, 640, CV_8UC1, cv::Scalar(100));
+  const double degree = M_PI / 180.0;
+
+  const cv::Mat same = siu::WarpImage(image, 0.0, 0.0);
+  EXPECT_NEAR(640, same.cols, 2);
+  EXPECT_NEAR(480, same.rows, 2);
+  EXPECT_EQ(100, same.at<uchar>(240, 320));
+
+  // One side of the image is closer to the horizon, so it's stretched.
+  const cv::Mat warped = siu::WarpImage(image, 0.0, 0.1 * degree);
+  EXPECT_GT(warped.cols, 900);
+  EXPECT_LT(warped.cols, 1000);
+  EXPECT_GT(warped.rows, 1000);
+  EXPECT_LT(warped.rows, 1200);
+
+  // This is nearly as large as OpenCV allows.
+  const cv::Mat column(20, 1, CV_8UC1, cv::Scalar(100));
+  EXPECT_NEAR(32000, siu::WarpImage(column, 0.0, std::acos(19.0 / 32000.0)).rows, 10);
+}
+
+TEST(WarpImage, RejectsAnglesThatMakeTheImageTooLarge)
+{
+  const cv::Mat column(20, 1, CV_8UC1, cv::Scalar(100));
+  const cv::Mat row(1, 20, CV_8UC1, cv::Scalar(100));
+  for (const double angle : {M_PI_2, -M_PI_2, 3 * M_PI_2, std::acos(19.0 / 1e12)}) {
+    SCOPED_TRACE(angle);
+    // These used to crash, because the size doesn't fit in an integer.
+    EXPECT_THROW(siu::WarpImage(column, 0.0, angle), cv::Exception);
+    EXPECT_THROW(siu::WarpImage(row, angle, 0.0), cv::Exception);
+  }
+
+  // OpenCV has always rejected these, because they're just too large.
+  EXPECT_THROW(siu::WarpImage(column, 0.0, std::acos(19.0 / 40000.0)), cv::Exception);
+  EXPECT_THROW(siu::WarpImage(row, std::acos(19.0 / 40000.0), 0.0), cv::Exception);
+}
+
+TEST(WarpImage, RejectsAnglesThatMoveTheImageTooFar)
+{
+  // One pixel stays one pixel, but its position doesn't fit in an integer.
+  const cv::Mat pixel(1, 1, CV_8UC1, cv::Scalar(100));
+  EXPECT_THROW(siu::WarpImage(pixel, 0.0, M_PI_2), cv::Exception);
+  EXPECT_THROW(siu::WarpImage(pixel, 0.0, -M_PI_2), cv::Exception);
+  EXPECT_THROW(siu::WarpImage(pixel, M_PI_2, 0.0), cv::Exception);
+  EXPECT_THROW(siu::WarpImage(pixel, -M_PI_2, 0.0), cv::Exception);
+}
+
+TEST(WarpImage, RejectsAnglesThatAreNotFinite)
+{
+  const cv::Mat image(20, 20, CV_8UC1, cv::Scalar(100));
+  for (const double angle : {std::numeric_limits<double>::quiet_NaN(),
+      std::numeric_limits<double>::infinity()})
+  {
+    EXPECT_THROW(siu::WarpImage(image, angle, 0.0), cv::Exception);
+    EXPECT_THROW(siu::WarpImage(image, 0.0, angle), cv::Exception);
+  }
+}
 
 TEST(PitchAndRollEstimatorQueue, StartsEmpty)
 {

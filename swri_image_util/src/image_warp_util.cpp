@@ -32,6 +32,7 @@
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -43,6 +44,49 @@
 
 namespace swri_image_util
 {
+namespace
+{
+/**
+   * Checks that PlaneWarper can warp an image of a given size.
+   *
+   * It converts the positions of the corners to integers, and crashes if they,
+   * or the size of the warped image, are too large for that.
+   */
+bool CanWarp(
+  cv::detail::PlaneWarper & warper,
+  const cv::Size & size,
+  const cv::Mat & K,
+  const cv::Mat & R,
+  const cv::Mat & T)
+{
+  // cv::remap() doesn't support images as large as this.
+  const float max_size = std::numeric_limits<int16_t>::max();
+  // This rounds up to the first number that is too large.
+  const float max_position = static_cast<float>(std::numeric_limits<int32_t>::max());
+
+  const float right = size.width - 1;
+  const float bottom = size.height - 1;
+  std::vector<float> x;
+  std::vector<float> y;
+  for (const cv::Point2f & corner : {cv::Point2f(0, 0), cv::Point2f(right, 0),
+      cv::Point2f(0, bottom), cv::Point2f(right, bottom)})
+  {
+    const cv::Point2f warped = warper.warpPoint(corner, K, R, T);
+    // This is also false for NaN.
+    if (!(std::abs(warped.x) < max_position && std::abs(warped.y) < max_position)) {
+      return false;
+    }
+    x.push_back(warped.x);
+    y.push_back(warped.y);
+  }
+
+  const auto x_range = std::minmax_element(x.begin(), x.end());
+  const auto y_range = std::minmax_element(y.begin(), y.end());
+  return *x_range.second - *x_range.first < max_size &&
+         *y_range.second - *y_range.first < max_size;
+}
+}  // namespace
+
 cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch)
 {
   cv::Mat warped;
@@ -57,6 +101,12 @@ cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch)
   cv::Mat R = GetR(pitch, roll);
 
   cv::detail::PlaneWarper warper;
+  if (!CanWarp(warper, image.size(), K, R, T)) {
+    // This is what OpenCV throws for most images that are too large.
+    CV_Error(
+      cv::Error::StsOutOfRange,
+      "The pitch or roll is too close to the horizon, so the warped image is too large");
+  }
   warper.warp(image, K, R, T, cv::INTER_LANCZOS4, 0, warped);
 
   // TODO(malban): This warp can cause problems because it can change the
