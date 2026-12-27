@@ -30,6 +30,7 @@
 #define SWRI_MATH_UTIL__RANSAC_H_
 
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <vector>
@@ -38,6 +39,33 @@
 
 namespace swri_math_util
 {
+/**
+ * Calculates how many random samples to try to be confident that at least one of
+ * them has no outliers.
+ *
+ * @param inlier_ratio The fraction of the data that are inliers.
+ * @param sample_size The number of elements in each sample.
+ * @param confidence The probability of a sample without outliers, from 0 to 1.
+ *
+ * @return The number of samples, or the largest integer if there is no limit,
+ *         such as for a confidence of 1.
+ */
+inline int32_t RansacIterations(double inlier_ratio, int32_t sample_size, double confidence)
+{
+  constexpr int32_t kNoLimit = std::numeric_limits<int32_t>::max();
+
+  const double p_outliers = 1.0 - std::pow(inlier_ratio, sample_size);
+  if (p_outliers == 0) {
+    return 0;
+  } else if (p_outliers >= .9999) {
+    return kNoLimit;
+  }
+
+  // This is infinite for a confidence of 1, and NaN for one that is larger.
+  const double iterations = std::log(1 - confidence) / std::log(p_outliers);
+  return iterations < kNoLimit ? static_cast<int32_t>(iterations) : kNoLimit;
+}
+
 template<class Model>
 class Ransac
 {
@@ -57,6 +85,7 @@ public:
     std::vector<uint32_t> & inliers,
     int32_t & iterations)
   {
+    iterations = 0;
     int32_t breakout = std::numeric_limits<int32_t>::max();
     ModelType best_fit;
     inliers.clear();
@@ -93,12 +122,7 @@ public:
 
           // Recalculate breakout threshold to see if the fit is good enough.
           double ratio = inlier_count / static_cast<double>(model.Size());
-          double p_no_outliers = 1.0 - std::pow(ratio, Model::MIN_SIZE);
-          if (p_no_outliers == 0) {
-            breakout = 0;
-          } else if (p_no_outliers < .9999) {
-            breakout = std::log(1 - confidence) / std::log(p_no_outliers);
-          }
+          breakout = RansacIterations(ratio, Model::MIN_SIZE, confidence);
         }
       }
     }
@@ -168,12 +192,7 @@ public:
 
           // Recalculate breakout threshold to see if the fit is good enough.
           double ratio = inlier_count / static_cast<double>(model.Size());
-          double p_no_outliers = 1.0 - std::pow(ratio, Model::MIN_SIZE);
-          if (p_no_outliers == 0) {
-            breakout = 0;
-          } else if (p_no_outliers < .9999) {
-            breakout = std::log(1 - confidence) / std::log(p_no_outliers);
-          }
+          breakout = RansacIterations(ratio, Model::MIN_SIZE, confidence);
         }
       }
     }

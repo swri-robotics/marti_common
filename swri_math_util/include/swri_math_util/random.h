@@ -90,9 +90,10 @@ void GetUniformRandomSample(
     max = tmp;
   }
 
-  int32_t range = (max - min) + 1;
+  // A range of 32 bit integers can have more than 2^31 values in it.
+  const int64_t range = static_cast<int64_t>(max) - min + 1;
   if (count > range) {
-    count = range;
+    count = static_cast<int32_t>(range);
   }
 
   sample.resize(count);
