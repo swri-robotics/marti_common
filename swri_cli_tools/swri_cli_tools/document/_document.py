@@ -22,7 +22,12 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+import sys
+import time
+
 from natsort import natsorted
+from rcl_interfaces.msg import ParameterType
+from rcl_interfaces.srv import GetParameters
 from rcl_interfaces.srv import ListParameters
 import rclpy
 from ros2cli.node.direct import DirectNode
@@ -35,12 +40,56 @@ from ros2node.api import get_publisher_info
 from ros2node.api import get_service_client_info
 from ros2node.api import get_service_server_info
 from ros2node.api import get_subscriber_info
-from ros2param.api import call_get_parameters
 from ros2param.api import get_value
 
 from swri_cli_tools.api._node_info import NodeInfo
 from swri_cli_tools.api._node_info import print_node_infos
 from swri_cli_tools.api._parameter_info import ParameterInfo
+
+
+# How long to wait to find the parameter services of all of the nodes, in seconds.
+DISCOVERY_TIMEOUT = 5.0
+# How long to wait for the response to each request, in seconds.
+RESPONSE_TIMEOUT = 5.0
+
+
+def call_service(node, client, request):
+    """Return the response from a service, or None if it doesn't respond."""
+    future = client.call_async(request)
+    rclpy.spin_until_future_complete(node, future, timeout_sec=RESPONSE_TIMEOUT)
+    if not future.done():
+        client.remove_pending_request(future)
+        return None
+    return future.result()
+
+
+def get_parameters(node, target_node, list_client, get_client):
+    """Return information about each of the parameters of a node."""
+    response = call_service(node, list_client, ListParameters.Request())
+    if response is None:
+        print(f'Unable to list the parameters of {target_node}', file=sys.stderr)
+        return []
+
+    parameters = []
+    responding = True
+    for name in natsorted(response.result.names):
+        # Get these one at a time, because one that isn't available can prevent a
+        # node from returning any of the others.
+        if responding:
+            response = call_service(node, get_client, GetParameters.Request(names=[name]))
+            if response is None:
+                print(f'Unable to get the parameters of {target_node}', file=sys.stderr)
+                responding = False
+
+        if not responding:
+            parameters.append(ParameterInfo(name, None, 'Unknown'))
+        elif not response.values:
+            parameters.append(ParameterInfo(name, ParameterType.PARAMETER_NOT_SET, 'None'))
+        else:
+            value = response.values[0]
+            parameters.append(ParameterInfo(
+                name, value.type, str(get_value(parameter_value=value))))
+    return parameters
 
 
 def document_system(args):
@@ -90,38 +139,20 @@ def document_system(args):
                                    action_clients=action_clients)
 
     with DirectNode(args) as node:
-        for target_node in names:
-            service_name = f'{target_node}/list_parameters'
-            client = node.create_client(ListParameters, service_name)
+        # Look for all of the services at once, so that this only waits once if
+        # several nodes don't have them.
+        clients = {
+            name: (node.create_client(ListParameters, f'{name}/list_parameters'),
+                   node.create_client(GetParameters, f'{name}/get_parameters'))
+            for name in names}
+        deadline = time.monotonic() + DISCOVERY_TIMEOUT
 
-            client.wait_for_service()
-
-            if not client.service_is_ready():
-                nodes[target_node].parameters = None
+        for name, (list_client, get_client) in clients.items():
+            if not all(client.wait_for_service(max(0.0, deadline - time.monotonic()))
+                       for client in (list_client, get_client)):
+                print(f'{name} does not have parameter services', file=sys.stderr)
                 continue
+            nodes[name].add_parameters(
+                get_parameters(node, name, list_client, get_client))
 
-            request = ListParameters.Request()
-            future = client.call_async(request)
-
-            rclpy.spin_until_future_complete(node, future)
-
-            response = future.result()
-            if response is None:
-                nodes[target_node].parameters = None
-            else:
-                for param_name in natsorted(response.result.names):
-                    parameter = call_get_parameters(
-                        node=node,
-                        node_name=target_node,
-                        parameter_names=[param_name])
-                    value = None
-                    if parameter.values:
-                        value = get_value(parameter_value=parameter.values[0])
-
-                    nodes[target_node].parameters.append(ParameterInfo(
-                        param_name,
-                        parameter.values[0].type,
-                        str(value)))
-
-            node.destroy_client(client)
     print_node_infos(list(nodes.values()))

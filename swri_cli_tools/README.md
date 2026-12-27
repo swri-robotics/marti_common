@@ -20,6 +20,8 @@ Inspects running ROS 2 nodes and prints a bullet-list summary of each node's pub
 ros2 swri document
 ```
 
+Nodes without parameter services are listed without parameters, and reported on stderr. If a node stops responding, the types and values of its remaining parameters are shown as `Unknown`.
+
 Options:
 
 - `--hidden`: include hidden nodes (names starting with `_`).
