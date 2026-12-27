@@ -208,3 +208,46 @@ TEST(ContrastStretch, CanStretchInPlace)
   EXPECT_EQ(0, image.at<uchar>(10, 5));
   EXPECT_EQ(255, image.at<uchar>(10, 35));
 }
+
+TEST(ContrastStretch, KeepsBlackAreasBlack)
+{
+  // The cells on the left are black, so there isn't anything to stretch.
+  cv::Mat image(40, 80, CV_8UC1, cv::Scalar(0));
+  image(cv::Rect(60, 0, 20, 40)).setTo(100);
+  cv::Mat stretched;
+  swri_image_util::ContrastStretch(8, image, stretched);
+  ASSERT_EQ(image.size(), stretched.size());
+  EXPECT_EQ(0, cv::countNonZero(stretched(cv::Rect(0, 0, 60, 40))));
+  EXPECT_EQ(255, stretched.at<uchar>(20, 75));
+
+  image.setTo(0);
+  swri_image_util::ContrastStretch(8, image, stretched);
+  EXPECT_EQ(0, cv::countNonZero(stretched));
+}
+
+TEST(ContrastStretch, StretchesUniformImages)
+{
+  const cv::Mat image(20, 40, CV_8UC1, cv::Scalar(100));
+
+  // The minimum is 0 by default, so this is the brightest value.
+  cv::Mat stretched;
+  swri_image_util::ContrastStretch(4, image, stretched);
+  ASSERT_EQ(image.size(), stretched.size());
+  EXPECT_EQ(0, cv::countNonZero(stretched != 255));
+
+  // Without that bound, it's the minimum and the maximum.
+  swri_image_util::ContrastStretch(4, image, stretched, cv::Mat(), 255.0, 0.0);
+  EXPECT_EQ(0, cv::countNonZero(stretched));
+}
+
+TEST(ContrastStretch, StretchesFlatCellsWithDifferentValues)
+{
+  // Each cell is flat, and the averages around them are the same, so the darker
+  // cells are below the range and the brighter ones are above it.
+  cv::Mat image(40, 40, CV_8UC1, cv::Scalar(50));
+  image(cv::Rect(20, 0, 20, 20)).setTo(100);
+  image(cv::Rect(0, 20, 20, 20)).setTo(100);
+  cv::Mat stretched;
+  swri_image_util::ContrastStretch(2, image, stretched, cv::Mat(), 255.0, 0.0);
+  EXPECT_EQ(0, cv::countNonZero(stretched != (image > 75)));
+}

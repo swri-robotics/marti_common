@@ -147,6 +147,14 @@ TEST_F(ContrastStretchNode, StretchesGrayscaleImages)
   EXPECT_EQ(255, image.at<uchar>(10, 35));
 }
 
+TEST_F(ContrastStretchNode, KeepsBlackImagesBlack)
+{
+  Start({});
+  const Image::ConstSharedPtr stretched = Send(cv::Mat::zeros(20, 40, CV_8UC1), "mono8");
+  ASSERT_TRUE(stretched);
+  EXPECT_EQ(0, cv::countNonZero(cv_bridge::toCvCopy(stretched)->image));
+}
+
 TEST_F(ContrastStretchNode, SkipsOtherEncodings)
 {
   Start({});

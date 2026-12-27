@@ -269,7 +269,12 @@ void ContrastStretch(
       minVal = std::min(minVal, max_min);
 
       double val = source_image.at<uint8_t>(i, j);
-      val = 255.0 * (val - minVal) / (maxVal - minVal);
+      if (maxVal > minVal) {
+        val = 255.0 * (val - minVal) / (maxVal - minVal);
+      } else {
+        // The image is flat here, so there isn't a range to stretch.
+        val = val > maxVal ? 255 : 0;
+      }
       if (val > 255) {val = 255;}
       if (val < 0) {val = 0;}
       dest_image.at<uint8_t>(i, j) = val;
