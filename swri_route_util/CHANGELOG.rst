@@ -55,6 +55,7 @@ Changelog for package swri_route_util
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -68,9 +69,10 @@ Changelog for package swri_route_util
 3.7.5 (2025-05-20)
 ------------------
 * Rolling Updates (`#767 <https://github.com/swri-robotics/marti_common/issues/767>`_)
+
   * Updating with new header file names
   * Removing deprecated ament calls
-  ---------
+
   Co-authored-by: David V. Lu!! <davidvlu@gmail.com>
 * [kilted] Update deprecated calls to ament_target_dependencies (`#763 <https://github.com/swri-robotics/marti_common/issues/763>`_)
 * Contributors: David Anthony, David V. Lu!!
@@ -95,12 +97,14 @@ Changelog for package swri_route_util
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
 3.6.0 (2023-08-22)
 ------------------
 * Rolling updates (`#715 <https://github.com/swri-robotics/marti_common/issues/715>`_)
+
   - Updating code for Rolling.
   - Removing conditional compilation code related to EOL distributions.
 * Contributors: David Anthony
@@ -120,12 +124,14 @@ Changelog for package swri_route_util
 3.5.0 (2022-10-11)
 ------------------
 * Fix ament exports (`#693 <https://github.com/swri-robotics/marti_common/issues/693>`_)
+
   * Fix ament exports
 * Contributors: P. J. Reed
 
 3.4.2 (2022-10-10)
 ------------------
 * Add Humble Support (`#691 <https://github.com/swri-robotics/marti_common/issues/691>`_)
+
   * Adding Humble support based on @shrijitsingh99 PR in https://github.com/swri-robotics/marti_common/pull/685
 * Contributors: David Anthony, Shrijit Singh
 
@@ -170,7 +176,7 @@ Changelog for package swri_route_util
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)
@@ -240,6 +246,7 @@ Changelog for package swri_route_util
 1.0.0 (2017-08-02)
 ------------------
 * Add route speed functions (`#466 <https://github.com/swri-robotics/marti_common/issues/466>`_)
+
   * Add visualization function for swri_route_util.
   * Add code to calculate max speeds based on curvature to swri_route_util.
   * Add speed/obstacle functionality to swri_route_util.
@@ -291,7 +298,7 @@ Changelog for package swri_route_util
   be 0.0.  Secondly, the arc length for the other points was just the
   relative distance between two points instead of the cummulative
   distance.
-* Merge pull request `#331 <https://github.com/evenator/marti_common/issues/331>`_ from elliotjo/sru-add-distance-functions-jade
+* Merge pull request `#331 <https://github.com/swri-robotics/marti_common/issues/331>`_ from elliotjo/sru-add-distance-functions-jade
   Add util functions to calculate distances between route points. (jade)
 * Remove commented out code in swri_route_util.
 * Add util functions to calculate distances between route points.
@@ -323,7 +330,7 @@ Changelog for package swri_route_util
   be 0.0.  Secondly, the arc length for the other points was just the
   relative distance between two points instead of the cummulative
   distance.
-* Merge pull request `#330 <https://github.com/evenator/marti_common/issues/330>`_ from elliotjo/sru-add-distance-functions-indigo
+* Merge pull request `#330 <https://github.com/swri-robotics/marti_common/issues/330>`_ from elliotjo/sru-add-distance-functions-indigo
   Add util functions to calculate distances between route points. (indigo)
 * Remove commented out code in swri_route_util.
 * Add util functions to calculate distances between route points.

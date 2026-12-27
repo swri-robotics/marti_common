@@ -30,6 +30,7 @@ Changelog for package swri_transform_util
 * Adding more robust package version compatibility checks (`#795 <https://github.com/swri-robotics/marti_common/issues/795>`_)
 * Forward declaring geographic lib pointer so we do not need to export it via CMake (`#792 <https://github.com/swri-robotics/marti_common/issues/792>`_)
 * Lyrical Update (`#790 <https://github.com/swri-robotics/marti_common/issues/790>`_)
+
   * Deprecating swri_roscpp
   * Removing deprecated calls
   * Updating for new image transport interface
@@ -44,6 +45,7 @@ Changelog for package swri_transform_util
 3.9.0 (2026-06-02)
 ------------------
 * Lyrical Update (`#789 <https://github.com/swri-robotics/marti_common/issues/789>`_)
+
   * Removing deprecated headers
   * Fixing logger warning usage
   * Fixing PROJ compatibility
@@ -63,8 +65,9 @@ Changelog for package swri_transform_util
 3.8.6 (2025-07-17)
 ------------------
 * Switch to using yaml_cpp_vendor (`#784 <https://github.com/swri-robotics/marti_common/issues/784>`_)
+
   * switch to yaml_cpp_vendor to ensure that the version that is used is the same as is used in core ros packages
-  ---------
+
   Co-authored-by: Mark B. Allan <Mark.B.Allan@nasa.gov>
   Co-authored-by: David Anthony <djanthony@gmail.com>
 * Contributors: Mark B. Allan
@@ -96,6 +99,7 @@ Changelog for package swri_transform_util
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -109,9 +113,10 @@ Changelog for package swri_transform_util
 3.7.5 (2025-05-20)
 ------------------
 * Rolling Updates (`#767 <https://github.com/swri-robotics/marti_common/issues/767>`_)
+
   * Updating with new header file names
   * Removing deprecated ament calls
-  ---------
+
   Co-authored-by: David V. Lu!! <davidvlu@gmail.com>
 * [kilted] Update deprecated calls to ament_target_dependencies (`#763 <https://github.com/swri-robotics/marti_common/issues/763>`_)
 * Update local_xy_util.cpp (`#764 <https://github.com/swri-robotics/marti_common/issues/764>`_)
@@ -124,8 +129,9 @@ Changelog for package swri_transform_util
 3.7.3 (2024-09-18)
 ------------------
 * Update origin params (`#752 <https://github.com/swri-robotics/marti_common/issues/752>`_)
+
   * Update origin publisher params
-  ---------
+
   Co-authored-by: Ben <benjamin.andrew@swri.org>
 * Contributors: DangitBen
 
@@ -140,17 +146,21 @@ Changelog for package swri_transform_util
 3.7.0 (2024-09-06)
 ------------------
 * Fix Test Failures (`#745 <https://github.com/swri-robotics/marti_common/issues/745>`_)
+
   * Checking if increasing timeout value will fix test failure
   * Making default origin all NaN
 * Updating Tests With New Error Bounds (`#741 <https://github.com/swri-robotics/marti_common/issues/741>`_)
 * Replaced local projection math with geographiclib (`#739 <https://github.com/swri-robotics/marti_common/issues/739>`_)
+
   * Replaced local projection math with geographiclib
   * Updated unit tests with new values
 * Fix Unit Test Failures (`#740 <https://github.com/swri-robotics/marti_common/issues/740>`_)
+
   * Fixing inverse transform
   * Fixing various CI build failures.
 * changed from python-transforms3d-pip dep to python3-transforms3d dep. (`#730 <https://github.com/swri-robotics/marti_common/issues/730>`_)
 * Fix UTM Utils and Get Tests to Build in ROS 2 (`#729 <https://github.com/swri-robotics/marti_common/issues/729>`_)
+
   * Fix north and south projections
   * Enable tests and fix coordinate types
   * Updating test condition to match ROS 1 condition
@@ -161,7 +171,7 @@ Changelog for package swri_transform_util
   * Update tests for ROS 2 except pytests
   * Port python tests
   * Update navsatfix test to match gpsfix test
-  ---------
+
   Co-authored-by: robert.brothers <robert.brothers@swri.org>
 * Adding better initialization of origin (`#725 <https://github.com/swri-robotics/marti_common/issues/725>`_)
 * Adding Adelaide UTM <-> WGS84 test case (`#723 <https://github.com/swri-robotics/marti_common/issues/723>`_)
@@ -172,12 +182,14 @@ Changelog for package swri_transform_util
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
 3.6.0 (2023-08-22)
 ------------------
 * Rolling updates (`#715 <https://github.com/swri-robotics/marti_common/issues/715>`_)
+
   - Updating code for Rolling.
   - Removing conditional compilation code related to EOL distributions.
 * Contributors: David Anthony
@@ -192,12 +204,14 @@ Changelog for package swri_transform_util
 
 3.5.2 (2023-05-30)
 ------------------
-* Fix dependencies (`#704 <https://github.com/danthony06/marti_common/issues/704>`_)
+* Fix dependencies (`#704 <https://github.com/swri-robotics/marti_common/issues/704>`_)
+
   * Fixing build process so dependencies are correctly exported.
-* Make timeout 0.1 seconds instead of 0 (`#694 <https://github.com/danthony06/marti_common/issues/694>`_)
-* Set origin (`#696 <https://github.com/danthony06/marti_common/issues/696>`_)
+* Make timeout 0.1 seconds instead of 0 (`#694 <https://github.com/swri-robotics/marti_common/issues/694>`_)
+* Set origin (`#696 <https://github.com/swri-robotics/marti_common/issues/696>`_)
+
   * Improved origin initialization
-  ---------
+
   Co-authored-by: tcappellari <tiffany.cappellari@swri.org>
 * Contributors: David Anthony, Tiffany Cappellari, Veronica Knisley
 
@@ -207,12 +221,14 @@ Changelog for package swri_transform_util
 3.5.0 (2022-10-11)
 ------------------
 * Fix ament exports (`#693 <https://github.com/swri-robotics/marti_common/issues/693>`_)
+
   * Fix ament exports
 * Contributors: P. J. Reed
 
 3.4.2 (2022-10-10)
 ------------------
 * Add Humble Support (`#691 <https://github.com/swri-robotics/marti_common/issues/691>`_)
+
   * Adding Humble support based on @shrijitsingh99 PR in https://github.com/swri-robotics/marti_common/pull/685
 * Contributors: David Anthony, Shrijit Singh
 
@@ -265,17 +281,17 @@ Changelog for package swri_transform_util
 
 3.0.2 (2019-11-11)
 ------------------
-* Comment out ament_cmake_gtest (`#555 <https://github.com/pjreed/marti_common/issues/555>`_)
+* Comment out ament_cmake_gtest (`#555 <https://github.com/swri-robotics/marti_common/issues/555>`_)
 * Contributors: P. J. Reed
 
 3.0.1 (2019-11-11)
 ------------------
-* Add missing dependency on Boost::thread to swri_transform_util (`#554 <https://github.com/pjreed/marti_common/issues/554>`_)
+* Add missing dependency on Boost::thread to swri_transform_util (`#554 <https://github.com/swri-robotics/marti_common/issues/554>`_)
 * Contributors: P. J. Reed
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)
@@ -350,22 +366,22 @@ Changelog for package swri_transform_util
 
 1.1.0 (2017-08-31)
 ------------------
-* Revert "Remove nodelet_plugins.xml from CMakeLists.txt" (`#475 <https://github.com/pjreed/marti_common/issues/475>`_)
-* Document swri_transform_util (`#456 <https://github.com/pjreed/marti_common/issues/456>`_)
+* Revert "Remove nodelet_plugins.xml from CMakeLists.txt" (`#475 <https://github.com/swri-robotics/marti_common/issues/475>`_)
+* Document swri_transform_util (`#456 <https://github.com/swri-robotics/marti_common/issues/456>`_)
 * Contributors: Edward Venator, Marc Alban, P. J. Reed
 
 1.0.0 (2017-08-02)
 ------------------
 * Increase delay before running tests.
 * Integrate transformers as static classes instead of plug-ins.
-* Add inverse transform implementation to transforms. (`#464 <https://github.com/evenator/marti_common/issues/464>`_)
-* Add tests for initialize_origin.py script (`#457 <https://github.com/evenator/marti_common/issues/457>`_)
+* Add inverse transform implementation to transforms. (`#464 <https://github.com/swri-robotics/marti_common/issues/464>`_)
+* Add tests for initialize_origin.py script (`#457 <https://github.com/swri-robotics/marti_common/issues/457>`_)
 * Contributors: Edward Venator, Marc Alban
 
 0.3.0 (2017-06-20)
 ------------------
-* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/pjreed/marti_common/issues/443>`_)
-* Fix dynamic reconfigure in dynamic_publisher (closes issue `#448 <https://github.com/pjreed/marti_common/issues/448>`_).
+* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/swri-robotics/marti_common/issues/443>`_)
+* Fix dynamic reconfigure in dynamic_publisher (closes issue `#448 <https://github.com/swri-robotics/marti_common/issues/448>`_).
 * Contributors: Elliot Johnson, P. J. Reed
 
 0.2.4 (2017-04-11)
@@ -400,7 +416,7 @@ Changelog for package swri_transform_util
 0.1.4 (2016-05-12)
 ------------------
 * Add great circle distance method for tf::Vector3 type.
-* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/evenator/marti_common/issues/307>`_)
+* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/swri-robotics/marti_common/issues/307>`_)
 * Contributors: Kim Mathiassen, Marc Alban
 
 0.1.3 (2016-03-04)
@@ -427,6 +443,7 @@ Changelog for package swri_transform_util
 ------------------
 * Account for non-zero reference angles when calculating orientations to and from WGS84.
 * Support arbitrary local_xy reference angles.
+
   * The reference heading has been renamed to reference angle.
   * It's not recommended to set a non-zero reference angle.
   * A parameter is provided to ignore the reference heading for backwards compatibility.
@@ -443,7 +460,7 @@ Changelog for package swri_transform_util
 0.1.0 (2015-09-29)
 ------------------
 * Updates lot_lon_tf_echo to use geometry_msgs/PoseStamped.
-  See issue `#246 <https://github.com/evenator/marti_common/issues/246>`__
+  See issue `#246 <https://github.com/swri-robotics/marti_common/issues/246>`__
 * Removes dependency on gps_common
   The gps_common package was removed in ROS Jade, so a different message
   type is needed for the local XY origin message. (Issue `#246 <https://github.com/swri-robotics/marti_common/issues/246>`__).
@@ -488,6 +505,7 @@ Changelog for package swri_transform_util
 * Accounts for non-zero reference angles when calculating orientations to and from WGS84.
 * Publishes origin with east orientation (0 yaw) by default.
 * Supports arbitrary local_xy reference angles.
+
   * The reference heading is renamed to reference angle.
   * It's not recommended to set a non-zero reference angle.
   * Adds a parameter to ignore the reference heading for backwards compatibility.
