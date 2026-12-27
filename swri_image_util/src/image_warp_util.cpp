@@ -31,15 +31,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <exception>
 #include <limits>
 #include <utility>
 #include <vector>
 
-#include <opencv2/features2d.hpp>
 #include <opencv2/imgproc.hpp>
+#include <opencv2/stitching.hpp>
 
-#include "swri_image_util/image_matching.hpp"
 #include "swri_opencv_util/model_fit.hpp"
 
 namespace swri_image_util
@@ -315,64 +313,6 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
   return T_rigid_final;
 }
 
-bool PitchAndRollEstimator::ComputeGeometricMatches(rclcpp::Logger logger)
-{
-  if (im1_.empty() || im2_.empty()) {
-    RCLCPP_ERROR(logger, "No images defined");
-    return false;
-  }
-
-  // perform the matching first:
-  // Compute the matching features between this frame and the previous one.
-  std::vector<cv::DMatch> matches;
-  cv::BFMatcher matcher;
-  matcher.match(descriptors1_, descriptors2_, matches);
-
-  cv::Mat points1;
-  cv::Mat points2;
-  ConvertMatches(kp1_, kp2_, matches, points1, points2);
-
-  // Compute the fundamental matrix which describes the camera motion
-  // between the frames using a RANSAC process and get the set of inlier
-  // matches which agree with the motion.
-  cv::Mat fundamental_matrix;
-  cv::Mat fund_inliers1;
-  cv::Mat fund_inliers2;
-  try {
-    GetFundamentalInliers(
-      points1,
-      points2,
-      fundamental_matrix,
-      fund_inliers1,
-      fund_inliers2);
-  } catch (const std::exception & e) {
-    RCLCPP_ERROR(
-      logger, "Caught an exception when computing fundamental inliers:"
-      " %s", e.what());
-    return false;
-  }
-
-  RCLCPP_INFO(logger, "Found %d fundamental inliers.", fund_inliers1.rows);
-
-  cv::Mat inliers1;
-  cv::Mat inliers2;
-  std::vector<uint32_t> good_points;
-
-  int32_t iterations;
-  cv::Mat affine = swri_opencv_util::FindAffineTransform2d(
-    fund_inliers1, fund_inliers2, inliers1, inliers2, good_points, iterations, 30.0);
-
-  if (affine.empty()) {
-    RCLCPP_ERROR(logger, "Failed to compute 2D affine transform.");
-    return false;
-  }
-
-  kp1_matched_ = inliers1;
-  kp2_matched_ = inliers2;
-
-  return true;
-}
-
 bool PitchAndRollEstimator::EstimateTransforms(
   cv::Mat & pts1,
   cv::Mat & pts2,
@@ -402,54 +342,6 @@ bool PitchAndRollEstimator::EstimateTransforms(
   rms_error = cv::norm(inliers2, inliers1_t, cv::NORM_L2) / std::sqrt(n);
 
   return true;
-}
-
-void PitchAndRollEstimator::WarpPoints(
-  double pitch,
-  double roll,
-  const cv::Mat & pts_in,
-  cv::Mat & pts_out,
-  rclcpp::Logger logger)
-{
-  if (im1_.empty() || im2_.empty()) {
-    RCLCPP_ERROR(
-      logger, "Object not initialized. Pitch and roll not computed.  Perhaps"
-      "call static implementation instead");
-    return;
-  }
-
-  swri_image_util::WarpPoints(
-    pitch,
-    roll,
-    cv::Size(im1_.cols, im1_.rows),
-    pts_in,
-    pts_out);
-}
-
-void PitchAndRollEstimator::WarpAffinePoints(
-  const cv::Mat & T,
-  const cv::Mat & pts_in,
-  cv::Mat & pts_out)
-{
-  // Create augmented keypoint matrix:
-  cv::Mat aug_mat(cv::Size(3, pts_in.rows), CV_32F);
-
-  for (int32_t i = 0; i < pts_in.rows; ++i) {
-    aug_mat.at<float>(i, 0) = pts_in.at<cv::Vec2f>(i, 0)[0];
-    aug_mat.at<float>(i, 1) = pts_in.at<cv::Vec2f>(i, 0)[1];
-    aug_mat.at<float>(i, 2) = 1.0;
-  }
-
-  cv::Mat T_temp = T.t();
-  cv::Mat pts_out_temp = aug_mat * T_temp;
-
-  pts_out.release();
-  pts_out.create(cv::Size(1, pts_in.rows), CV_32FC2);
-  // Convert points back to proper form:
-  for (int32_t i = 0; i < pts_in.rows; ++i) {
-    pts_out.at<cv::Vec2f>(i, 0)[0] = pts_out_temp.at<float>(i, 0);
-    pts_out.at<cv::Vec2f>(i, 0)[1] = pts_out_temp.at<float>(i, 1);
-  }
 }
 
 //////////////////////////////////////////////////////////////////////////////

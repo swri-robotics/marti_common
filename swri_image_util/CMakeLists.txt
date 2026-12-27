@@ -57,7 +57,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Eigen3::Eigen ${swri_geometry_util
 # both Qt versions in one process.
 add_library(${PROJECT_NAME}_display SHARED
   src/draw_util_display.cpp
-  src/image_warp_util_display.cpp
 )
 target_link_libraries(${PROJECT_NAME}_display PUBLIC ${PROJECT_NAME})
 target_link_libraries(${PROJECT_NAME}_display PRIVATE

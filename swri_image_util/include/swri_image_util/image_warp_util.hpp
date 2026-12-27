@@ -30,14 +30,9 @@
 #define SWRI_IMAGE_UTIL__IMAGE_WARP_UTIL_HPP_
 
 #include <cstddef>
-#include <string>
 #include <vector>
 
-// OpenCV Libraries
 #include <opencv2/core.hpp>
-#include <opencv2/stitching.hpp>
-
-#include <rclcpp/rclcpp.hpp>
 
 namespace swri_image_util
 {
@@ -136,22 +131,6 @@ public:
    * @brief      Estimates the nominal pitch and roll of the camera (from
    *             perfectly vertical) from two overlapping images.
    *
-   * Implemented in swri_image_util::swri_image_util_display, because
-   * show_image_diff displays the result with HighGUI.
-   *
-   * @return     Returns the rotation matrix for the computed pitch and roll
-   */
-  cv::Mat EstimateNominalAngle(
-    double & nominal_pitch,
-    double & nominal_roll,
-    bool show_image_diff,
-    rclcpp::Logger logger = rclcpp::get_logger("swri_image_util"));
-
-
-  /**
-   * @brief      Estimates the nominal pitch and roll of the camera (from
-   *             perfectly vertical) from two overlapping images.
-   *
    * This searches angles of up to about 0.01 degrees for each pixel of the focal
    * length, and no more than about 30 degrees. The estimate is more sensitive to
    * errors in the points if the focal length is long compared to the image.
@@ -180,31 +159,6 @@ public:
     double focal_length = 1.0);
 
 private:
-  cv::Mat im1_;
-  cv::Mat im2_;
-
-  cv::Mat K_;
-  cv::Mat T_;
-
-  std::vector<cv::KeyPoint> kp1_;
-  std::vector<cv::KeyPoint> kp2_;
-  cv::Mat descriptors1_;
-  cv::Mat descriptors2_;
-
-  cv::Mat kp1_matched_;
-  cv::Mat kp2_matched_;
-
-  cv::detail::PlaneWarper warper_;
-
-  /**
-   * @brief      Matches keypoints using loose geometric constraints and
-   *             stores them in kp1_matched_ and kp2_matched_
-   *
-   * @retval     Returns false if unable to find valid matches
-   */
-  bool ComputeGeometricMatches(rclcpp::Logger logger = rclcpp::get_logger("swri_image_util"));
-
-
   /**
    * @brief      Estimates the "nearest" rigid, and corresponding full affine
    *             transformation for a set of matching points
@@ -224,33 +178,6 @@ private:
     cv::Mat & T_affine,
     cv::Mat & T_rigid,
     double & rms_error);
-
-  /**
-   * @brief      Warps a matrix of points (in the same form as the inliers)
-   *
-   * @param[in]  pitch      The pitch used to warp the point
-   * @param[in]  roll       The roll used to warp the point
-   * @param[in]  pts_in     The points to warp
-   * @param[out] pts_out    The warped points
-   */
-  void WarpPoints(
-    double pitch,
-    double roll,
-    const cv::Mat & pts_in,
-    cv::Mat & pts_out,
-    rclcpp::Logger logger = rclcpp::get_logger("swri_image_util"));
-
-  /**
-   * @brief      Warps a matrix of points (in the same form as the inliers)
-   *
-   * @param[in]  T          The 2D rigid transform to use for warping
-   * @param[in]  pts_in     The points to warp
-   * @param[out] pts_out    The warped points
-   */
-  void WarpAffinePoints(
-    const cv::Mat & T,
-    const cv::Mat & pts_in,
-    cv::Mat & pts_out);
 };
 
 /**

@@ -19,7 +19,7 @@ find_package(swri_image_util REQUIRED)
 target_link_libraries(my_target PRIVATE swri_image_util::swri_image_util)
 ```
 
-To use the OpenCV HighGUI visualization helpers (`DrawOverlap`, window-title `DrawMatches` overloads, and `PitchAndRollEstimator::EstimateNominalAngle` with image diff display), link the opt-in display target separately. It is kept out of the default target so non-GUI and Qt6 consumers do not pull in OpenCV HighGUI/Qt5:
+To use the OpenCV HighGUI visualization helpers (`DrawOverlap` and window-title `DrawMatches` overloads), link the opt-in display target separately. It is kept out of the default target so non-GUI and Qt6 consumers do not pull in OpenCV HighGUI/Qt5:
 
 ```cmake
 target_link_libraries(my_target PRIVATE swri_image_util::swri_image_util_display)
