@@ -2,8 +2,8 @@
 Changelog for package swri_cli_tools
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.0.0 (2026-12-27)
+------------------
 * Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
 * Cleaning up copyrights, C++ target versions, and CMake target versions (`#997 <https://github.com/swri-robotics/marti_common/issues/997>`_)
 * Handle nodes without parameter services in ros2 swri document (`#993 <https://github.com/swri-robotics/marti_common/issues/993>`_)

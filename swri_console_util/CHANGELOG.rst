@@ -2,8 +2,8 @@
 Changelog for package swri_console_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.0.0 (2026-12-27)
+------------------
 * Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
 * Limit numbers that don't fit in an integer (`#1011 <https://github.com/swri-robotics/marti_common/issues/1011>`_)
 * Switch headers to .hpp (`#998 <https://github.com/swri-robotics/marti_common/issues/998>`_)

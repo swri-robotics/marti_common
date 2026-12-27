@@ -2,8 +2,8 @@
 Changelog for package swri_geometry_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.0.0 (2026-12-27)
+------------------
 * Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
 * Fix crash for polygons with NaN coordinates (`#1008 <https://github.com/swri-robotics/marti_common/issues/1008>`_)
 * Switch headers to .hpp (`#998 <https://github.com/swri-robotics/marti_common/issues/998>`_)

@@ -2,8 +2,8 @@
 Changelog for package swri_image_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.0.0 (2026-12-27)
+------------------
 * Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
 * Improve the accuracy of PitchAndRollEstimator (`#1016 <https://github.com/swri-robotics/marti_common/issues/1016>`_)
 * Remove the EstimateNominalAngle() that never returned a result (`#1015 <https://github.com/swri-robotics/marti_common/issues/1015>`_)
