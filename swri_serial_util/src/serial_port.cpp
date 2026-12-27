@@ -312,9 +312,8 @@ SerialPort::Result SerialPort::ReadBytes(
 
   size_t to_read = max_bytes;
   if (to_read <= 0) {
-    int bytes;
-    ioctl(fd_, FIONREAD, &bytes);
-    if (bytes < 0) {
+    int bytes = 0;
+    if (ioctl(fd_, FIONREAD, &bytes) < 0) {
       error_msg_ = "Error getting number of available bytes from serial port: " + std::string(
         strerror(
           errno));

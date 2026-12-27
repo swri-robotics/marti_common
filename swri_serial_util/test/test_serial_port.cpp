@@ -31,7 +31,10 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include <cstdint>
 #include <string>
+#include <type_traits>
+#include <vector>
 
 #include "gtest/gtest.h"
 #include "swri_serial_util/serial_port.h"
@@ -107,4 +110,49 @@ TEST_F(SerialPortTest, DisablesFlowControl)
 
   EXPECT_EQ(0u, Settings().c_cflag & CRTSCTS);
   EXPECT_EQ(0u, Settings().c_iflag & (IXON | IXOFF));
+}
+
+TEST_F(SerialPortTest, ReadsAllOfTheAvailableBytes)
+{
+  swri_serial_util::SerialPort port;
+  ASSERT_TRUE(port.Open(device_)) << port.ErrorMsg();
+  ASSERT_EQ(3, write(controller_, "abc", 3));
+
+  std::vector<uint8_t> output = {'-'};
+  EXPECT_EQ(swri_serial_util::SerialPort::SUCCESS, port.ReadBytes(output, 0, 1000));
+  EXPECT_EQ((std::vector<uint8_t>{'-', 'a', 'b', 'c'}), output);
+}
+
+TEST_F(SerialPortTest, ReportsAnErrorIfTheDeviceIsDisconnected)
+{
+  swri_serial_util::SerialPort port;
+  ASSERT_TRUE(port.Open(device_)) << port.ErrorMsg();
+  ASSERT_EQ(0, close(controller_));
+  controller_ = -1;
+
+  std::vector<uint8_t> output = {'-'};
+  EXPECT_EQ(swri_serial_util::SerialPort::ERROR, port.ReadBytes(output, 0, 1000));
+  EXPECT_NE("", port.ErrorMsg());
+  EXPECT_EQ(std::vector<uint8_t>{'-'}, output);
+}
+
+TEST(SerialPort, ReportsAnErrorIfTheSizeIsNotAvailable)
+{
+  // This is always ready to read, but doesn't support getting the number of bytes.
+  swri_serial_util::SerialPort port;
+  port.fd_ = open("/dev/null", O_RDONLY);
+  ASSERT_GE(port.fd_, 0);
+
+  std::vector<uint8_t> output = {'-'};
+  EXPECT_EQ(swri_serial_util::SerialPort::ERROR, port.ReadBytes(output, 0, 1000));
+  EXPECT_NE("", port.ErrorMsg());
+  EXPECT_EQ(std::vector<uint8_t>{'-'}, output);
+}
+
+TEST(SerialPort, OwnsTheFileDescriptor)
+{
+  // A copy would close the same file descriptor again.
+  EXPECT_FALSE(std::is_copy_constructible<swri_serial_util::SerialPort>::value);
+  EXPECT_FALSE(std::is_copy_assignable<swri_serial_util::SerialPort>::value);
+  EXPECT_TRUE(std::has_virtual_destructor<swri_serial_util::SerialPort>::value);
 }
