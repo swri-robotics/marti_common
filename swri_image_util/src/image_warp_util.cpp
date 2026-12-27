@@ -226,9 +226,13 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
   const int32_t max_iterations = 5;
   const int32_t num_octaves = 5;
 
-  // The same angle moves the points less if the focal length is longer, so search
-  // a larger range. The limit keeps most images away from the horizon.
-  const double range = std::min(0.02 * focal_length, 60.0) * M_PI / 180.0;
+  // Scale these with the image, so that the size it was taken or resized to doesn't
+  // matter. The same angle moves the points less if the focal length is longer.
+  // The limits keep the images away from the horizon, and allow for the noise of
+  // points that are only accurate to a pixel or so.
+  const double diagonal = std::hypot(image_size.width, image_size.height);
+  const double range = 2.0 * std::min(16.0 * focal_length / diagonal, 30.0) * M_PI / 180.0;
+  const double max_error = std::max(0.005 * diagonal, 3.0);
 
   double pitch_range = range;
   double min_pitch = -std::abs(pitch_range / 2.0);
@@ -274,12 +278,11 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
           focal_length);
 
         cv::Mat T_rigid;
-        cv::Mat T_affine;
         double rms_error;
-        bool success = EstimateTransforms(
+        bool success = EstimateRigidTransform(
           kp1_warped,
           kp2_warped,
-          T_affine,
+          max_error,
           T_rigid,
           rms_error);
         if (!success) {
@@ -306,40 +309,45 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
     max_roll = nominal_roll + std::abs(dr * 2 / 3);
   }
 
-  cv::Mat R = GetR(
-    nominal_pitch,
-    nominal_roll);
-
   return T_rigid_final;
 }
 
-bool PitchAndRollEstimator::EstimateTransforms(
-  cv::Mat & pts1,
-  cv::Mat & pts2,
-  cv::Mat & T_affine,
+bool PitchAndRollEstimator::EstimateRigidTransform(
+  const cv::Mat & pts1,
+  const cv::Mat & pts2,
+  double max_error,
   cv::Mat & T_rigid,
   double & rms_error)
 {
   cv::Mat inliers1;
   cv::Mat inliers2;
   std::vector<uint32_t> good_points;
-
   int32_t iterations;
-  T_affine = swri_opencv_util::FindAffineTransform2d(
-    pts1, pts2, inliers1, inliers2, good_points, iterations, 30.0);
+  swri_opencv_util::FindRigidTransform2d(
+    pts1, pts2, inliers1, inliers2, good_points, iterations, max_error);
 
-  T_rigid = swri_opencv_util::FindRigidTransform2d(
-    pts1, pts2, inliers1, inliers2, good_points, iterations, 30.0);
-
-  // Without a transform, there's nothing to measure the error of.
-  if (T_rigid.empty() || good_points.empty()) {
+  // A rigid transform fits two points exactly whatever the pitch and roll are.
+  if (good_points.size() < 3) {
     return false;
   }
 
-  cv::Mat inliers1_t;
-  cv::transform(inliers1, inliers1_t, T_rigid);
-  double n = good_points.size();
-  rms_error = cv::norm(inliers2, inliers1_t, cv::NORM_L2) / std::sqrt(n);
+  // RANSAC only fits the transform to two of the points, so fit it to all of the
+  // inliers.
+  T_rigid = swri_opencv_util::FitRigidTransform2d(inliers1, inliers2);
+  if (T_rigid.empty()) {
+    return false;
+  }
+
+  // Include the outliers, but limit their errors. Otherwise, an angle could seem
+  // better only because it has more outliers.
+  cv::Mat pts1_t;
+  cv::transform(pts1, pts1_t, T_rigid);
+  double sum = 0.0;
+  for (int32_t i = 0; i < pts1.rows; ++i) {
+    const double error = cv::norm(pts1_t.at<cv::Vec2f>(i, 0) - pts2.at<cv::Vec2f>(i, 0));
+    sum += std::min(error * error, max_error * max_error);
+  }
+  rms_error = std::sqrt(sum / pts1.rows);
 
   return true;
 }
