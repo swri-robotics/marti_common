@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_serial_util/serial_port.h"
+#include "swri_serial_util/serial_port.hpp"
 
 #include <errno.h>  // NOLINT
 #include <fcntl.h>

@@ -47,7 +47,7 @@
 #endif
 #include <rclcpp/rclcpp.hpp>
 
-#include "swri_transform_util/georeference.h"
+#include "swri_transform_util/georeference.hpp"
 
 TEST(GeoreferenceTests, Load)
 {

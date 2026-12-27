@@ -29,18 +29,9 @@
 #ifndef SWRI_IMAGE_UTIL__REPLACE_COLORS_H_
 #define SWRI_IMAGE_UTIL__REPLACE_COLORS_H_
 
-#include <opencv2/core.hpp>
+#warning swri_image_util/replace_colors.h is deprecated and will be removed in a \
+  future release. Include swri_image_util/replace_colors.hpp instead.
 
-namespace swri_image_util
-{
-/**
-   * Replaces the colors in original_image with the values from the look up
-   * table in lut. The modified image is stored in modified_image
-   */
-void replaceColors(
-  const cv::Mat & original_image,
-  const cv::Mat & lut,
-  cv::Mat & modified_image);
-}  // namespace swri_image_util
+#include "swri_image_util/replace_colors.hpp"
 
 #endif  // SWRI_IMAGE_UTIL__REPLACE_COLORS_H_

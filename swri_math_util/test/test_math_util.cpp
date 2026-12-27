@@ -30,8 +30,8 @@
 
 #include "gtest/gtest.h"
 
-#include "swri_math_util/constants.h"
-#include "swri_math_util/math_util.h"
+#include "swri_math_util/constants.hpp"
+#include "swri_math_util/math_util.hpp"
 
 TEST(MathUtilTests, Round)
 {

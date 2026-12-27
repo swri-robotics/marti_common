@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_image_util/rolling_normalization.h"
+#include "swri_image_util/rolling_normalization.hpp"
 
 #include <opencv2/imgproc.hpp>
 

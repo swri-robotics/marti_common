@@ -41,7 +41,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_console_util/progress_bar.h"
+#include "swri_console_util/progress_bar.hpp"
 
 namespace
 {

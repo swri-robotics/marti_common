@@ -39,8 +39,8 @@
 
 #include <tf2/LinearMath/Vector3.hpp>
 
-#include "swri_image_util/geometry_util.h"
-#include "swri_math_util/constants.h"
+#include "swri_image_util/geometry_util.hpp"
+#include "swri_math_util/constants.hpp"
 
 TEST(GeometryUtilTests, Intersects_0)
 {

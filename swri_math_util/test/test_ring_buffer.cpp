@@ -42,8 +42,8 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "swri_math_util/generic_ring_buffer.h"
-#include "swri_math_util/stat_buffer.h"
+#include "swri_math_util/generic_ring_buffer.hpp"
+#include "swri_math_util/stat_buffer.hpp"
 
 namespace smu = swri_math_util;
 

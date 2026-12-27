@@ -41,10 +41,10 @@
 #include <tf2/LinearMath/Vector3.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_route_util/route.h"
-#include "swri_route_util/route_point.h"
-#include "swri_route_util/route_speeds.h"
-#include "swri_transform_util/transform.h"
+#include "swri_route_util/route.hpp"
+#include "swri_route_util/route_point.hpp"
+#include "swri_route_util/route_speeds.hpp"
+#include "swri_transform_util/transform.hpp"
 
 // Print tf2 vectors and quaternions in failed checks, instead of their bytes.
 namespace tf2

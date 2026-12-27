@@ -42,8 +42,8 @@
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
-#include "swri_transform_util/transform.h"
-#include "swri_transform_util/transform_manager.h"
+#include "swri_transform_util/transform.hpp"
+#include "swri_transform_util/transform_manager.hpp"
 
 namespace swri_transform_util
 {

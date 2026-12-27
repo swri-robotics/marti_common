@@ -29,39 +29,9 @@
 #ifndef SWRI_GEOMETRY_UTIL__CUBIC_SPLINE_H_
 #define SWRI_GEOMETRY_UTIL__CUBIC_SPLINE_H_
 
-#include <vector>
+#warning swri_geometry_util/cubic_spline.h is deprecated and will be removed in a \
+  future release. Include swri_geometry_util/cubic_spline.hpp instead.
 
-#include <opencv2/core.hpp>
-#include <tf2/LinearMath/Vector3.hpp>
-
-namespace swri_geometry_util
-{
-/**
-   * Fit a smooth curve through a list of points.
-   *
-   * The curve is a natural cubic spline over the distance along the path between
-   * the points.
-   *
-   * @param[in]   points   The points that the curve goes through.  Points that
-   *                       repeat the one before them don't change the curve.
-   * @param[in]   delta    The approximate distance between interpolated points.
-   *                       It has to be positive.
-   * @param[out]  splines  The points on the curve between each pair of
-   *                       consecutive points, including both of the pair.  It is
-   *                       empty if there are fewer than two points.
-   *
-   * @returns False if @p delta isn't positive, or if a point isn't finite.
-   */
-bool CubicSplineInterpolation(
-  const std::vector<cv::Vec2d> & points,
-  double delta,
-  std::vector<std::vector<cv::Vec2d>> & splines);
-
-/// Fit a smooth curve through a list of 3D points, in the same way as in 2D.
-bool CubicSplineInterpolation(
-  const std::vector<tf2::Vector3> & points,
-  double delta,
-  std::vector<std::vector<tf2::Vector3>> & splines);
-}  // namespace swri_geometry_util
+#include "swri_geometry_util/cubic_spline.hpp"
 
 #endif  // SWRI_GEOMETRY_UTIL__CUBIC_SPLINE_H_

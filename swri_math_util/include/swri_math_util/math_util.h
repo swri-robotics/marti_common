@@ -29,67 +29,9 @@
 #ifndef SWRI_MATH_UTIL__MATH_UTIL_H_
 #define SWRI_MATH_UTIL__MATH_UTIL_H_
 
-#include "swri_math_util/constants.h"
-namespace swri_math_util
-{
-/**
-   * Round the value to the nearest integer.
-   *
-   * @param[in]  value     The number to round.
-   * @param[in]  multiple  The multiple.
-   *
-   * @returns The rounded value.
-   */
-double Round(double value);
+#warning swri_math_util/math_util.h is deprecated and will be removed in a \
+  future release. Include swri_math_util/math_util.hpp instead.
 
-/**
-   * Round the value to the nearest provided multiple.
-   *
-   * @param[in]  value     The number to round.
-   * @param[in]  multiple  The multiple.
-   *
-   * @returns The rounded value.
-   */
-double ToNearest(double value, double multiple);
-
-/**
-   * Round up the value to the nearest provided multiple.
-   *
-   * @param[in]  value     The number to round.
-   * @param[in]  multiple  The multiple.
-   *
-   * @returns The rounded value.
-   */
-double UpToNearest(double value, double multiple);
-
-/**
-   * Check if v1 is within +/- epsilon of v2
-   *
-   * @param[in]  v1       The first value.
-   * @param[in]  v2       The second value.
-   * @param[in]  epsilon  The tolerance.
-   *
-   * @returns True if v1 is near v2.
-   */
-bool IsNear(double v1, double v2, double epsilon);
-
-/**
-   * Unwraps the variable_angle across 0-2pi or +/-pi boundaries to avoid large
-   * differences between the static and variable angles (when the difference may
-   * be small.  For example a static angle of 2pi - epsilon and a variable angle
-   * of epsilon would result in the variable angle being unwrapped to 2pi +
-   * epsilon.
-   *
-   * @param[in]  static_angle     The reference angle
-   * @param[in]  variable_angle   The angle to unwrap
-   * @param[in]  threshold        A threshold on the angle (default is pi)
-   *
-   * @retval     Returns the resultant angle
-   */
-double unWrapAngle(
-  double static_angle,
-  double variable_angle,
-  double threshold = _pi);
-}  // namespace swri_math_util
+#include "swri_math_util/math_util.hpp"
 
 #endif  // SWRI_MATH_UTIL__MATH_UTIL_H_

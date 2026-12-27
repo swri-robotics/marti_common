@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_math_util/random.h"
+#include "swri_math_util/random.hpp"
 
 namespace swri_math_util
 {

@@ -27,7 +27,7 @@
 // *****************************************************************************
 
 
-#include "swri_transform_util/local_xy_util.h"
+#include "swri_transform_util/local_xy_util.hpp"
 
 #include <cmath>
 #include <functional>
@@ -42,8 +42,8 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include "GeographicLib/LocalCartesian.hpp"
-#include "swri_math_util/constants.h"
-#include "swri_math_util/trig_util.h"
+#include "swri_math_util/constants.hpp"
+#include "swri_math_util/trig_util.hpp"
 
 namespace swri_transform_util
 {

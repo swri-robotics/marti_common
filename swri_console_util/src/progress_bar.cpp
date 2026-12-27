@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_console_util/progress_bar.h"
+#include "swri_console_util/progress_bar.hpp"
 
 #include <sys/time.h>
 #include <unistd.h>

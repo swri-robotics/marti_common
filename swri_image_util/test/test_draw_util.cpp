@@ -30,7 +30,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_image_util/draw_util.h"
+#include "swri_image_util/draw_util.hpp"
 
 namespace
 {

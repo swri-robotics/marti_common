@@ -32,7 +32,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_image_util/image_matching.h"
+#include "swri_image_util/image_matching.hpp"
 
 namespace siu = swri_image_util;
 

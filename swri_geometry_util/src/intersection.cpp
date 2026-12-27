@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_geometry_util/intersection.h"
+#include "swri_geometry_util/intersection.hpp"
 
 #include <stdarg.h> /* for va_list */
 #include <stdio.h>  /* for printf */
@@ -40,7 +40,7 @@
 
 #include <opencv2/core.hpp>
 
-#include "swri_geometry_util/geometry_util.h"
+#include "swri_geometry_util/geometry_util.hpp"
 #include "util.hpp"
 
 #define HAVE_INT64_T_64  // Prevents conflict with OpenCV typedef of int64

@@ -21,4 +21,4 @@ target_link_libraries(my_target PRIVATE swri_console_util::swri_console_util)
 
 ### Public Header
 
-- `swri_console_util/progress_bar.h`: defines `swri_console_util::ProgressBar`, which renders a console progress bar with elapsed and estimated remaining time and supports non-blocking keyboard pause/resume (`termios`/`select`), along with `GetTimeString` and `IntToString` helpers.
+- `swri_console_util/progress_bar.hpp`: defines `swri_console_util::ProgressBar`, which renders a console progress bar with elapsed and estimated remaining time and supports non-blocking keyboard pause/resume (`termios`/`select`), along with `GetTimeString` and `IntToString` helpers.

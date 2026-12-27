@@ -34,7 +34,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_opencv_util/model_fit.h"
+#include "swri_opencv_util/model_fit.hpp"
 
 namespace sou = swri_opencv_util;
 

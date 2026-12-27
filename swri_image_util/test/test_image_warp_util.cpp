@@ -33,7 +33,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_image_util/image_warp_util.h"
+#include "swri_image_util/image_warp_util.hpp"
 
 namespace siu = swri_image_util;
 

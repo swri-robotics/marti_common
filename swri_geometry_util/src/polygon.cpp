@@ -26,14 +26,14 @@
 //
 // *****************************************************************************
 
-#include "swri_geometry_util/polygon.h"
+#include "swri_geometry_util/polygon.hpp"
 
 #include <cstddef>
 #include <vector>
 
 #include <opencv2/core.hpp>
 
-#include "swri_geometry_util/intersection.h"
+#include "swri_geometry_util/intersection.hpp"
 
 namespace swri_geometry_util
 {

@@ -23,13 +23,13 @@ target_link_libraries(my_target PRIVATE swri_transform_util::swri_transform_util
 
 ### Key Public Headers
 
-- `swri_transform_util/transform.h`, `transformer.h`, `transform_manager.h`: `Transform`, `Transformer`, and `TransformManager`.
-- `swri_transform_util/frames.h`: special frame constants (`_wgs84_frame`, `_utm_frame`, `_local_xy_frame`, `_tf_frame`).
-- `swri_transform_util/local_xy_util.h`: `LocalXyWgs84Util`, `LocalXyFromWgs84`, `Wgs84FromLocalXy` (subscribes to `/local_xy_origin`).
+- `swri_transform_util/transform.hpp`, `transformer.hpp`, `transform_manager.hpp`: `Transform`, `Transformer`, and `TransformManager`.
+- `swri_transform_util/frames.hpp`: special frame constants (`_wgs84_frame`, `_utm_frame`, `_local_xy_frame`, `_tf_frame`).
+- `swri_transform_util/local_xy_util.hpp`: `LocalXyWgs84Util`, `LocalXyFromWgs84`, `Wgs84FromLocalXy` (subscribes to `/local_xy_origin`).
   See [Local XY origin parameters](#local-xy-origin-parameters).
-- `swri_transform_util/utm_util.h`, `utm_transformer.h`, `wgs84_transformer.h`: PROJ/GeographicLib-backed WGS84 and UTM conversions and transformers.
-- `swri_transform_util/transform_util.h`, `earth_constants.h`, `tf2_util.h`: geodesy helpers (`GreatCircleDistance`, `GetBearing`, `GetMidpointLatLon`), heading/yaw conversion, covariance helpers, and `tf2` quaternion helpers.
-- `swri_transform_util/georeference.h`: `GeoReference` loader for YAML `.geo` image georeferencing files.
+- `swri_transform_util/utm_util.hpp`, `utm_transformer.hpp`, `wgs84_transformer.hpp`: PROJ/GeographicLib-backed WGS84 and UTM conversions and transformers.
+- `swri_transform_util/transform_util.hpp`, `earth_constants.hpp`, `tf2_util.hpp`: geodesy helpers (`GreatCircleDistance`, `GetBearing`, `GetMidpointLatLon`), heading/yaw conversion, covariance helpers, and `tf2` quaternion helpers.
+- `swri_transform_util/georeference.hpp`: `GeoReference` loader for YAML `.geo` image georeferencing files.
 
 ### Local XY Origin Parameters
 

@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_transform_util/tf2_util.h"
+#include "swri_transform_util/tf2_util.hpp"
 #include <math.h>
 
 namespace tf2

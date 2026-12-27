@@ -49,12 +49,12 @@ class InvalidFixException(Exception):
     pass
 
 
-#: Earth mean radius in meters, matching swri_transform_util/earth_constants.h.
+#: Earth mean radius in meters, matching swri_transform_util/earth_constants.hpp.
 EARTH_MEAN_RADIUS = 6371009.0
 
 #: Default distance from the origin, in meters, past which a warning is issued.
 #: The LocalXY frame is a tangent plane approximation whose error grows with
-#: distance from the origin, and local_xy_util.h documents that the origin
+#: distance from the origin, and local_xy_util.hpp documents that the origin
 #: should be within 10 km of the region of interest.
 DEFAULT_MAX_ORIGIN_DISTANCE = 10000.0
 

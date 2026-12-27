@@ -21,11 +21,11 @@ target_link_libraries(my_target PRIVATE swri_route_util::swri_route_util)
 
 ### Public Headers
 
-- `swri_route_util/route.h`: `Route` wrapper around `marti_nav_msgs::msg::Route` with property maps and indexed point lookup.
-- `swri_route_util/route_point.h`: `RoutePoint` wrapper with `tf2`/`geometry_msgs` accessors, stop-point metadata, and generic properties.
-- `swri_route_util/util.h`: route transforms, 2D projection, orientation filling, point-to-route projection, position normalization/interpolation, route distance calculation, and subroute extraction.
-- `swri_route_util/route_speeds.h`: curvature-based (`speedsForCurvature`) and obstacle-based (`speedsForObstacles`, `generateObstacleData`) speed profile helpers.
-- `swri_route_util/visualization.h`: RViz `Marker` / `MarkerArray` generators for route speeds and obstacles (`markerForRouteSpeeds`, `markerArrayForObstacles`).
+- `swri_route_util/route.hpp`: `Route` wrapper around `marti_nav_msgs::msg::Route` with property maps and indexed point lookup.
+- `swri_route_util/route_point.hpp`: `RoutePoint` wrapper with `tf2`/`geometry_msgs` accessors, stop-point metadata, and generic properties.
+- `swri_route_util/util.hpp`: route transforms, 2D projection, orientation filling, point-to-route projection, position normalization/interpolation, route distance calculation, and subroute extraction.
+- `swri_route_util/route_speeds.hpp`: curvature-based (`speedsForCurvature`) and obstacle-based (`speedsForObstacles`, `generateObstacleData`) speed profile helpers.
+- `swri_route_util/visualization.hpp`: RViz `Marker` / `MarkerArray` generators for route speeds and obstacles (`markerForRouteSpeeds`, `markerArrayForObstacles`).
 
 ## Nodes
 

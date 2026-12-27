@@ -26,13 +26,13 @@
 //
 // *****************************************************************************
 
-#include "swri_transform_util/transformer.h"
+#include "swri_transform_util/transformer.hpp"
 
 #include <chrono>
 
 #include <tf2/exceptions.hpp>
 
-#include "log_util.h"  // NOLINT(build/include_subdir)
+#include "log_util.hpp"  // NOLINT(build/include_subdir)
 
 namespace swri_transform_util
 {

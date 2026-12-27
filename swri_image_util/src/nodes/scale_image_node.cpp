@@ -44,7 +44,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
-#include "swri_math_util/math_util.h"
+#include "swri_math_util/math_util.hpp"
 
 namespace swri_image_util
 {

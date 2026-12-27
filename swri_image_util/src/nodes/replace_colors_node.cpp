@@ -46,7 +46,7 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
-#include "swri_image_util/replace_colors.h"
+#include "swri_image_util/replace_colors.hpp"
 
 namespace swri_image_util
 {

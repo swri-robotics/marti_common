@@ -37,7 +37,7 @@
 #include <opencv2/core.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
-#include "swri_geometry_util/cubic_spline.h"
+#include "swri_geometry_util/cubic_spline.hpp"
 
 namespace sgu = swri_geometry_util;
 

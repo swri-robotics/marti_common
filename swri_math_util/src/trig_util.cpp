@@ -26,12 +26,12 @@
 //
 // *****************************************************************************
 
-#include "swri_math_util/trig_util.h"
+#include "swri_math_util/trig_util.hpp"
 
 #include <cmath>
 #include <limits>
 
-#include "swri_math_util/constants.h"
+#include "swri_math_util/constants.hpp"
 
 namespace swri_math_util
 {

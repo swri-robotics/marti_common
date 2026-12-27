@@ -25,14 +25,14 @@
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // *****************************************************************************
-#include "swri_route_util/route.h"
+#include "swri_route_util/route.hpp"
 
 #include <utility>
 
 #include <marti_common_msgs/msg/key_value.hpp>
 #include <marti_nav_msgs/msg/route_point.hpp>
 
-#include "swri_route_util/route_point.h"
+#include "swri_route_util/route_point.hpp"
 
 namespace mnm = marti_nav_msgs;
 

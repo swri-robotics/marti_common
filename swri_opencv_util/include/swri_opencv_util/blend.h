@@ -29,36 +29,9 @@
 #ifndef SWRI_OPENCV_UTIL__BLEND_H_
 #define SWRI_OPENCV_UTIL__BLEND_H_
 
-#include <opencv2/core.hpp>
+#warning swri_opencv_util/blend.h is deprecated and will be removed in a \
+  future release. Include swri_opencv_util/blend.hpp instead.
 
-namespace swri_opencv_util
-{
-
-cv::Mat blend(
-  const cv::Mat & src1,
-  const cv::Mat & alpha1,
-  const cv::Mat & src2,
-  const cv::Mat & alpha2);
-
-cv::Mat blend(
-  const cv::Mat & overlay,
-  const cv::Mat & base,
-  double aplha);
-
-/**
- * Overlays @p color on @p src wherever @p mask is set, with an opacity of
- * @p alpha from 0 to 1.
- *
- * @param src   An 8-bit, 16-bit or floating point image, with 1 or 3 channels.
- *              Its channel order sets the order of @p color.
- *
- * @return A CV_8UC3 image, or an empty image for any other type of @p src.
- */
-cv::Mat overlayColor(
-  const cv::Mat & src,
-  const cv::Mat & mask,
-  const cv::Scalar & color,
-  double alpha);
-}  // namespace swri_opencv_util
+#include "swri_opencv_util/blend.hpp"
 
 #endif  // SWRI_OPENCV_UTIL__BLEND_H_

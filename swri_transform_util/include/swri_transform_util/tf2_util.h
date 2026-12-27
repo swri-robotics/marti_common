@@ -29,25 +29,9 @@
 #ifndef SWRI_TRANSFORM_UTIL__TF2_UTIL_H_
 #define SWRI_TRANSFORM_UTIL__TF2_UTIL_H_
 
-#include <geometry_msgs/msg/quaternion.hpp>
-#include <tf2/LinearMath/Quaternion.hpp>
+#warning swri_transform_util/tf2_util.h is deprecated and will be removed in a \
+  future release. Include swri_transform_util/tf2_util.hpp instead.
 
-namespace tf2
-{
-
-tf2::Quaternion createQuaternionFromYaw(double yaw);
-
-tf2::Quaternion createQuaternionFromRPY(double roll, double pitch, double yaw);
-
-geometry_msgs::msg::Quaternion createQuaternionMsgFromRollPitchYaw(
-  double roll, double pitch,
-  double yaw);
-
-void quaternionTFToMsg(const Quaternion & bt, geometry_msgs::msg::Quaternion & msg);
-
-void quaternionMsgToTF(const geometry_msgs::msg::Quaternion & msg, Quaternion & bt);
-
-}  // namespace tf2
-
+#include "swri_transform_util/tf2_util.hpp"
 
 #endif  // SWRI_TRANSFORM_UTIL__TF2_UTIL_H_

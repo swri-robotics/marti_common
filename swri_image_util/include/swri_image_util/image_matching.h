@@ -29,81 +29,9 @@
 #ifndef SWRI_IMAGE_UTIL__IMAGE_MATCHING_H_
 #define SWRI_IMAGE_UTIL__IMAGE_MATCHING_H_
 
-#include <cstdint>
-#include <vector>
+#warning swri_image_util/image_matching.h is deprecated and will be removed in a \
+  future release. Include swri_image_util/image_matching.hpp instead.
 
-#include <opencv2/core.hpp>
-
-namespace swri_image_util
-{
-/**
-   * @brief      Computes the fundamental matrix for a set of matching points in
-   *             two different images.  The method also returns the inlier
-   *             keypoints for both frames.
-   *
-   * @param[in]  points1              The keypoints for the first image
-   * @param[in]  points2              The matching keypoints for a second image
-   * @param[out] fundamental_matrix   The computed fundamental matrix
-   * @param[out] inliers1             The inlier keypoints from the first set
-   * @param[out] inliers2             The inlier keypoints from the second set
-   * @param[in]  max_distance         The maximum allowable distance (in pixels)
-   *                                  from the computed epipolar line
-   * @param[in]  confidence           The confidence level (which affects the
-   *                                  number of iterations)
-   */
-void GetFundamentalInliers(
-  const cv::Mat points1,
-  const cv::Mat points2,
-  cv::Mat & fundamental_matrix,
-  cv::Mat & inliers1,
-  cv::Mat & inliers2,
-  double max_distance = 1.0,
-  double confidence = 0.99);
-
-/**
-   * @brief      Computes the fundamental matrix for a set of matching points in
-   *             two different images.  The method also returns the inlier
-   *             keypoints for both frames.
-   *
-   * @param[in]  points1              The keypoints for the first image
-   * @param[in]  points2              The matching keypoints for a second image
-   * @param[out] fundamental_matrix   The computed fundamental matrix
-   * @param[out] inliers1             The inlier keypoints from the first set
-   * @param[out] inliers2             The inlier keypoints from the second set
-   * @param[out] indices              The indices of the inlier keypoints
-   * @param[in]  max_distance         The maximum allowable distance (in pixels)
-   *                                  from the computed epipolar line
-   * @param[in]  confidence           The confidence level (which affects the
-   *                                  number of iterations)
-   */
-void GetFundamentalInliers(
-  const cv::Mat points1,
-  const cv::Mat points2,
-  cv::Mat & fundamental_matrix,
-  cv::Mat & inliers1,
-  cv::Mat & inliers2,
-  std::vector<uint32_t> & indices,
-  double max_distance = 1.0,
-  double confidence = 0.99);
-
-
-/**
-   * @brief      Converts keypoints and matches into two cv::Mats in which the
-   *             the matching keypoints from kp1 and kp2 are ordered in the same
-   *             manner
-   *
-   * @param[in]  kp1        The first set of keypoints
-   * @param[in]  kp2        The second set of keypoints
-   * @param[in]  matches    The vector of matches
-   * @param[out] kp1_out    The first set of matching keypoints output as a Mat
-   * @param[out] kp2_out    The second set of matching keypoints output as a Mat
-   */
-void ConvertMatches(
-  const std::vector<cv::KeyPoint> & kp1,
-  const std::vector<cv::KeyPoint> & kp2,
-  const std::vector<cv::DMatch> & matches,
-  cv::Mat & kp1_out,
-  cv::Mat & kp2_out);
-}  // namespace swri_image_util
+#include "swri_image_util/image_matching.hpp"
 
 #endif  // SWRI_IMAGE_UTIL__IMAGE_MATCHING_H_

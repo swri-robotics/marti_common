@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_opencv_util/blend.h"
+#include "swri_opencv_util/blend.hpp"
 
 #include <algorithm>
 #include <vector>

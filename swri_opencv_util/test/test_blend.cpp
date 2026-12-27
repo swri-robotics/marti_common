@@ -28,7 +28,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_opencv_util/blend.h"
+#include "swri_opencv_util/blend.hpp"
 
 namespace sou = swri_opencv_util;
 

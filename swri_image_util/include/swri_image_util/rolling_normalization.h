@@ -29,28 +29,9 @@
 #ifndef SWRI_IMAGE_UTIL__ROLLING_NORMALIZATION_H_
 #define SWRI_IMAGE_UTIL__ROLLING_NORMALIZATION_H_
 
-#include <cstdint>
+#warning swri_image_util/rolling_normalization.h is deprecated and will be removed in a \
+  future release. Include swri_image_util/rolling_normalization.hpp instead.
 
-// OpenCV Libraries
-#include <opencv2/core.hpp>
-
-namespace swri_image_util
-{
-class RollingNormalization
-{
-public:
-  explicit RollingNormalization(int32_t size);
-  ~RollingNormalization();
-
-  cv::Mat AddSample(const cv::Mat & image);
-
-private:
-  int32_t max_size_;
-  int32_t samples_;
-  cv::Mat average_image_;
-  cv::Mat norm_image_;
-};
-}  // namespace swri_image_util
-
+#include "swri_image_util/rolling_normalization.hpp"
 
 #endif  // SWRI_IMAGE_UTIL__ROLLING_NORMALIZATION_H_

@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_math_util/math_util.h"
+#include "swri_math_util/math_util.hpp"
 
 #include <cmath>
 

@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_opencv_util/models.h"
+#include "swri_opencv_util/models.hpp"
 
 #include <algorithm>
 #include <cmath>

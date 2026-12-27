@@ -29,36 +29,9 @@
 #ifndef SWRI_DBW_INTERFACE__DEVICE_STATES_H_
 #define SWRI_DBW_INTERFACE__DEVICE_STATES_H_
 
-#include <string>
+#warning swri_dbw_interface/device_states.h is deprecated and will be removed in a \
+  future release. Include swri_dbw_interface/device_states.hpp instead.
 
-namespace swri_dbw_interface
-{
-
-///////////////////////////////////////////////////////////////////////////////
-// The follow define common states used for transmission devices in the
-// swri_dbw_interface.
-
-// These values are valid command and feedback states.
-static const std::string TRANSMISSION_PARK = "park";  // NOLINT(runtime/string)
-static const std::string TRANSMISSION_DRIVE = "drive";  // NOLINT(runtime/string)
-static const std::string TRANSMISSION_DRIVE_LOW = "drive_low";  // NOLINT(runtime/string)
-static const std::string TRANSMISSION_REVERSE = "reverse";  // NOLINT(runtime/string)
-static const std::string TRANSMISSION_NEUTRAL = "neutral";  // NOLINT(runtime/string)
-
-// The following states are only valid for feedback states.
-static const std::string TRANSMISSION_SHIFTING = "shifting";  // NOLINT(runtime/string)
-static const std::string TRANSMISSION_UNKNOWN = "unknown";  // NOLINT(runtime/string)
-
-///////////////////////////////////////////////////////////////////////////////
-// This following define common states used for turn signal devices in the
-// swri_dbw_interface.
-
-// These values are valid command and feedback states.
-static const std::string TURN_SIGNAL_NONE = "none";  // NOLINT(runtime/string)
-static const std::string TURN_SIGNAL_LEFT = "left";  // NOLINT(runtime/string)
-static const std::string TURN_SIGNAL_RIGHT = "right";  // NOLINT(runtime/string)
-static const std::string TURN_SIGNAL_HAZARD = "hazard";  // NOLINT(runtime/string)
-
-}  // namespace swri_dbw_interface
+#include "swri_dbw_interface/device_states.hpp"
 
 #endif  // SWRI_DBW_INTERFACE__DEVICE_STATES_H_

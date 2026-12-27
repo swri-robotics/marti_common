@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_transform_util/utm_transformer.h"
+#include "swri_transform_util/utm_transformer.hpp"
 
 #include <chrono>
 #include <map>
@@ -41,11 +41,11 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_ros/buffer.hpp>
 
-#include "swri_math_util/trig_util.h"
-#include "swri_transform_util/frames.h"
-#include "swri_transform_util/transform_util.h"
+#include "swri_math_util/trig_util.hpp"
+#include "swri_transform_util/frames.hpp"
+#include "swri_transform_util/transform_util.hpp"
 
-#include "log_util.h"  // NOLINT(build/include_subdir)
+#include "log_util.hpp"  // NOLINT(build/include_subdir)
 
 namespace swri_transform_util
 {

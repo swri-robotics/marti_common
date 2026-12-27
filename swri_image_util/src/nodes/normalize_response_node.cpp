@@ -42,7 +42,7 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
-#include "swri_image_util/image_normalization.h"
+#include "swri_image_util/image_normalization.hpp"
 
 namespace swri_image_util
 {
