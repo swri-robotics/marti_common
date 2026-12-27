@@ -79,6 +79,11 @@ struct SerialConfig
   bool writable;
 };
 
+/**
+ * A serial port.
+ *
+ * This owns the file descriptor of the port, so it can't be copied.
+ */
 class SerialPort
 {
 public:
@@ -103,7 +108,10 @@ public:
    *
    * Closes serial port if open.
    */
-  ~SerialPort();
+  virtual ~SerialPort();
+
+  SerialPort(const SerialPort &) = delete;
+  SerialPort & operator=(const SerialPort &) = delete;
 
   /**
    * Open and configure the serial port.
