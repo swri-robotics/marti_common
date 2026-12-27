@@ -264,15 +264,19 @@ TEST_F(DrawPolygonNode, DrawsColorsInYuv422Images)
 TEST_F(DrawPolygonNode, SkipsUnsupportedEncodings)
 {
   Start(Polygon({5, 15, 15, 5}, {5, 5, 15, 15}));
-  for (const std::string encoding : {"nv12", "nv21", "nv24", "8UC2", "8UC5", "unknown", ""}) {
+  // These have the right amount of data, so that isn't why they are skipped.
+  const std::vector<std::pair<std::string, int>> bytes_per_20_pixels = {
+    {"nv12", 30}, {"nv21", 30}, {"nv24", 60}, {"8UC2", 40}, {"8UC5", 100}, {"unknown", 20},
+    {"", 20}};
+  for (const auto & [encoding, bytes] : bytes_per_20_pixels) {
     SCOPED_TRACE(encoding);
     Image image;
     image.width = 20;
     image.height = 20;
     image.encoding = encoding;
-    // This is enough data for any of the encodings.
-    image.step = encoding == "8UC2" ? 40 : (encoding == "8UC5" ? 100 : 20);
-    image.data.resize(100 * 20);
+    // The NV formats have extra rows for the color, instead of longer rows.
+    image.step = encoding.rfind("nv", 0) == 0 ? 20 : bytes;
+    image.data.resize(bytes * 20);
     Image::ConstSharedPtr drawn;
     EXPECT_NO_THROW(drawn = Send(image, std::chrono::milliseconds(300)));
     EXPECT_FALSE(drawn);
