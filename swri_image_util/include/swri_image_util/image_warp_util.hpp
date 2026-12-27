@@ -47,13 +47,21 @@ namespace swri_image_util
    * @param[in]  image  The image to warp
    * @param[in]  roll   The roll used to warp the image, in radians
    * @param[in]  pitch  The pitch used to warp the image, in radians
+   * @param[in]  focal_length  The camera's focal length, in pixels. The angles
+   *             are only the camera's real angles if this is too. The default
+   *             of 1 exaggerates them by hundreds or thousands of times.
    *
    * @return     The warped image, which can have a different size
    *
    * @throws cv::Exception if the warped image would be 32767 pixels or more on
    *         a side.  It's infinitely large if a corner is on the horizon.
+   * @throws cv::Exception if the focal length isn't positive and finite
    */
-cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch);
+cv::Mat WarpImage(
+  const cv::Mat & image,
+  double roll,
+  double pitch,
+  double focal_length = 1.0);
 
 /**
    * Warps a matrix of points (in the same form as the inliers)
@@ -63,13 +71,18 @@ cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch);
    * @param[in]  image_size The size of the (unwarped) image
    * @param[in]  pts_in     The points to warp
    * @param[out] pts_out    The warped points
+   * @param[in]  focal_length  The camera's focal length, in pixels, which is
+   *                        the same as for WarpImage()
+   *
+   * @throws cv::Exception if the focal length isn't positive and finite
    */
 void WarpPoints(
   double pitch,
   double roll,
   const cv::Size & image_size,
   const cv::Mat & pts_in,
-  cv::Mat & pts_out);
+  cv::Mat & pts_out,
+  double focal_length = 1.0);
 
 /**
    * Warps a matrix of points (in the same form as the inliers)
@@ -79,13 +92,18 @@ void WarpPoints(
    * @param[in]  image_size The size of the (unwarped) image
    * @param[in]  pts_in     The points to warp
    * @param[out] pts_out    The warped points
+   * @param[in]  focal_length  The camera's focal length, in pixels, which is
+   *                        the same as for WarpImage()
+   *
+   * @throws cv::Exception if the focal length isn't positive and finite
    */
 void WarpPoints(
   double pitch,
   double roll,
   const cv::Size & image_size,
   const std::vector<cv::KeyPoint> & pts_in,
-  std::vector<cv::KeyPoint> & pts_out);
+  std::vector<cv::KeyPoint> & pts_out,
+  double focal_length = 1.0);
 
 /**
    * @brief      Gets the rotation matrix associated with the specified pitch
@@ -134,14 +152,32 @@ public:
    * @brief      Estimates the nominal pitch and roll of the camera (from
    *             perfectly vertical) from two overlapping images.
    *
-   * @return     Returns the rotation matrix for the computed pitch and roll
+   * This searches angles of up to about 0.01 degrees for each pixel of the focal
+   * length, and no more than about 30 degrees. The estimate is more sensitive to
+   * errors in the points if the focal length is long compared to the image.
+   *
+   * @param[in]  points1       Points from the first image
+   * @param[in]  points2       The corresponding points from the second image
+   * @param[in]  image_size    The size of the images
+   * @param[out] nominal_pitch The pitch, in radians, or 0 if there is no estimate
+   * @param[out] nominal_roll  The roll, in radians, or 0 if there is no estimate
+   * @param[in]  focal_length  The camera's focal length, in pixels. The estimate
+   *                           is only the camera's real angles if this is too,
+   *                           and only suits functions that are given the same
+   *                           focal length.
+   *
+   * @return     Returns the rigid transform between the warped points, which is
+   *             empty if there is no estimate
+   *
+   * @throws cv::Exception if the focal length isn't positive and finite
    */
   static cv::Mat EstimateNominalAngle(
     const cv::Mat & points1,
     const cv::Mat & points2,
     const cv::Size & image_size,
     double & nominal_pitch,
-    double & nominal_roll);
+    double & nominal_roll,
+    double focal_length = 1.0);
 
 private:
   cv::Mat im1_;
@@ -253,12 +289,15 @@ public:
    * @param[in]  image_size     The corresponding image size
    * @param[in]  use_median     Specify whether to use median or mean values,
    *                            default is use_median = true
+   * @param[in]  focal_length   The camera's focal length, in pixels, which must
+   *                            be the one that the estimates were made with
    */
   void WarpPoints(
     const cv::Mat & points_in,
     cv::Mat & points_out,
     const cv::Size & image_size,
-    bool use_median = true);
+    bool use_median = true,
+    double focal_length = 1.0);
 
   /**
    * @brief      Estimates pitch and roll from corresponding points and loads
@@ -267,11 +306,13 @@ public:
    * @param[in]  points1      Points from first image
    * @param[in]  points2      Corresponding points from second image
    * @param[in]  image_size   The size of the image
+   * @param[in]  focal_length The camera's focal length, in pixels
    */
   void GenerateNewEstimate(
     const cv::Mat & points1,
     const cv::Mat & points2,
-    const cv::Size & image_size);
+    const cv::Size & image_size,
+    double focal_length = 1.0);
 
   /**
    * @brief      Loads new pitch and roll data directly onto the buffer
