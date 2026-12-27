@@ -57,13 +57,10 @@ inline int32_t RansacIterations(double inlier_ratio, int32_t sample_size, double
   const double p_outliers = 1.0 - std::pow(inlier_ratio, sample_size);
   if (p_outliers == 0) {
     return 0;
-  } else if (p_outliers >= .9999) {
-    return kNoLimit;
+  } else if (p_outliers < .9999 && confidence < 1.0) {
+    return static_cast<int32_t>(std::log(1.0 - confidence) / std::log(p_outliers));
   }
-
-  // This is infinite for a confidence of 1, and NaN for one that is larger.
-  const double iterations = std::log(1 - confidence) / std::log(p_outliers);
-  return iterations < kNoLimit ? static_cast<int32_t>(iterations) : kNoLimit;
+  return kNoLimit;
 }
 
 template<class Model>
