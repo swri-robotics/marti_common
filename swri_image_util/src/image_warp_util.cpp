@@ -46,6 +46,24 @@ namespace swri_image_util
 {
 namespace
 {
+/// Makes the matrix of a camera whose optical axis is at the center of the image.
+cv::Mat GetCameraMatrix(const cv::Size & size, double focal_length)
+{
+  // This is also false for NaN.
+  if (!(focal_length >= std::numeric_limits<float>::min() &&
+    focal_length <= std::numeric_limits<float>::max()))
+  {
+    CV_Error(cv::Error::StsOutOfRange, "The focal length must be positive and finite");
+  }
+
+  cv::Mat K = cv::Mat::eye(cv::Size(3, 3), CV_32F);
+  K.at<float>(0, 0) = focal_length;
+  K.at<float>(1, 1) = focal_length;
+  K.at<float>(0, 2) = static_cast<double>(size.width - 1) / 2.0;
+  K.at<float>(1, 2) = static_cast<double>(size.height - 1) / 2.0;
+  return K;
+}
+
 /**
    * Checks that PlaneWarper can warp an image of a given size.
    *
@@ -87,20 +105,19 @@ bool CanWarp(
 }
 }  // namespace
 
-cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch)
+cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch, double focal_length)
 {
   cv::Mat warped;
 
   // Initialize the camera matrix:
-  cv::Mat K = cv::Mat::eye(cv::Size(3, 3), CV_32F);
-  K.at<float>(0, 2) = static_cast<double>(image.cols - 1) / 2.0;
-  K.at<float>(1, 2) = static_cast<double>(image.rows - 1) / 2.0;
+  const cv::Mat K = GetCameraMatrix(image.size(), focal_length);
 
   cv::Mat T = cv::Mat::zeros(cv::Size(3, 1), CV_32F);
 
   cv::Mat R = GetR(pitch, roll);
 
-  cv::detail::PlaneWarper warper;
+  // The scale converts the warped positions back to pixels.
+  cv::detail::PlaneWarper warper(focal_length);
   if (!CanWarp(warper, image.size(), K, R, T)) {
     // This is what OpenCV throws for most images that are too large.
     CV_Error(
@@ -121,14 +138,14 @@ void WarpPoints(
   double roll,
   const cv::Size & image_size,
   const cv::Mat & pts_in,
-  cv::Mat & pts_out)
+  cv::Mat & pts_out,
+  double focal_length)
 {
   // Initialize the camera matrix:
-  cv::Mat K = cv::Mat::eye(cv::Size(3, 3), CV_32F);
-  K.at<float>(0, 2) = static_cast<double>(image_size.width - 1) / 2.0;
-  K.at<float>(1, 2) = static_cast<double>(image_size.height - 1) / 2.0;
+  const cv::Mat K = GetCameraMatrix(image_size, focal_length);
 
-  cv::detail::PlaneWarper warper;
+  // The scale converts the warped positions back to pixels.
+  cv::detail::PlaneWarper warper(focal_length);
 
   cv::Mat T = cv::Mat::zeros(cv::Size(3, 1), CV_32F);
   cv::Mat R = GetR(pitch, roll);
@@ -148,16 +165,16 @@ void WarpPoints(
   double roll,
   const cv::Size & image_size,
   const std::vector<cv::KeyPoint> & pts_in,
-  std::vector<cv::KeyPoint> & pts_out)
+  std::vector<cv::KeyPoint> & pts_out,
+  double focal_length)
 {
   pts_out = pts_in;
 
   // Initialize the camera matrix:
-  cv::Mat K = cv::Mat::eye(cv::Size(3, 3), CV_32F);
-  K.at<float>(0, 2) = static_cast<double>(image_size.width - 1) / 2.0;
-  K.at<float>(1, 2) = static_cast<double>(image_size.height - 1) / 2.0;
+  const cv::Mat K = GetCameraMatrix(image_size, focal_length);
 
-  cv::detail::PlaneWarper warper;
+  // The scale converts the warped positions back to pixels.
+  cv::detail::PlaneWarper warper(focal_length);
 
   cv::Mat T = cv::Mat::zeros(cv::Size(3, 1), CV_32F);
   cv::Mat R = GetR(pitch, roll);
@@ -204,17 +221,22 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
   const cv::Mat & points2,
   const cv::Size & image_size,
   double & nominal_pitch,
-  double & nominal_roll)
+  double & nominal_roll,
+  double focal_length)
 {
   // Max number of iterations per angle, per scale
   const int32_t max_iterations = 5;
   const int32_t num_octaves = 5;
 
-  double pitch_range = 0.02 * 3.14159 / 180.0;
+  // The same angle moves the points less if the focal length is longer, so search
+  // a larger range. The limit keeps most images away from the horizon.
+  const double range = std::min(0.02 * focal_length, 60.0) * M_PI / 180.0;
+
+  double pitch_range = range;
   double min_pitch = -std::abs(pitch_range / 2.0);
   double max_pitch = std::abs(pitch_range / 2.0);
 
-  double roll_range = 0.02 * 3.14159 / 180.0;
+  double roll_range = range;
   double min_roll = -std::abs(roll_range / 2.0);
   double max_roll = std::abs(roll_range / 2.0);
 
@@ -241,7 +263,8 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
           cur_roll,
           image_size,
           points1,
-          kp1_warped);
+          kp1_warped,
+          focal_length);
 
         cv::Mat kp2_warped;
         swri_image_util::WarpPoints(
@@ -249,7 +272,8 @@ cv::Mat PitchAndRollEstimator::EstimateNominalAngle(
           cur_roll,
           image_size,
           points2,
-          kp2_warped);
+          kp2_warped,
+          focal_length);
 
         cv::Mat T_rigid;
         cv::Mat T_affine;
@@ -487,7 +511,8 @@ void PitchAndRollEstimatorQueue::WarpPoints(
   const cv::Mat & points_in,
   cv::Mat & points_out,
   const cv::Size & image_size,
-  bool use_median)
+  bool use_median,
+  double focal_length)
 {
   double pitch;
   double roll;
@@ -497,7 +522,7 @@ void PitchAndRollEstimatorQueue::WarpPoints(
     GetMeanPitchAndRoll(pitch, roll);
   }
 
-  swri_image_util::WarpPoints(pitch, roll, image_size, points_in, points_out);
+  swri_image_util::WarpPoints(pitch, roll, image_size, points_in, points_out, focal_length);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -524,7 +549,8 @@ void PitchAndRollEstimatorQueue::Clear()
 void PitchAndRollEstimatorQueue::GenerateNewEstimate(
   const cv::Mat & points1,
   const cv::Mat & points2,
-  const cv::Size & image_size)
+  const cv::Size & image_size,
+  double focal_length)
 {
   double pitch = 0.0;
   double roll = 0.0;
@@ -533,7 +559,8 @@ void PitchAndRollEstimatorQueue::GenerateNewEstimate(
     points2,
     image_size,
     pitch,
-    roll);
+    roll,
+    focal_length);
 
   if (!T.empty()) {
     LoadNewData(pitch, roll);
