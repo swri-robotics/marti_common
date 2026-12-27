@@ -27,6 +27,7 @@
 // *****************************************************************************
 
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <string>
@@ -100,40 +101,49 @@ public:
           return;
         }
 
-        cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
+        cv_bridge::CvImagePtr cv_image;
+        try {
+          cv_image = cv_bridge::toCvCopy(image);
 
-        if (mask_.empty()) {
-          mask_ = cv::Mat::ones(cv_image->image.size(), CV_8U);
-        } else if (mask_.rows != cv_image->image.rows || mask_.cols != cv_image->image.cols) {
-          cv::resize(mask_, mask_, cv_image->image.size(), 1.0, 1.0, cv::INTER_NEAREST);
+          if (mask_.empty()) {
+            mask_ = cv::Mat::ones(cv_image->image.size(), CV_8U);
+          } else if (mask_.rows != cv_image->image.rows || mask_.cols != cv_image->image.cols) {
+            cv::resize(mask_, mask_, cv_image->image.size(), 1.0, 1.0, cv::INTER_NEAREST);
+          }
+
+          cv::Mat mask;
+
+          const double over_exposure_threshold =
+            this->get_parameter("over_exposure_threshold").as_double();
+
+          if (over_exposure_threshold < 255 && over_exposure_threshold > 0) {
+            int32_t over_exposure_dilation = this->get_parameter("over_exposure_dilation").as_int();
+            cv::Mat over_exposed = cv_image->image > over_exposure_threshold;
+            cv::Mat element = cv::getStructuringElement(
+              cv::MORPH_ELLIPSE,
+              cv::Size(2 * over_exposure_dilation + 1, 2 * over_exposure_dilation + 1),
+              cv::Point(over_exposure_dilation, over_exposure_dilation));
+            cv::dilate(over_exposed, over_exposed, element);
+
+            mask = mask_.clone();
+            mask.setTo(0, over_exposed);
+          } else {
+            mask = mask_;
+          }
+
+          swri_image_util::ContrastStretch(
+            this->get_parameter("bins").as_int(),
+            cv_image->image,
+            cv_image->image,
+            mask,
+            this->get_parameter("max_min").as_double(),
+            this->get_parameter("min_max").as_double());
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't stretch the contrast of a %s image: %s", image->encoding.c_str(), e.what());
+          return;
         }
-
-        cv::Mat mask;
-
-        double over_exposure_threshold = this->get_parameter("over_exposure_threshold").as_double();
-
-        if (over_exposure_threshold < 255 && over_exposure_threshold > 0) {
-          int32_t over_exposure_dilation = this->get_parameter("over_exposure_dilation").as_int();
-          cv::Mat over_exposed = cv_image->image > over_exposure_threshold;
-          cv::Mat element = cv::getStructuringElement(
-            cv::MORPH_ELLIPSE,
-            cv::Size(2 * over_exposure_dilation + 1, 2 * over_exposure_dilation + 1),
-            cv::Point(over_exposure_dilation, over_exposure_dilation));
-          cv::dilate(over_exposed, over_exposed, element);
-
-          mask = mask_.clone();
-          mask.setTo(0, over_exposed);
-        } else {
-          mask = mask_;
-        }
-
-        swri_image_util::ContrastStretch(
-          this->get_parameter("bins").as_int(),
-          cv_image->image,
-          cv_image->image,
-          mask,
-          this->get_parameter("max_min").as_double(),
-          this->get_parameter("min_max").as_double());
 
         image_pub_.publish(cv_image->toImageMsg());
       };

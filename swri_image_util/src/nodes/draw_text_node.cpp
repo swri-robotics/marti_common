@@ -26,6 +26,7 @@
 //
 // *****************************************************************************
 
+#include <exception>
 #include <functional>
 #include <memory>
 #include <string>
@@ -73,18 +74,26 @@ public:
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void
       {
-        cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
+        cv_bridge::CvImagePtr cv_image;
+        try {
+          cv_image = cv_bridge::toCvCopy(image);
 
-        cv::putText(
-          cv_image->image,
-          this->get_parameter("text").as_string(),
-          cv::Point(
-            this->get_parameter("offset_x").as_double(),
-            this->get_parameter("offset_y").as_double()),
-          cv::FONT_HERSHEY_SIMPLEX,
-          this->get_parameter("font_scale").as_double(),
-          cv::Scalar(255, 255, 255),
-          this->get_parameter("font_thickness").as_int());
+          cv::putText(
+            cv_image->image,
+            this->get_parameter("text").as_string(),
+            cv::Point(
+              this->get_parameter("offset_x").as_double(),
+              this->get_parameter("offset_y").as_double()),
+            cv::FONT_HERSHEY_SIMPLEX,
+            this->get_parameter("font_scale").as_double(),
+            cv::Scalar(255, 255, 255),
+            this->get_parameter("font_thickness").as_int());
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't draw text on a %s image: %s", image->encoding.c_str(), e.what());
+          return;
+        }
 
         image_pub_.publish(cv_image->toImageMsg());
       };

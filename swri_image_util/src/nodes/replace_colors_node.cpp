@@ -27,6 +27,7 @@
 // *****************************************************************************
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <map>
 #include <memory>
@@ -180,20 +181,28 @@ void ReplaceColorsNode::imageCallback(
     return;
   }
 
-  // Convert image data from ROS to OpenCV type
-  cv_bridge::CvImageConstPtr original_image = cv_bridge::toCvShare(image_msg);
+  cv::Mat modified_image;
+  try {
+    // Convert image data from ROS to OpenCV type
+    cv_bridge::CvImageConstPtr original_image = cv_bridge::toCvShare(image_msg);
 
-  // Allocate space for the modified image
-  cv::Mat modified_image = cv::Mat::zeros(
-    original_image->image.rows,
-    original_image->image.cols,
-    CV_8UC3);
+    // Allocate space for the modified image
+    modified_image = cv::Mat::zeros(
+      original_image->image.rows,
+      original_image->image.cols,
+      CV_8UC3);
 
-  // Do the actual color replacement
-  swri_image_util::replaceColors(
-    original_image->image,
-    color_lut_,
-    modified_image);
+    // Do the actual color replacement
+    swri_image_util::replaceColors(
+      original_image->image,
+      color_lut_,
+      modified_image);
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR_THROTTLE(
+      this->get_logger(), *this->get_clock(), 5000,
+      "Can't replace the colors of a %s image: %s", image_msg->encoding.c_str(), e.what());
+    return;
+  }
 
   // Copy results to output message and set up the header and encoding values
   cv_bridge::CvImagePtr output = std::make_shared<cv_bridge::CvImage>();

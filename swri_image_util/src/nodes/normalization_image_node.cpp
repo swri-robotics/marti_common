@@ -106,14 +106,21 @@ private:
         const int64_t num_to_skip =
           std::max<int64_t>(1, this->get_parameter("num_to_skip").as_int());
         if (raw_count_++ % num_to_skip == 0) {
+          cv::Mat image;
+          try {
+            image = cv_bridge::toCvCopy(*msg)->image;
+          } catch (const std::exception & e) {
+            RCLCPP_ERROR_THROTTLE(
+              this->get_logger(), *this->get_clock(), 5000,
+              "Can't use a %s image: %s", msg->encoding.c_str(), e.what());
+            return;
+          }
+
           image_count_++;
           RCLCPP_ERROR(
             this->get_logger(), "Got image %d of %ld",
             image_count_,
             max_num_to_average);
-
-          cv_bridge::CvImagePtr im_ptr = cv_bridge::toCvCopy(*msg);
-          cv::Mat image(im_ptr->image);
           image_array_.push_back(image);
           if (image_count_ >= max_num_to_average) {
             generate_and_write_image();
@@ -141,7 +148,15 @@ private:
 
   void generate_and_write_image()
   {
-    cv::Mat norm_im = swri_image_util::generate_normalization_image(image_array_);
+    cv::Mat norm_im;
+    try {
+      norm_im = swri_image_util::generate_normalization_image(image_array_);
+    } catch (const std::exception & e) {
+      // The images can't be averaged, such as if they have different sizes.
+      RCLCPP_ERROR(
+        this->get_logger(), "Failed to generate a normalization image: %s", e.what());
+      return;
+    }
     if (!norm_im.empty()) {
       std::string filename = this->get_parameter("filename").as_string();
       try {
