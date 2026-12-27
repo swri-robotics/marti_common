@@ -2,6 +2,34 @@
 Changelog for package swri_route_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
+* Switch headers to .hpp (`#998 <https://github.com/swri-robotics/marti_common/issues/998>`_)
+* Cleaning up copyrights, C++ target versions, and CMake target versions (`#997 <https://github.com/swri-robotics/marti_common/issues/997>`_)
+* Fix loading Interpolation1D from parameters (`#982 <https://github.com/swri-robotics/marti_common/issues/982>`_)
+* Handle failed interpolation when estimating curvature (`#951 <https://github.com/swri-robotics/marti_common/issues/951>`_)
+* Clear old points from reused outputs (`#950 <https://github.com/swri-robotics/marti_common/issues/950>`_)
+* Respect the window when choosing a segment in projectOntoRouteWindow (`#949 <https://github.com/swri-robotics/marti_common/issues/949>`_)
+* Initialize RoutePoint and DistanceReport (`#948 <https://github.com/swri-robotics/marti_common/issues/948>`_)
+* Fix the generateObstacleData declaration for obstacle arrays (`#946 <https://github.com/swri-robotics/marti_common/issues/946>`_)
+* Keep the distance when projecting onto the last route segment (`#944 <https://github.com/swri-robotics/marti_common/issues/944>`_)
+* Include obstacles with fewer than two polygon points (`#942 <https://github.com/swri-robotics/marti_common/issues/942>`_)
+* Fix the types and defaults of the obstacle speed parameters (`#941 <https://github.com/swri-robotics/marti_common/issues/941>`_)
+* Correcting vehicle dimensions for obstacle collision check (`#869 <https://github.com/swri-robotics/marti_common/issues/869>`_)
+* Making the fillOrientation() call more efficient (`#867 <https://github.com/swri-robotics/marti_common/issues/867>`_)
+* Fixing interpolation bug with last route position (`#857 <https://github.com/swri-robotics/marti_common/issues/857>`_)
+* Fixing issues identified by Include What You Use (`#853 <https://github.com/swri-robotics/marti_common/issues/853>`_)
+* Removing obsolete header (`#850 <https://github.com/swri-robotics/marti_common/issues/850>`_)
+* Updating documentation (`#838 <https://github.com/swri-robotics/marti_common/issues/838>`_)
+* Standardize BSD license headers and enable ament_copyright (`#824 <https://github.com/swri-robotics/marti_common/issues/824>`_)
+* Enable cppcheck (`#823 <https://github.com/swri-robotics/marti_common/issues/823>`_)
+* Enable cpplint (`#822 <https://github.com/swri-robotics/marti_common/issues/822>`_)
+* Reformat C++ with ament_uncrustify and enable uncrustify (`#821 <https://github.com/swri-robotics/marti_common/issues/821>`_)
+* Enable flake8 and pep257 (`#820 <https://github.com/swri-robotics/marti_common/issues/820>`_)
+* Add ament_lint_auto and pre-commit, enable xmllint and lint_cmake (`#819 <https://github.com/swri-robotics/marti_common/issues/819>`_)
+* Contributors: David Anthony
+
 3.12.0 (2026-09-20)
 -------------------
 * Clean up dependencies and narrow location where they are accessed (`#813 <https://github.com/swri-robotics/marti_common/issues/813>`_)

@@ -2,6 +2,47 @@
 Changelog for package swri_image_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
+* Improve the accuracy of PitchAndRollEstimator (`#1016 <https://github.com/swri-robotics/marti_common/issues/1016>`_)
+* Remove the EstimateNominalAngle() that never returned a result (`#1015 <https://github.com/swri-robotics/marti_common/issues/1015>`_)
+* Add the focal length to the image warping functions (`#1013 <https://github.com/swri-robotics/marti_common/issues/1013>`_)
+* Fix crash in WarpImage() for angles near the horizon (`#1010 <https://github.com/swri-robotics/marti_common/issues/1010>`_)
+* Fix crash for polygons with NaN coordinates (`#1008 <https://github.com/swri-robotics/marti_common/issues/1008>`_)
+* Fix division by zero in ContrastStretch() (`#1007 <https://github.com/swri-robotics/marti_common/issues/1007>`_)
+* Fix out of bounds accesses in NormalizeResponse() (`#1006 <https://github.com/swri-robotics/marti_common/issues/1006>`_)
+* Skip images that the image nodes can't read (`#1005 <https://github.com/swri-robotics/marti_common/issues/1005>`_)
+* Switch headers to .hpp (`#998 <https://github.com/swri-robotics/marti_common/issues/998>`_)
+* Cleaning up copyrights, C++ target versions, and CMake target versions (`#997 <https://github.com/swri-robotics/marti_common/issues/997>`_)
+* Fixing colors used to draw polygons (`#994 <https://github.com/swri-robotics/marti_common/issues/994>`_)
+* Fixing OpenCV compatibility problems (`#972 <https://github.com/swri-robotics/marti_common/issues/972>`_)
+* Validate input in the contrast and scale nodes (`#968 <https://github.com/swri-robotics/marti_common/issues/968>`_)
+* Fix the matrix indexing for point lists (`#967 <https://github.com/swri-robotics/marti_common/issues/967>`_)
+* Fix JetColorMap for ranges that do not start at 0 (`#966 <https://github.com/swri-robotics/marti_common/issues/966>`_)
+* Publish valid images from DummyImagePublishNode (`#965 <https://github.com/swri-robotics/marti_common/issues/965>`_)
+* Do not shut down the container from ImagePubNode (`#964 <https://github.com/swri-robotics/marti_common/issues/964>`_)
+* Fix options and error handling in NormalizationImageNode (`#963 <https://github.com/swri-robotics/marti_common/issues/963>`_)
+* Validate the polygon in DrawPolygonNode (`#961 <https://github.com/swri-robotics/marti_common/issues/961>`_)
+* Fixing swapped colors in ReplaceColorsNode (`#960 <https://github.com/swri-robotics/marti_common/issues/960>`_)
+* Draw crosshairs through the center of the image (`#959 <https://github.com/swri-robotics/marti_common/issues/959>`_)
+* Fix masking in BlendImagesNode (`#958 <https://github.com/swri-robotics/marti_common/issues/958>`_)
+* Allow ContrastStretch to run without a mask (`#956 <https://github.com/swri-robotics/marti_common/issues/956>`_)
+* Initialize the sum in generate_normalization_image (`#955 <https://github.com/swri-robotics/marti_common/issues/955>`_)
+* Check for a missing transform in PitchAndRollEstimator (`#954 <https://github.com/swri-robotics/marti_common/issues/954>`_)
+* Fix the buffer in PitchAndRollEstimatorQueue (`#953 <https://github.com/swri-robotics/marti_common/issues/953>`_)
+* Normalize response overflow (`#952 <https://github.com/swri-robotics/marti_common/issues/952>`_)
+* Fixing issues identified by Include What You Use (`#853 <https://github.com/swri-robotics/marti_common/issues/853>`_)
+* Fixing name NormalizeResponseNode is registered as (`#849 <https://github.com/swri-robotics/marti_common/issues/849>`_)
+* Updating documentation (`#838 <https://github.com/swri-robotics/marti_common/issues/838>`_)
+* Standardize BSD license headers and enable ament_copyright (`#824 <https://github.com/swri-robotics/marti_common/issues/824>`_)
+* Enable cppcheck (`#823 <https://github.com/swri-robotics/marti_common/issues/823>`_)
+* Enable cpplint (`#822 <https://github.com/swri-robotics/marti_common/issues/822>`_)
+* Reformat C++ with ament_uncrustify and enable uncrustify (`#821 <https://github.com/swri-robotics/marti_common/issues/821>`_)
+* Enable flake8 and pep257 (`#820 <https://github.com/swri-robotics/marti_common/issues/820>`_)
+* Add ament_lint_auto and pre-commit, enable xmllint and lint_cmake (`#819 <https://github.com/swri-robotics/marti_common/issues/819>`_)
+* Contributors: David Anthony
+
 3.12.0 (2026-09-20)
 -------------------
 * Refactoring to remove OpenCV's highgui from core system to prevent Qt5 from getting accidentally pulled into Qt6 systems (`#817 <https://github.com/swri-robotics/marti_common/issues/817>`_)

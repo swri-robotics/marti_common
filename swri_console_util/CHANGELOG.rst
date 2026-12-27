@@ -2,6 +2,24 @@
 Changelog for package swri_console_util
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Linting CHANGELOG (`#1017 <https://github.com/swri-robotics/marti_common/issues/1017>`_)
+* Limit numbers that don't fit in an integer (`#1011 <https://github.com/swri-robotics/marti_common/issues/1011>`_)
+* Switch headers to .hpp (`#998 <https://github.com/swri-robotics/marti_common/issues/998>`_)
+* Cleaning up copyrights, C++ target versions, and CMake target versions (`#997 <https://github.com/swri-robotics/marti_common/issues/997>`_)
+* Fix pausing and start times in ProgressBar (`#991 <https://github.com/swri-robotics/marti_common/issues/991>`_)
+* Fixing issues identified by Include What You Use (`#853 <https://github.com/swri-robotics/marti_common/issues/853>`_)
+* Updating documentation (`#838 <https://github.com/swri-robotics/marti_common/issues/838>`_)
+* Standardize BSD license headers and enable ament_copyright (`#824 <https://github.com/swri-robotics/marti_common/issues/824>`_)
+* Enable cppcheck (`#823 <https://github.com/swri-robotics/marti_common/issues/823>`_)
+* Enable cpplint (`#822 <https://github.com/swri-robotics/marti_common/issues/822>`_)
+* Reformat C++ with ament_uncrustify and enable uncrustify (`#821 <https://github.com/swri-robotics/marti_common/issues/821>`_)
+* Enable flake8 and pep257 (`#820 <https://github.com/swri-robotics/marti_common/issues/820>`_)
+* Add ament_lint_auto and pre-commit, enable xmllint and lint_cmake (`#819 <https://github.com/swri-robotics/marti_common/issues/819>`_)
+* Fixing maintainer email (`#828 <https://github.com/swri-robotics/marti_common/issues/828>`_)
+* Contributors: David Anthony
+
 3.12.0 (2026-09-20)
 -------------------
 * Cleaning up CMake code by updating versions, standards, scope, and dead code (`#811 <https://github.com/swri-robotics/marti_common/issues/811>`_)
