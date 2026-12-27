@@ -27,7 +27,9 @@
 // *****************************************************************************
 
 #include <filesystem>
+#include <cmath>
 #include <fstream>
+#include <limits>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -140,6 +142,49 @@ TEST(GeoreferenceTests, OneTiepointWithPixelScale)
   EXPECT_NO_THROW(georeference.GetPixel(500005.25, 2999989.75, column, row));
   EXPECT_EQ(110, column);
   EXPECT_EQ(220, row);
+}
+
+TEST(GeoreferenceTests, GetPixelLimitsPixelsThatAreTooFarFromTheImage)
+{
+  // Each pixel is a millionth of a degree, or about 10 cm.
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("far_pixel", "[0.000001, -0.000001]"));
+  ASSERT_TRUE(georeference.Load());
+
+  const int min = std::numeric_limits<int>::min();
+  const int max = std::numeric_limits<int>::max();
+  int column = 0;
+  int row = 0;
+
+  // These are as far as they can be without being limited.
+  georeference.GetPixel(500000.0 + 2000.0, 3000000.0 - 2000.0, column, row);
+  EXPECT_NEAR(2000000100.0, column, 1000.0);
+  EXPECT_NEAR(2000000200.0, row, 1000.0);
+  georeference.GetPixel(500000.0 - 2000.0, 3000000.0 + 2000.0, column, row);
+  EXPECT_NEAR(-1999999900.0, column, 1000.0);
+  EXPECT_NEAR(-1999999800.0, row, 1000.0);
+
+  for (const double distance : {2200.0, 1e6, 1e20}) {
+    georeference.GetPixel(500000.0 + distance, 3000000.0 - distance, column, row);
+    EXPECT_EQ(max, column) << distance;
+    EXPECT_EQ(max, row) << distance;
+    georeference.GetPixel(500000.0 - distance, 3000000.0 + distance, column, row);
+    EXPECT_EQ(min, column) << distance;
+    EXPECT_EQ(min, row) << distance;
+  }
+}
+
+TEST(GeoreferenceTests, GetPixelIsNotInTheImageForNaN)
+{
+  swri_transform_util::GeoReference georeference(
+    WriteOneTiepointGeo("nan_pixel", "[0.5, -0.5]"));
+  ASSERT_TRUE(georeference.Load());
+
+  int column = 0;
+  int row = 0;
+  georeference.GetPixel(std::nan(""), std::nan(""), column, row);
+  EXPECT_EQ(std::numeric_limits<int>::min(), column);
+  EXPECT_EQ(std::numeric_limits<int>::min(), row);
 }
 
 TEST(GeoreferenceTests, OneTiepointNeedsPixelScale)

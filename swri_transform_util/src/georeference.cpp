@@ -34,6 +34,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <system_error>
 
 #include <opencv2/calib3d.hpp>
@@ -44,6 +45,22 @@
 
 namespace swri_transform_util
 {
+namespace
+{
+/// Converts a position to a pixel, limiting it to the numbers that fit in an int.
+int ToPixel(double position)
+{
+  if (position >= std::numeric_limits<int>::max()) {
+    return std::numeric_limits<int>::max();
+  }
+  // This is also the result for NaN, which is not in the image.
+  if (!(position > std::numeric_limits<int>::min())) {
+    return std::numeric_limits<int>::min();
+  }
+  return static_cast<int>(position);
+}
+}  // namespace
+
 GeoReference::GeoReference(
   const std::string & path,
   const rclcpp::Logger logger)
@@ -304,8 +321,8 @@ void GeoReference::GetPixel(
 
   cv::transform(src, dst, inverse_transform_);
 
-  x_pixel = static_cast<int>(dst.at<cv::Vec2f>(0, 0)[0]);
-  y_pixel = static_cast<int>(dst.at<cv::Vec2f>(0, 0)[1]);
+  x_pixel = ToPixel(dst.at<cv::Vec2f>(0, 0)[0]);
+  y_pixel = ToPixel(dst.at<cv::Vec2f>(0, 0)[1]);
 }
 
 void GeoReference::Print()

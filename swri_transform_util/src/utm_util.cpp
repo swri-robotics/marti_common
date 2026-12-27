@@ -68,11 +68,13 @@ PJ * CreateNormalizedUtmTransform(int zone, bool south)
 
 uint32_t GetZone(double longitude)
 {
-  int32_t zone = static_cast<int32_t>((longitude + 180.0) / 6.0) + 1;
-  if (zone < 1) {zone = 1;}
-  if (zone > 60) {zone = 60;}
+  // Check the range first, because a number that is too large can't be converted
+  // to an integer. NaN is not in the range either.
+  const double zone = (longitude + 180.0) / 6.0;
+  if (!(zone >= 1.0)) {return 1;}
+  if (zone >= 59.0) {return 60;}
 
-  return static_cast<uint32_t>(zone);
+  return static_cast<uint32_t>(zone) + 1;
 }
 
 char GetBand(double latitude)

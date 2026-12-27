@@ -826,6 +826,58 @@ TEST(StatBuffer, ReportsTheVarianceOfIntegers)
   EXPECT_EQ(1, rounded.reportStd());
 }
 
+/// Loads the smallest and largest numbers, which have the largest standard deviation.
+template<class T>
+T LargestStandardDeviation(int count)
+{
+  smu::StatBuffer<T> buffer(count);
+  for (int i = 0; i < count; ++i) {
+    buffer.load(i % 2 == 0 ? std::numeric_limits<T>::min() : std::numeric_limits<T>::max());
+  }
+  EXPECT_TRUE(buffer.UpdateStats());
+  return buffer.reportStd();
+}
+
+TEST(StatBuffer, LimitsStandardDeviationsThatDoNotFit)
+{
+  // The standard deviation of these is up to 1.41 times the largest number.
+  for (const int count : {2, 4, 30}) {
+    SCOPED_TRACE(count);
+    EXPECT_EQ(127, LargestStandardDeviation<int8_t>(count));
+    EXPECT_EQ(32767, LargestStandardDeviation<int16_t>(count));
+  }
+  const int max = std::numeric_limits<int>::max();
+  for (const int count : {2, 4, 30}) {
+    // The sum of the squares of these doesn't fit in 64 bits.
+    EXPECT_EQ(max, LargestStandardDeviation<int>(count)) << count;
+  }
+
+  // Those of unsigned numbers always fit.
+  EXPECT_EQ(180, LargestStandardDeviation<uint8_t>(2));
+  EXPECT_EQ(46340, LargestStandardDeviation<uint16_t>(2));
+}
+
+TEST(StatBuffer, LimitsVariancesThatDoNotFit)
+{
+  smu::StatBuffer<int16_t> buffer(2);
+  buffer.load(-200);
+  buffer.load(200);
+  ASSERT_TRUE(buffer.UpdateStats());
+  // This is 80000, and its square root is 282.8.
+  EXPECT_EQ(32767, buffer.reportVar());
+  EXPECT_EQ(282, buffer.reportStd());
+
+  // The largest difference doesn't fit in 32 bits, and its square in 63 bits.
+  smu::StatBuffer<int> skewed(32);
+  skewed.load(std::numeric_limits<int>::max());
+  for (int i = 0; i < 31; ++i) {
+    skewed.load(std::numeric_limits<int>::min());
+  }
+  ASSERT_TRUE(skewed.UpdateStats());
+  EXPECT_EQ(std::numeric_limits<int>::max(), skewed.reportVar());
+  EXPECT_NEAR(4294967295.0 / std::sqrt(32.0), skewed.reportStd(), 1.0);
+}
+
 TEST(StatBuffer, HandlesValuesThatAreNotNumbers)
 {
   const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -1035,10 +1087,9 @@ TYPED_TEST(StatBufferTypes, MatchesASimpleCalculation)
       this->ExpectNear(expected.min, buffer.reportMin());
       this->ExpectNear(expected.max, buffer.reportMax());
       this->ExpectNear(expected.median, buffer.reportMedian());
-      if (sizeof(TypeParam) > 2) {
-        // The variance might not fit in the smaller types.
-        this->ExpectNear(expected.variance, buffer.reportVar());
-      }
+      // The variance might not fit in the smaller types.
+      const double largest = static_cast<double>(std::numeric_limits<TypeParam>::max());
+      this->ExpectNear(std::min(expected.variance, largest), buffer.reportVar());
       this->ExpectNear(this->Round(std::sqrt(expected.variance)), buffer.reportStd());
 
       const int count = 1 + random(max_size);

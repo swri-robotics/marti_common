@@ -64,6 +64,12 @@ public:
   void CheckForPause();
   signed char ReadCharFromStdin();
 
+  /**
+   * Formats a time, such as 01:02:03h.
+   *
+   * The number of days is limited to the largest int, which is about 5.9 million
+   * years.
+   */
   static std::string GetTimeString(double seconds);
   static std::string IntToString(int64_t i, int width = 0);
 

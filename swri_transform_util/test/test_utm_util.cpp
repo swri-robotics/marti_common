@@ -46,6 +46,24 @@ TEST(UtmUtilTests, GetZone)
   EXPECT_EQ(54, swri_transform_util::GetZone(138.530556));   // ADL
 }
 
+TEST(UtmUtilTests, GetZoneLimitsLongitudesThatAreOutOfRange)
+{
+  EXPECT_EQ(1, swri_transform_util::GetZone(-180.0));
+  EXPECT_EQ(1, swri_transform_util::GetZone(-174.001));
+  EXPECT_EQ(2, swri_transform_util::GetZone(-174.0));
+  EXPECT_EQ(59, swri_transform_util::GetZone(173.999));
+  EXPECT_EQ(60, swri_transform_util::GetZone(174.0));
+  EXPECT_EQ(60, swri_transform_util::GetZone(180.0));
+
+  // The largest of these don't fit in an integer.
+  const double infinity = std::numeric_limits<double>::infinity();
+  for (const double longitude : {186.0, 1000.0, 1e9, 1.3e10, 1e300, infinity}) {
+    EXPECT_EQ(60, swri_transform_util::GetZone(longitude)) << longitude;
+    EXPECT_EQ(1, swri_transform_util::GetZone(-longitude)) << -longitude;
+  }
+  EXPECT_EQ(1, swri_transform_util::GetZone(std::numeric_limits<double>::quiet_NaN()));
+}
+
 TEST(UtmUtilTests, GetBand)
 {
   EXPECT_EQ('S', swri_transform_util::GetBand(33.9425));     // LAX

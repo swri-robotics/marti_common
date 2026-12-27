@@ -31,9 +31,12 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 
 namespace swri_console_util
@@ -42,6 +45,9 @@ namespace
 {
 /// How often to check if ROS has shut down while waiting to be resumed.
 constexpr std::chrono::milliseconds kPausedTimeout(100);
+
+/// The longest time that can be shown, because the number of days is an int.
+constexpr double kMaxSeconds = std::numeric_limits<int>::max() * 86400.0;
 }  // namespace
 
 ProgressBar::ProgressBar()
@@ -198,6 +204,11 @@ void ProgressBar::RestoreTerminal()
 
 std::string ProgressBar::GetTimeString(double seconds)
 {
+  if (std::isnan(seconds)) {
+    return "NaN";
+  }
+  seconds = std::clamp(seconds, -kMaxSeconds, kMaxSeconds);
+
   int days = static_cast<int>(seconds / 86400.0);
   seconds -= days * 86400.0;
 
