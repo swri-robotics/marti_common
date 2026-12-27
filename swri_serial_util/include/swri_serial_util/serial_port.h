@@ -73,6 +73,7 @@ struct SerialConfig
   int32_t data_bits;
   int32_t stop_bits;
   Parity parity;
+  /// Use hardware (RTS/CTS) flow control. Software flow control is never used.
   bool flow_control;
   bool low_latency_mode;
   bool writable;
