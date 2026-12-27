@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-# Copyright (c) 2017, Southwest Research Institute® (SwRI®)
+# Copyright (c) 2017-2026, Southwest Research Institute® (SwRI®)
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are met:
 #
