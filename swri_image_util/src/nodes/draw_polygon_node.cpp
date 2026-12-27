@@ -31,6 +31,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -46,10 +47,94 @@
 #include <rcl_interfaces/msg/parameter_descriptor.hpp>
 #include <rcl_interfaces/msg/parameter_type.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
 namespace swri_image_util
 {
+namespace
+{
+/// Returns the value of each channel for an opaque color in an image, or throws
+/// an exception if the encoding isn't supported.
+cv::Scalar ChannelValues(const cv_bridge::CvImage & image, double r, double g, double b)
+{
+  namespace enc = sensor_msgs::image_encodings;
+
+  const std::string & encoding = image.encoding;
+  const int channels = image.image.channels();
+  // The NV formats have the color after the brightness of the whole image. Some
+  // versions of ROS don't have constants for all of them.
+  if (encoding == "nv12" || encoding == "nv21" || encoding == "nv24" ||
+    channels == 2 || channels > 4)
+  {
+    throw std::runtime_error("The encoding is not supported");
+  }
+
+  if (channels == 1) {
+    // Convert a single pixel. OpenCV can only convert these types, and it rounds
+    // each of them differently, so use the type of the image if possible.
+    const int image_depth = image.image.depth();
+    const int depth = image_depth == CV_8U || image_depth == CV_16U ? image_depth : CV_32F;
+    const cv::Mat color(1, 1, CV_MAKETYPE(depth, 3), cv::Scalar(b, g, r));
+    cv::Mat gray;
+    cv::cvtColor(color, gray, cv::COLOR_BGR2GRAY);
+    return cv::mean(gray);
+  }
+
+  double alpha = 0;
+  if (enc::hasAlpha(encoding)) {
+    alpha = enc::bitDepth(encoding) == 16 ? 65535 : 255;
+  }
+
+  if (encoding == enc::RGB8 || encoding == enc::RGBA8 ||
+    encoding == enc::RGB16 || encoding == enc::RGBA16)
+  {
+    return cv::Scalar(r, g, b, alpha);
+  }
+  return cv::Scalar(b, g, r, alpha);
+}
+
+/// Returns the pixels to repeat to fill an image with a color, or an empty matrix
+/// if the encoding uses the same values for every pixel.
+cv::Mat PixelPattern(const cv_bridge::CvImage & image, double r, double g, double b)
+{
+  namespace enc = sensor_msgs::image_encodings;
+
+  const std::string & encoding = image.encoding;
+  if (enc::isBayer(encoding)) {
+    // The encoding has the color of each pixel in two rows, such as bayer_rggb8.
+    const size_t first = std::string("bayer_").size();
+    cv::Mat_<double> pattern(2, 2);
+    for (int i = 0; i < 4; ++i) {
+      const char color = encoding.at(first + i);
+      pattern(i / 2, i % 2) = color == 'r' ? r : (color == 'g' ? g : b);
+    }
+    cv::Mat converted;
+    pattern.convertTo(converted, image.image.type());
+    return converted;
+  }
+
+  const bool uyvy = encoding == enc::YUV422;
+  if (uyvy || encoding == enc::YUV422_YUY2) {
+    // This makes two rows of Y, and then a row with U and V.
+    cv::Mat yuv;
+    cv::cvtColor(
+      cv::Mat(2, 2, CV_8UC3, cv::Scalar(b, g, r)), yuv, cv::COLOR_BGR2YUV_I420);
+    const uchar y = yuv.at<uchar>(0, 0);
+    const uchar u = yuv.at<uchar>(2, 0);
+    const uchar v = yuv.at<uchar>(2, 1);
+
+    // Each pair of pixels shares U and V.
+    cv::Mat_<cv::Vec2b> pattern(1, 2);
+    pattern(0, 0) = uyvy ? cv::Vec2b(u, y) : cv::Vec2b(y, u);
+    pattern(0, 1) = uyvy ? cv::Vec2b(v, y) : cv::Vec2b(y, v);
+    return pattern;
+  }
+
+  return cv::Mat();
+}
+}  // namespace
+
 class DrawPolygonNode : public rclcpp::Node
 {
 public:
@@ -108,28 +193,44 @@ public:
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void
       {
-        cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
-
         const cv::Point * points[1] = {&polygon_[0]};
         int count = polygon_.size();
 
         auto params = this->get_parameters(std::vector<std::string>{"thickness", "r", "g", "b"});
+        const int thickness = params.at(0).as_int();
+        const double r = params.at(1).as_int();
+        const double g = params.at(2).as_int();
+        const double b = params.at(3).as_int();
 
-        if (params.at(0).as_int() < 1) {
-          cv::fillPoly(
-            cv_image->image, points, &count, 1,
-            cv::Scalar(
-              params.at(3).as_int(),
-              params.at(2).as_int(),
-              params.at(1).as_int()));
-        } else {
-          cv::polylines(
-            cv_image->image, points, &count, 1, true,
-            cv::Scalar(
-              params.at(3).as_int(),
-              params.at(2).as_int(),
-              params.at(1).as_int()),
-            params.at(0).as_int());
+        const auto draw = [&](cv::Mat & output, const cv::Scalar & color) {
+            if (thickness < 1) {
+              cv::fillPoly(output, points, &count, 1, color);
+            } else {
+              cv::polylines(output, points, &count, 1, true, color, thickness);
+            }
+          };
+
+        cv_bridge::CvImagePtr cv_image;
+        try {
+          cv_image = cv_bridge::toCvCopy(image);
+          cv::Mat & output = cv_image->image;
+          const cv::Mat pattern = PixelPattern(*cv_image, r, g, b);
+          if (pattern.empty()) {
+            draw(output, ChannelValues(*cv_image, r, g, b));
+          } else {
+            cv::Mat mask = cv::Mat::zeros(output.size(), CV_8UC1);
+            draw(mask, cv::Scalar(255));
+            // Repeat the pattern enough to cover images with an odd size.
+            cv::Mat colors;
+            cv::repeat(
+              pattern, output.rows / pattern.rows + 1, output.cols / pattern.cols + 1, colors);
+            colors(cv::Rect(0, 0, output.cols, output.rows)).copyTo(output, mask);
+          }
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't draw on a %s image: %s", image->encoding.c_str(), e.what());
+          return;
         }
 
         image_pub_.publish(cv_image->toImageMsg());
