@@ -2,7 +2,9 @@ cmake_minimum_required(VERSION 3.14.4)
 
 project(swri_geometry_util)
 
-set(CMAKE_CXX_STANDARD 17)
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
