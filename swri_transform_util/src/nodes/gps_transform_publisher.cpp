@@ -44,11 +44,11 @@
 #include <tf2_ros/transform_broadcaster.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
-#include "swri_math_util/constants.h"
-#include "swri_math_util/trig_util.h"
-#include "swri_transform_util/frames.h"
-#include "swri_transform_util/transform.h"
-#include "swri_transform_util/transform_manager.h"
+#include "swri_math_util/constants.hpp"
+#include "swri_math_util/trig_util.hpp"
+#include "swri_transform_util/frames.hpp"
+#include "swri_transform_util/transform.hpp"
+#include "swri_transform_util/transform_manager.hpp"
 
 namespace swri_transform_util
 {

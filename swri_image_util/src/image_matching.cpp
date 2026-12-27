@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_image_util/image_matching.h"
+#include "swri_image_util/image_matching.hpp"
 
 #include <vector>
 

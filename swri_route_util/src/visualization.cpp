@@ -25,7 +25,7 @@
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // *****************************************************************************
-#include "swri_route_util/visualization.h"
+#include "swri_route_util/visualization.hpp"
 
 #include <chrono>
 #include <string>
@@ -44,9 +44,9 @@
 #include <visualization_msgs/msg/marker.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
-#include "swri_route_util/route.h"
-#include "swri_route_util/route_point.h"
-#include "swri_route_util/util.h"
+#include "swri_route_util/route.hpp"
+#include "swri_route_util/route_point.hpp"
+#include "swri_route_util/util.hpp"
 
 namespace swri_route_util
 {

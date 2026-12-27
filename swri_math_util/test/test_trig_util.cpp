@@ -32,8 +32,8 @@
 
 #include "gtest/gtest.h"
 
-#include "swri_math_util/constants.h"
-#include "swri_math_util/trig_util.h"
+#include "swri_math_util/constants.hpp"
+#include "swri_math_util/trig_util.hpp"
 
 TEST(TrigUtilTests, WrapRadians)
 {

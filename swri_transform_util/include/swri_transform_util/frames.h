@@ -29,34 +29,9 @@
 #ifndef SWRI_TRANSFORM_UTIL__FRAMES_H_
 #define SWRI_TRANSFORM_UTIL__FRAMES_H_
 
-#include <string>
+#warning swri_transform_util/frames.h is deprecated and will be removed in a \
+  future release. Include swri_transform_util/frames.hpp instead.
 
-namespace swri_transform_util
-{
-/**
-   * Special frame id for data defined in the WGS84 lat/lon coordinate system.
-   */
-static const std::string _wgs84_frame = "wgs84";  // NOLINT(runtime/string)
-
-/**
-   * Special frame id for data defined in the UTM coordinate system.
-   *
-   * The zone is assumed to be the same as the LocalXY origin of the system.
-   * Because of this zone transitions are not supported.
-   */
-static const std::string _utm_frame = "utm";  // NOLINT(runtime/string)
-
-/**
-   * Special frame id for data defined a LocalXY coordinate system.
-   *
-   * Dependent on the LocalXY origin of the system.
-   */
-static const std::string _local_xy_frame = "local_xy";  // NOLINT(runtime/string)
-
-/**
-   * Special frame id used internally to denote frames that are part of the ROS TF tree
-   */
-static const std::string _tf_frame = "tf";  // NOLINT(runtime/string)
-}  // namespace swri_transform_util
+#include "swri_transform_util/frames.hpp"
 
 #endif  // SWRI_TRANSFORM_UTIL__FRAMES_H_

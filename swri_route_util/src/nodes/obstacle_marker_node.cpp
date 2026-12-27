@@ -37,7 +37,7 @@
 #include <visualization_msgs/msg/marker.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 
-#include "swri_route_util/visualization.h"
+#include "swri_route_util/visualization.hpp"
 
 namespace swri_route_util
 {

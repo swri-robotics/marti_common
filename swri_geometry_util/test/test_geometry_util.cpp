@@ -35,7 +35,7 @@
 #include <opencv2/core.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
-#include "swri_geometry_util/geometry_util.h"
+#include "swri_geometry_util/geometry_util.hpp"
 
 namespace
 {

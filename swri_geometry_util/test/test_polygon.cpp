@@ -31,7 +31,7 @@
 
 #include "gtest/gtest.h"
 
-#include "swri_geometry_util/polygon.h"
+#include "swri_geometry_util/polygon.hpp"
 
 namespace sgu = swri_geometry_util;
 

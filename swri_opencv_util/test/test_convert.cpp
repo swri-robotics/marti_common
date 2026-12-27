@@ -30,7 +30,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_opencv_util/convert.h"
+#include "swri_opencv_util/convert.hpp"
 
 namespace sou = swri_opencv_util;
 

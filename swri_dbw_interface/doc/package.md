@@ -67,7 +67,7 @@ The following conventions keep DBW implementations consistent across platforms:
 
 5. Prefer strings (with shared constants) over integer enumerations so topics
    are easy to inspect with `ros2 topic echo`. Shared constants are defined in
-   [device_states.h](../include/swri_dbw_interface/device_states.h).
+   [device_states.hpp](../include/swri_dbw_interface/device_states.hpp).
 
 6. For axes that change infrequently (for example, transmission), publish the
    feedback topic with transient local durability QoS. Publish whenever the
@@ -223,7 +223,7 @@ The transmission interface has two main topics for control and one for health:
   publication) — Current state of the transmission. `SLOW/ONCHANGE`.
 
 Common transmission range values are defined as constants in
-[swri_dbw_interface/device_states.h](../include/swri_dbw_interface/device_states.h):
+[swri_dbw_interface/device_states.hpp](../include/swri_dbw_interface/device_states.hpp):
 
 - `TRANSMISSION_PARK` = `"park"`
 - `TRANSMISSION_REVERSE` = `"reverse"`
@@ -271,7 +271,7 @@ health:
   publication) — Current state of the turn signals. `SLOW/ONCHANGE`.
 
 Common turn signal values are defined as constants in
-[swri_dbw_interface/device_states.h](../include/swri_dbw_interface/device_states.h):
+[swri_dbw_interface/device_states.hpp](../include/swri_dbw_interface/device_states.hpp):
 
 - `TURN_SIGNAL_NONE` = `"none"`
 - `TURN_SIGNAL_LEFT` = `"left"`

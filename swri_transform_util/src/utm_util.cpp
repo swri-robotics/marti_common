@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_transform_util/utm_util.h"
+#include "swri_transform_util/utm_util.hpp"
 
 #include <cmath>
 #include <cstdio>

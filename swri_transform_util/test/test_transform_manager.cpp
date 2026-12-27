@@ -44,9 +44,9 @@
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_listener.hpp>
 
-#include "swri_transform_util/frames.h"
-#include "swri_transform_util/transform.h"
-#include "swri_transform_util/transform_manager.h"
+#include "swri_transform_util/frames.hpp"
+#include "swri_transform_util/transform.hpp"
+#include "swri_transform_util/transform_manager.hpp"
 
 static std::shared_ptr<rclcpp::Node> _node;
 static std::shared_ptr<tf2_ros::TransformListener> _tf_listener;

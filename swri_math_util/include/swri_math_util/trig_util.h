@@ -29,37 +29,9 @@
 #ifndef SWRI_MATH_UTIL__TRIG_UTIL_H_
 #define SWRI_MATH_UTIL__TRIG_UTIL_H_
 
-namespace swri_math_util
-{
-/**
-   * Normalize an angle to be within a 2pi range centered at a given value.
-   *
-   * @param[in]:  angle   The input angle in radians.
-   * @param[in]:  center  The center of the range in radians.
-   *
-   * @returns An equivalent angle in the desired range, or NaN if the angle or the
-   *          center isn't finite.
-   */
-double WrapRadians(double angle, double center);
+#warning swri_math_util/trig_util.h is deprecated and will be removed in a \
+  future release. Include swri_math_util/trig_util.hpp instead.
 
-/**
-   * Convert radians to degrees.
-   *
-   * @param[in] degrees Input angle.
-
-   *
-   * @return The angle in radians.
-   */
-double ToRadians(double degrees);
-
-/**
-   * Convert degrees to radians.
-   *
-   * @param[in] radians Input angle.
-   *
-   * @return The angle in degrees.
-   */
-double ToDegrees(double radians);
-}  // namespace swri_math_util
+#include "swri_math_util/trig_util.hpp"
 
 #endif  // SWRI_MATH_UTIL__TRIG_UTIL_H_

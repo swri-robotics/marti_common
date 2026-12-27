@@ -33,8 +33,8 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "swri_math_util/random.h"
-#include "swri_math_util/ransac.h"
+#include "swri_math_util/random.hpp"
+#include "swri_math_util/ransac.hpp"
 
 namespace smu = swri_math_util;
 

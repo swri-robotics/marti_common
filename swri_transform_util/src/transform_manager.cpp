@@ -27,7 +27,7 @@
 // *****************************************************************************
 
 
-#include "swri_transform_util/transform_manager.h"
+#include "swri_transform_util/transform_manager.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -46,15 +46,15 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tf2_ros/buffer.hpp>
 
-#include "swri_transform_util/frames.h"
-#include "swri_transform_util/local_xy_util.h"
-#include "swri_transform_util/transform.h"
-#include "swri_transform_util/transform_util.h"
-#include "swri_transform_util/transformer.h"
-#include "swri_transform_util/utm_transformer.h"
-#include "swri_transform_util/wgs84_transformer.h"
+#include "swri_transform_util/frames.hpp"
+#include "swri_transform_util/local_xy_util.hpp"
+#include "swri_transform_util/transform.hpp"
+#include "swri_transform_util/transform_util.hpp"
+#include "swri_transform_util/transformer.hpp"
+#include "swri_transform_util/utm_transformer.hpp"
+#include "swri_transform_util/wgs84_transformer.hpp"
 
-#include "log_util.h"  // NOLINT(build/include_subdir)
+#include "log_util.hpp"  // NOLINT(build/include_subdir)
 
 namespace swri_transform_util
 {

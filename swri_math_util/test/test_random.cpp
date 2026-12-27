@@ -36,7 +36,7 @@
 
 #include "gtest/gtest.h"
 
-#include "swri_math_util/random.h"
+#include "swri_math_util/random.hpp"
 
 TEST(RandomTests, GetUniformRandomSample)
 {

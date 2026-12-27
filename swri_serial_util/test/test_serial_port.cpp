@@ -37,7 +37,7 @@
 #include <vector>
 
 #include "gtest/gtest.h"
-#include "swri_serial_util/serial_port.h"
+#include "swri_serial_util/serial_port.hpp"
 
 namespace
 {

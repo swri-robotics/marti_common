@@ -49,7 +49,7 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/msg/image.hpp>
 
-#include "swri_opencv_util/blend.h"
+#include "swri_opencv_util/blend.hpp"
 
 namespace swri_image_util
 {

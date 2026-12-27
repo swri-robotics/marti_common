@@ -25,7 +25,7 @@
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // *****************************************************************************
-#include "swri_route_util/route_speeds.h"
+#include "swri_route_util/route_speeds.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -45,11 +45,11 @@
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 
-#include "swri_geometry_util/geometry_util.h"
-#include "swri_math_util/interpolation_1d.h"
-#include "swri_route_util/route_point.h"
-#include "swri_route_util/util.h"
-#include "swri_transform_util/transform.h"
+#include "swri_geometry_util/geometry_util.hpp"
+#include "swri_math_util/interpolation_1d.hpp"
+#include "swri_route_util/route_point.hpp"
+#include "swri_route_util/util.hpp"
+#include "swri_transform_util/transform.hpp"
 
 namespace smu = swri_math_util;
 namespace stu = swri_transform_util;

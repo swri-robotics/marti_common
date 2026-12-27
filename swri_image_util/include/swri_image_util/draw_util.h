@@ -29,71 +29,9 @@
 #ifndef SWRI_IMAGE_UTIL__DRAW_UTIL_H_
 #define SWRI_IMAGE_UTIL__DRAW_UTIL_H_
 
-#include <cstdint>
-#include <string>
+#warning swri_image_util/draw_util.h is deprecated and will be removed in a \
+  future release. Include swri_image_util/draw_util.hpp instead.
 
-#include <opencv2/core.hpp>
-
-namespace swri_image_util
-{
-void RandomColor(int32_t seed, double & r, double & g, double & b);
-
-/**
-   * @brief Map a scalar value to a color gradient.
-   *
-   * Return a color gradient RGB value by mapping an input value to a specified
-   * scale.
-   *
-   * @param[out] r Red channel of the output gradient color.
-   * @param[out] g Green channel of the output gradient color.
-   * @param[out] b Blue channel of the output gradient color.
-   * @param[in] value The input value to be mapped to a color.
-   * @param[in] min The minimum value on the gradient scale.
-   * @param[in] max The maximum value on the gradient scale.
-   */
-void JetColorMap(
-  unsigned char & r,
-  unsigned char & g,
-  unsigned char & b,
-  float value,
-  float min,
-  float max);
-
-// DrawOverlap() and the DrawMatches() overloads that take a window title show
-// their result with HighGUI.  They are implemented in
-// swri_image_util::swri_image_util_display, not swri_image_util.
-void DrawOverlap(
-  const std::string & title,
-  const cv::Mat & image1,
-  const cv::Mat & image2,
-  const cv::Mat & transform);
-
-void DrawMatches(
-  cv::Mat & image_out,
-  const cv::Mat image1,
-  const cv::Mat image2,
-  const cv::Mat points1,
-  const cv::Mat points2,
-  const cv::Scalar & color = cv::Scalar::all(-1),
-  bool draw_image_borders = false);
-
-void DrawMatches(
-  const std::string & title,
-  const cv::Mat image1,
-  const cv::Mat image2,
-  const cv::Mat points1,
-  const cv::Mat points2,
-  const cv::Scalar & color = cv::Scalar::all(-1),
-  bool draw_image_borders = false);
-
-void DrawMatches(
-  const std::string & title,
-  const cv::Mat image,
-  const cv::Mat points1,
-  const cv::Mat points2,
-  const cv::Scalar & color1,
-  const cv::Scalar & color2,
-  bool draw_image_borders = false);
-}  // namespace swri_image_util
+#include "swri_image_util/draw_util.hpp"
 
 #endif  // SWRI_IMAGE_UTIL__DRAW_UTIL_H_

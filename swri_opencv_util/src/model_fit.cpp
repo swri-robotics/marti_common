@@ -26,10 +26,10 @@
 //
 // *****************************************************************************
 
-#include "swri_opencv_util/model_fit.h"
+#include "swri_opencv_util/model_fit.hpp"
 
-#include "swri_math_util/random.h"
-#include "swri_math_util/ransac.h"
+#include "swri_math_util/random.hpp"
+#include "swri_math_util/ransac.hpp"
 
 namespace swri_opencv_util
 {

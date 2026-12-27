@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_math_util/ransac.h"
+#include "swri_math_util/ransac.hpp"
 
 namespace swri_math_util
 {

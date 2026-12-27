@@ -29,20 +29,9 @@
 #ifndef SWRI_OPENCV_UTIL__SHOW_H_
 #define SWRI_OPENCV_UTIL__SHOW_H_
 
-#include <string>
+#warning swri_opencv_util/show.h is deprecated and will be removed in a \
+  future release. Include swri_opencv_util/show.hpp instead.
 
-#include <opencv2/core.hpp>
-
-namespace swri_opencv_util
-{
-// Implemented in swri_opencv_util::swri_opencv_util_show, which links
-// HighGUI; the core swri_opencv_util library does not.
-void ShowScaled(
-  const std::string & name,
-  const cv::Mat & mat,
-  const cv::Mat & mask = cv::Mat(),
-  double a = -1.0,     // assume auto-scaling
-  double b = 0.0);
-}  // namespace swri_opencv_util
+#include "swri_opencv_util/show.hpp"
 
 #endif  // SWRI_OPENCV_UTIL__SHOW_H_

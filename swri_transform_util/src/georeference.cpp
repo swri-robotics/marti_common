@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_transform_util/georeference.h"
+#include "swri_transform_util/georeference.hpp"
 
 // C++ standard libraries
 #include <cmath>

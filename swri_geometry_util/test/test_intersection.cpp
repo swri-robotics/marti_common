@@ -34,7 +34,7 @@
 
 #include <opencv2/core.hpp>
 
-#include "swri_geometry_util/intersection.h"
+#include "swri_geometry_util/intersection.hpp"
 
 TEST(IntersectionTests, Intersects_0)
 {

@@ -27,13 +27,13 @@ target_link_libraries(my_target PRIVATE swri_image_util::swri_image_util_display
 
 ### Public Headers
 
-- `swri_image_util/draw_util.h`: drawing helpers for keypoints, matches, and image overlap.
-- `swri_image_util/geometry_util.h`: bounding boxes, image-space geometry, and pitch/roll estimation.
-- `swri_image_util/image_matching.h`: feature matching utilities.
-- `swri_image_util/image_normalization.h`: contrast stretching and response normalization.
-- `swri_image_util/image_warp_util.h`: homography/affine image warping helpers.
-- `swri_image_util/replace_colors.h`: grayscale-to-RGB colormap and discrete lookup-table replacement.
-- `swri_image_util/rolling_normalization.h`: rolling image normalization filter.
+- `swri_image_util/draw_util.hpp`: drawing helpers for keypoints, matches, and image overlap.
+- `swri_image_util/geometry_util.hpp`: bounding boxes, image-space geometry, and pitch/roll estimation.
+- `swri_image_util/image_matching.hpp`: feature matching utilities.
+- `swri_image_util/image_normalization.hpp`: contrast stretching and response normalization.
+- `swri_image_util/image_warp_util.hpp`: homography/affine image warping helpers.
+- `swri_image_util/replace_colors.hpp`: grayscale-to-RGB colormap and discrete lookup-table replacement.
+- `swri_image_util/rolling_normalization.hpp`: rolling image normalization filter.
 
 ## Composable Nodes
 

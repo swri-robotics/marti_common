@@ -29,88 +29,9 @@
 #ifndef SWRI_MATH_UTIL__RANDOM_H_
 #define SWRI_MATH_UTIL__RANDOM_H_
 
-#include <cstdint>
-#include <memory>
-#include <mutex>
-#include <random>
-#include <vector>
+#warning swri_math_util/random.h is deprecated and will be removed in a \
+  future release. Include swri_math_util/random.hpp instead.
 
-namespace swri_math_util
-{
-class RandomGenerator
-{
-public:
-  explicit RandomGenerator(int32_t seed = -1);
-
-  void GetUniformRandomSample(
-    int32_t min,
-    int32_t max,
-    int32_t count,
-    std::vector<int32_t> & sample);
-
-private:
-  std::random_device seed_;
-  std::mt19937 rng_;
-  std::mutex mutex_;
-};
-typedef std::shared_ptr<RandomGenerator> RandomGeneratorPtr;
-
-/**
-   * Gets a uniform random sample of integers without repeats for a given range.
-   *
-   * The number of samples should be much smaller than the number of possible
-   * values in the range for optimal performance.
-   *
-   * This function depends on a random number generator (RNG) being provided,
-   * which generally aren't thread safe.  It is recommended that a
-   * multi-threaded application create a seperate RNGs for each thread.
-   *
-   * param[in]   rng     The random number generator.
-   * param[in]   min     The minimum of the range (inclusive).
-   * param[in]   max     The maximum of the range (inclusive).
-   * param[in]   count   The sample size.
-   * param[out]  sample  The sample.
-   */
-template<class RNG>
-void GetUniformRandomSample(
-  RNG & rng,
-  int32_t min,
-  int32_t max,
-  int32_t count,
-  std::vector<int32_t> & sample)
-{
-  sample.clear();
-  if (count < 0) {
-    return;
-  }
-
-  if (min > max) {
-    int32_t tmp = min;
-    min = max;
-    max = tmp;
-  }
-
-  // A range of 32 bit integers can have more than 2^31 values in it.
-  const int64_t range = static_cast<int64_t>(max) - min + 1;
-  if (count > range) {
-    count = static_cast<int32_t>(range);
-  }
-
-  sample.resize(count);
-
-  std::uniform_int_distribution<> dist(min, max);
-  for (int32_t i = 0; i < count; i++) {
-    bool has_sample = false;
-    while (!has_sample) {
-      sample[i] = dist(rng);
-      int32_t j;
-      for (j = 0; j < i; j++) {
-        if (sample[i] == sample[j]) {break;}
-      }
-      has_sample = j == i;
-    }
-  }
-}
-}  // namespace swri_math_util
+#include "swri_math_util/random.hpp"
 
 #endif  // SWRI_MATH_UTIL__RANDOM_H_

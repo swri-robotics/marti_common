@@ -32,7 +32,7 @@
  *      Author: kkozak
  */
 
-#include "swri_image_util/image_normalization.h"
+#include "swri_image_util/image_normalization.hpp"
 
 #include <sys/types.h>
 

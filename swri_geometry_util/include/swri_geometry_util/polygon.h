@@ -29,56 +29,9 @@
 #ifndef SWRI_GEOMETRY_UTIL__POLYGON_H_
 #define SWRI_GEOMETRY_UTIL__POLYGON_H_
 
-#ifndef DEG_TO_RAD
-#define DEG_TO_RAD 0.0174532925
-#endif
+#warning swri_geometry_util/polygon.h is deprecated and will be removed in a \
+  future release. Include swri_geometry_util/polygon.hpp instead.
 
-namespace swri_geometry_util
-{
-// structure for defining the vertices of a polygon
-typedef struct
-{
-  // vertices
-  double * x;
-  double * y;
-} PolygonD;
+#include "swri_geometry_util/polygon.hpp"
 
-typedef struct
-{
-  // vertex
-  double x;
-  double y;
-} Vertex;
-
-class Polygon
-{
-public:
-  Polygon();
-  Polygon(const Polygon & other);
-  Polygon & operator=(const Polygon & other);
-
-  Polygon(double Xs[], double Ys[], int numVertx);
-
-  bool VertexInPolygon(Vertex vertex);
-
-  double * GetXVerticies();
-
-  double * GetYVerticies();
-
-  double GetXVerticie(int num);
-
-  double GetYVerticie(int num);
-
-  int GetNumVerticies();
-
-  [[deprecated("Use LineSegmentIntersectsPolygon() from intersection.h")]]
-  bool LineOverlapsPolygon(Vertex start, Vertex end);
-
-  ~Polygon();
-
-private:
-  PolygonD _shape;    // list of polygon vertices
-  int _nvert;     // number of vertices in this polygon
-};
-}  // end namespace swri_geometry_util
 #endif  // SWRI_GEOMETRY_UTIL__POLYGON_H_

@@ -21,4 +21,4 @@ target_link_libraries(my_target PRIVATE swri_serial_util::swri_serial_util)
 
 ### Public Header
 
-- `swri_serial_util/serial_port.h`: defines `swri_serial_util::SerialConfig` (baud rate, data/stop bits, parity, hardware (RTS/CTS) flow control, low-latency mode, writable flag) and `swri_serial_util::SerialPort` (`Open`, `Close`, `ReadBytes`, `Write`, `ErrorMsg`).
+- `swri_serial_util/serial_port.hpp`: defines `swri_serial_util::SerialConfig` (baud rate, data/stop bits, parity, hardware (RTS/CTS) flow control, low-latency mode, writable flag) and `swri_serial_util::SerialPort` (`Open`, `Close`, `ReadBytes`, `Write`, `ErrorMsg`).

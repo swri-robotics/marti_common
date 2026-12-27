@@ -1,6 +1,6 @@
 // *****************************************************************************
 //
-// Copyright (c) 2026, Southwest Research Institute® (SwRI®)
+// Copyright (c) 2014-2026, Southwest Research Institute® (SwRI®)
 //
 // Redistribution and use in source and binary forms, with or without
 // modification, are permitted provided that the following conditions are met:
@@ -26,45 +26,73 @@
 //
 // *****************************************************************************
 
-#ifndef LOG_UTIL_H_
-#define LOG_UTIL_H_
+#ifndef SWRI_TRANSFORM_UTIL__GEOREFERENCE_HPP_
+#define SWRI_TRANSFORM_UTIL__GEOREFERENCE_HPP_
 
-// Helpers for the warnings logged when a transform lookup fails.  Those can
-// come once per lookup, many times a frame, and quote frame IDs from
-// messages, which can be megabytes: a fuzzed one grew mapviz's log 13 MB a
-// second.  So they are throttled and the text they quote is shortened.
-
-#include <cstddef>
 #include <string>
 
-#include <rclcpp/clock.hpp>
+#include <opencv2/core.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 namespace swri_transform_util
 {
-/// The least time between two of the same lookup warning, in milliseconds.
-constexpr int kLookupLogThrottleMs = 1000;
-
-/// The clock lookup warnings are throttled by: a steady one, so a paused
-/// simulation clock can't silence them for good.
-inline rclcpp::Clock & LookupLogClock()
+class GeoReference
 {
-  static rclcpp::Clock clock(RCL_STEADY_TIME);
-  return clock;
-}
+public:
+  explicit GeoReference(
+    const std::string & path,
+    rclcpp::Logger logger = rclcpp::get_logger("swri_transform_util::GeoReference"));
+  GeoReference(
+    const GeoReference & geo,
+    rclcpp::Logger logger = rclcpp::get_logger("swri_transform_util::GeoReference"));
+  ~GeoReference() = default;
 
-/// ``text`` cut to ``max_length`` bytes, at a UTF-8 character boundary, with
-/// its length noted when it is longer.
-inline std::string LogText(const std::string & text, size_t max_length = 200)
-{
-  if (text.size() <= max_length) {
-    return text;
-  }
-  size_t end = max_length;
-  while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
-    end--;
-  }
-  return text.substr(0, end) + "... (" + std::to_string(text.size()) + " bytes)";
-}
+  bool Load();
+  void Print();
+
+  std::string GeoPath() const {return path_;}
+  std::string Path() const {return image_path_;}
+  unsigned int Width() const {return width_;}
+  unsigned int Height() const {return height_;}
+  unsigned int TileSize() const {return tile_size_;}
+  std::string Extension() const {return extension_;}
+
+  std::string Datum() const {return datum_;}
+  std::string Projection() const {return projection_;}
+
+  void GetCoordinate(int x_pixel, int y_pixel, double & x_coordinate, double & y_coordinate) const;
+  void GetPixel(double x_coordinate, double y_coordinate, int & x_pixel, int & y_pixel) const;
+
+private:
+  void GetTransform();
+
+  bool loaded_;
+
+  // Image properties
+  std::string path_;
+  std::string image_path_;
+  unsigned int width_;
+  unsigned int height_;
+  unsigned int tile_size_;
+  std::string extension_;
+
+  // Coordinate system
+  std::string datum_;
+  std::string projection_;
+
+  // Affine transform from pixel space
+  cv::Mat transform_;
+  cv::Mat inverse_transform_;
+
+  // Tiepoints
+  cv::Mat pixels_;
+  cv::Mat coordinates_;
+
+  double x_offset_;
+  double y_offset_;
+
+  rclcpp::Logger logger_;
+};
 }  // namespace swri_transform_util
 
-#endif  // LOG_UTIL_H_
+#endif  // SWRI_TRANSFORM_UTIL__GEOREFERENCE_HPP_

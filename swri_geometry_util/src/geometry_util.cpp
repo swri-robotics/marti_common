@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_geometry_util/geometry_util.h"
+#include "swri_geometry_util/geometry_util.hpp"
 
 #include <algorithm>
 #include <cmath>

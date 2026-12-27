@@ -116,7 +116,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   ${YAML_CPP_TARGET})
 
 # GeographicLib is an implementation detail (hidden behind a forward declaration
-# in local_xy_util.h), so link it PRIVATE. Downstream consumers no longer need
+# in local_xy_util.hpp), so link it PRIVATE. Downstream consumers no longer need
 # GeographicLib's headers or its non-standard CMake config location.
 # The find module's GeographicLib_LIBRARIES is a bare library path that carries
 # no include directories, so add them explicitly for non-/usr installs.

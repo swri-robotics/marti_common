@@ -36,7 +36,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_math_util/interpolation_1d.h"
+#include "swri_math_util/interpolation_1d.hpp"
 
 namespace smu = swri_math_util;
 

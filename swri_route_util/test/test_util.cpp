@@ -37,9 +37,9 @@
 #include <tf2/LinearMath/Vector3.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_route_util/route.h"
-#include "swri_route_util/route_point.h"
-#include "swri_route_util/util.h"
+#include "swri_route_util/route.hpp"
+#include "swri_route_util/route_point.hpp"
+#include "swri_route_util/util.hpp"
 
 namespace sru = swri_route_util;
 

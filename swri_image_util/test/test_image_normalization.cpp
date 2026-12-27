@@ -31,7 +31,7 @@
 #include <opencv2/core.hpp>
 
 #include "gtest/gtest.h"
-#include "swri_image_util/image_normalization.h"
+#include "swri_image_util/image_normalization.hpp"
 
 namespace
 {

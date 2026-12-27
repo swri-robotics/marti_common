@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_image_util/image_warp_util.h"
+#include "swri_image_util/image_warp_util.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -38,8 +38,8 @@
 #include <opencv2/features2d.hpp>
 #include <opencv2/imgproc.hpp>
 
-#include "swri_image_util/image_matching.h"
-#include "swri_opencv_util/model_fit.h"
+#include "swri_image_util/image_matching.hpp"
+#include "swri_opencv_util/model_fit.hpp"
 
 namespace swri_image_util
 {

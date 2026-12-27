@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_geometry_util/cubic_spline.h"
+#include "swri_geometry_util/cubic_spline.hpp"
 
 #include <cmath>
 #include <cstddef>

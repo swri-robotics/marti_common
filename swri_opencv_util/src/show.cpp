@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_opencv_util/show.h"
+#include "swri_opencv_util/show.hpp"
 
 #include <algorithm>
 #include <cfloat>

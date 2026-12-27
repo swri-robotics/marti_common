@@ -39,12 +39,12 @@
 #include <tf2/time.hpp>
 #include <tf2_ros/buffer.hpp>
 
-#include "swri_transform_util/frames.h"
-#include "swri_transform_util/local_xy_util.h"
-#include "swri_transform_util/transform.h"
-#include "swri_transform_util/utm_transformer.h"
-#include "swri_transform_util/utm_util.h"
-#include "swri_transform_util/wgs84_transformer.h"
+#include "swri_transform_util/frames.hpp"
+#include "swri_transform_util/local_xy_util.hpp"
+#include "swri_transform_util/transform.hpp"
+#include "swri_transform_util/utm_transformer.hpp"
+#include "swri_transform_util/utm_util.hpp"
+#include "swri_transform_util/wgs84_transformer.hpp"
 
 namespace
 {

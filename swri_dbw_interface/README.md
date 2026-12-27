@@ -16,7 +16,7 @@ The full topic specification — covering `/vehicle_interface/*` conventions for
 
 ## C++ Constants
 
-`swri_dbw_interface` exports a header-only CMake target with shared state string constants in `swri_dbw_interface/device_states.h`:
+`swri_dbw_interface` exports a header-only CMake target with shared state string constants in `swri_dbw_interface/device_states.hpp`:
 
 ```cmake
 find_package(swri_dbw_interface REQUIRED)

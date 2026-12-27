@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_image_util/draw_util.h"
+#include "swri_image_util/draw_util.hpp"
 
 #include <algorithm>
 #include <cmath>

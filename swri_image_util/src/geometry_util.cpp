@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_image_util/geometry_util.h"
+#include "swri_image_util/geometry_util.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -37,8 +37,8 @@
 
 #include "Eigen/Dense"
 
-#include "swri_geometry_util/intersection.h"
-#include "swri_math_util/constants.h"
+#include "swri_geometry_util/intersection.hpp"
+#include "swri_math_util/constants.hpp"
 
 namespace swri_image_util
 {

@@ -33,7 +33,7 @@
 
 #include "gtest/gtest.h"
 
-#include "swri_transform_util/utm_util.h"
+#include "swri_transform_util/utm_util.hpp"
 
 TEST(UtmUtilTests, GetZone)
 {

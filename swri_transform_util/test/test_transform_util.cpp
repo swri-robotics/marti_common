@@ -40,9 +40,9 @@
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
 
-#include "swri_math_util/constants.h"
-#include "swri_math_util/math_util.h"
-#include "swri_transform_util/transform_util.h"
+#include "swri_math_util/constants.hpp"
+#include "swri_math_util/math_util.hpp"
+#include "swri_transform_util/transform_util.hpp"
 
 TEST(TransformUtilTests, GetRelativeTransform)
 {

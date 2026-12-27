@@ -26,7 +26,7 @@
 //
 // *****************************************************************************
 
-#include "swri_opencv_util/convert.h"
+#include "swri_opencv_util/convert.hpp"
 
 #include <algorithm>
 #include <cfloat>
