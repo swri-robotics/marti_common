@@ -44,7 +44,7 @@ target_link_libraries(my_target PRIVATE swri_image_util::swri_image_util_display
 | `swri_image_util::BlendImagesNode` (`blend_images`) | `base_image`, `top_image` | `blended_image` | `alpha` (`0.5`), `mask_r`, `mask_g`, `mask_b` (`-1.0`) |
 | `swri_image_util::ContrastStretchNode` (`contrast_stretch`) | `image` | `normalized_image` | `bins` (`8`), `over_exposure_dilation` (`3`), `max_min` (`0.0`), `min_max` (`0.0`), `over_exposure_threshold` (`255.0`), `mask` (`""`) |
 | `swri_image_util::CrosshairsNode` (`crosshairs`) | `image` | `crosshairs_image` | — |
-| `swri_image_util::DrawPolygonNode` (`draw_polygon`) | `image_in` | `image_out` | `thickness` (`-1`), `r`, `g`, `b` (`0`), `polygon.x`, `polygon.y` (int arrays) |
+| `swri_image_util::DrawPolygonNode` (`draw_polygon`) | `image_in` | `image_out` | `thickness` (`-1`), `r`, `g`, `b` (`0`, in the range of the image, so up to `65535` for 16 bit images), `polygon.x`, `polygon.y` (int arrays) |
 | `swri_image_util::DrawTextNode` (`draw_text`) | `image` | `stamped_image` | `text` (`"label"`), `font_thickness` (`1`), `offset_x`, `offset_y` (`0.0`), `font_scale` (`1.0`) |
 | `swri_image_util::DummyImagePublisherNode` (`dummy_image_publisher`) | — | `image` | `encoding` (`"mono8"`), `width` (`640`), `height` (`480`), `rate` (`10.0`) |
 | `swri_image_util::ImagePubNode` (`image_pub`) | — | `image` (transient local) | `image_file` (`""`), `mode` (`"bgr8"`), `rate` (`1.0`) |
