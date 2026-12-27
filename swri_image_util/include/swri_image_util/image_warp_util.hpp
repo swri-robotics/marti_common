@@ -41,6 +41,18 @@
 
 namespace swri_image_util
 {
+/**
+   * Warps an image to correct for the pitch and roll of the camera
+   *
+   * @param[in]  image  The image to warp
+   * @param[in]  roll   The roll used to warp the image, in radians
+   * @param[in]  pitch  The pitch used to warp the image, in radians
+   *
+   * @return     The warped image, which can have a different size
+   *
+   * @throws cv::Exception if the warped image would be 32767 pixels or more on
+   *         a side.  It's infinitely large if a corner is on the horizon.
+   */
 cv::Mat WarpImage(const cv::Mat & image, double roll, double pitch);
 
 /**
