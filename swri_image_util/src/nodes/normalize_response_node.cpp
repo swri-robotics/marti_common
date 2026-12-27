@@ -26,9 +26,9 @@
 //
 // *****************************************************************************
 
+#include <exception>
 #include <functional>
 #include <memory>
-#include <stdexcept>
 #include <string>
 
 #ifdef USE_CVBRIDGE_H_FILES
@@ -61,31 +61,33 @@ public:
     buffer_.create(1, 10000000, CV_8U);
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void {
-        cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
-
-        if (image->encoding == sensor_msgs::image_encodings::MONO8) {
-          try {
-            swri_image_util::NormalizeResponse(
-              cv_image->image,
-              normalized_,
-              this->get_parameter("filter_size").as_int(),
-              this->get_parameter("filter_cap").as_int(),
-              buffer_.ptr());
-          } catch (const std::invalid_argument & e) {
-            RCLCPP_ERROR_THROTTLE(
-              this->get_logger(), *this->get_clock(), 5000, "Dropping an image: %s", e.what());
-            return;
-          }
-          cv_bridge::CvImage normalized_image;
-          normalized_image.header = image->header;
-          normalized_image.encoding = image->encoding;
-          normalized_image.image = normalized_;
-          image_pub_.publish(normalized_image.toImageMsg());
-        } else {
-          RCLCPP_WARN(
-            this->get_logger(), "Unsupported image encoding: %s",
-            image->encoding.c_str());
+        if (image->encoding != sensor_msgs::image_encodings::MONO8) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't normalize a %s image, only mono8", image->encoding.c_str());
+          return;
         }
+
+        try {
+          cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
+          swri_image_util::NormalizeResponse(
+            cv_image->image,
+            normalized_,
+            this->get_parameter("filter_size").as_int(),
+            this->get_parameter("filter_cap").as_int(),
+            buffer_.ptr());
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't normalize a %s image: %s", image->encoding.c_str(), e.what());
+          return;
+        }
+
+        cv_bridge::CvImage normalized_image;
+        normalized_image.header = image->header;
+        normalized_image.encoding = image->encoding;
+        normalized_image.image = normalized_;
+        image_pub_.publish(normalized_image.toImageMsg());
       };
 
 #ifdef USE_LEGACY_IMAGE_TRANSPORT_API

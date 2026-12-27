@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <string>
@@ -71,11 +72,19 @@ public:
           return;
         }
 
-        cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
+        cv_bridge::CvImagePtr cv_image;
+        try {
+          cv_image = cv_bridge::toCvCopy(image);
 
-        for (int32_t i = 0; i < operations_; i++) {
-          cv::transpose(cv_image->image, cv_image->image);
-          cv::flip(cv_image->image, cv_image->image, flip_axis_);
+          for (int32_t i = 0; i < operations_; i++) {
+            cv::transpose(cv_image->image, cv_image->image);
+            cv::flip(cv_image->image, cv_image->image, flip_axis_);
+          }
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't rotate a %s image: %s", image->encoding.c_str(), e.what());
+          return;
         }
 
         image_pub_.publish(cv_image->toImageMsg());

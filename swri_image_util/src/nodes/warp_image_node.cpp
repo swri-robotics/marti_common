@@ -26,6 +26,7 @@
 //
 // *****************************************************************************
 
+#include <exception>
 #include <functional>
 #include <memory>
 #include <sstream>
@@ -85,14 +86,21 @@ public:
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void
       {
-        cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
-
+        cv_bridge::CvImageConstPtr cv_image;
         cv_bridge::CvImagePtr cv_warped = std::make_shared<cv_bridge::CvImage>();
-        if (use_input_size_) {
-          output_size_ = cv_image->image.size();
+        try {
+          cv_image = cv_bridge::toCvShare(image);
+          if (use_input_size_) {
+            output_size_ = cv_image->image.size();
+          }
+          cv::warpPerspective(
+            cv_image->image, cv_warped->image, m_, output_size_, cv::INTER_LANCZOS4);
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't warp a %s image: %s", image->encoding.c_str(), e.what());
+          return;
         }
-        cv::warpPerspective(
-          cv_image->image, cv_warped->image, m_, output_size_, cv::INTER_LANCZOS4);
 
         cv_warped->encoding = cv_image->encoding;
         cv_warped->header = cv_image->header;

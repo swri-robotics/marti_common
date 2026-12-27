@@ -133,15 +133,20 @@ protected:
     log_messages.clear();
   }
 
-  /// Send the node gray images until @p done is true, for up to 5 seconds.
-  template<typename Done>
-  void SendImagesUntil(Done done)
+  /// An image that the node can use.
+  static Image GrayImage()
   {
-    const Image::SharedPtr msg = cv_bridge::CvImage(
+    return *cv_bridge::CvImage(
       std_msgs::msg::Header(), "mono8", cv::Mat(60, 80, CV_8UC1, cv::Scalar(100))).toImageMsg();
+  }
+
+  /// Send the node images until @p done is true, for up to 5 seconds.
+  template<typename Done>
+  void SendImagesUntil(Done done, const Image & image = GrayImage())
+  {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (!done() && std::chrono::steady_clock::now() < deadline) {
-      image_pub_->publish(*msg);
+      image_pub_->publish(image);
       executor_.spin_some(std::chrono::milliseconds(50));
     }
   }
@@ -192,4 +197,37 @@ TEST_F(NormalizationImageNode, ReportsAFailedWrite)
   SendImagesUntil([] {return Logged("Failed to save the normalization image");});
   EXPECT_TRUE(Logged("Failed to save the normalization image"));
   EXPECT_FALSE(Logged("Successfully wrote"));
+}
+
+TEST_F(NormalizationImageNode, SkipsImagesThatItCannotRead)
+{
+  const std::string path = NewImagePath("unreadable");
+  Start(path, 1);
+  Image image = GrayImage();
+  image.encoding = "unknown";
+  const auto skipped = [] {return Logged("Can't use a");};
+  EXPECT_NO_THROW(SendImagesUntil(skipped, image));
+  EXPECT_TRUE(skipped());
+  image = GrayImage();
+  image.data.resize(10);
+  int sent = 0;
+  EXPECT_NO_THROW(SendImagesUntil([&sent] {return ++sent > 5;}, image));
+
+  // It doesn't count them, so it still needs two images.
+  EXPECT_FALSE(Logged("Got image"));
+  SendImagesUntil([&] {return std::filesystem::exists(path);});
+  EXPECT_TRUE(std::filesystem::exists(path));
+}
+
+TEST_F(NormalizationImageNode, ReportsImagesThatItCannotAverage)
+{
+  const std::string path = NewImagePath("empty");
+  Start(path, 1);
+  // This can be read, but doesn't have any pixels.
+  Image image;
+  image.encoding = "mono8";
+  const auto failed = [] {return Logged("Failed to generate a normalization image");};
+  EXPECT_NO_THROW(SendImagesUntil(failed, image));
+  EXPECT_TRUE(failed());
+  EXPECT_FALSE(std::filesystem::exists(path));
 }

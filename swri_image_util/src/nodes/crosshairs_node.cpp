@@ -26,6 +26,7 @@
 //
 // *****************************************************************************
 
+#include <exception>
 #include <functional>
 #include <memory>
 #include <string>
@@ -60,22 +61,31 @@ public:
 
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void
       {
-        cv_bridge::CvImagePtr cv_image = cv_bridge::toCvCopy(image);
-        // Get image dimensions
-        const int h = cv_image->image.rows;
-        const int w = cv_image->image.cols;
-        // Define line properties
-        const cv::Scalar black(0, 0, 0);
-        const int thickness = 3;
-        const int line_type = 8;  // 8-connected line
-        // Draw vertical line, through the middle column.  cv::Point is (x, y).
-        cv::line(
-          cv_image->image, cv::Point(w / 2, 0), cv::Point(w / 2, h - 1),
-          black, thickness, line_type);
-        // Draw horizontal line, through the middle row
-        cv::line(
-          cv_image->image, cv::Point(0, h / 2), cv::Point(w - 1, h / 2),
-          black, thickness, line_type);
+        cv_bridge::CvImagePtr cv_image;
+        try {
+          cv_image = cv_bridge::toCvCopy(image);
+          // Get image dimensions
+          const int h = cv_image->image.rows;
+          const int w = cv_image->image.cols;
+          // Define line properties
+          const cv::Scalar black(0, 0, 0);
+          const int thickness = 3;
+          const int line_type = 8;  // 8-connected line
+          // Draw vertical line, through the middle column.  cv::Point is (x, y).
+          cv::line(
+            cv_image->image, cv::Point(w / 2, 0), cv::Point(w / 2, h - 1),
+            black, thickness, line_type);
+          // Draw horizontal line, through the middle row
+          cv::line(
+            cv_image->image, cv::Point(0, h / 2), cv::Point(w - 1, h / 2),
+            black, thickness, line_type);
+        } catch (const std::exception & e) {
+          RCLCPP_ERROR_THROTTLE(
+            this->get_logger(), *this->get_clock(), 5000,
+            "Can't draw crosshairs on a %s image: %s", image->encoding.c_str(), e.what());
+          return;
+        }
+
         // Publish image
         image_pub_.publish(cv_image->toImageMsg());
       };

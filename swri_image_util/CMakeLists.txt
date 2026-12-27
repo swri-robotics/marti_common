@@ -260,6 +260,16 @@ if(BUILD_TESTING)
     target_compile_definitions(test_replace_colors_node PRIVATE "-DUSE_CVBRIDGE_H_FILES")
   endif()
 
+  ament_add_gtest(test_unreadable_images test/test_unreadable_images.cpp)
+  target_compile_definitions(test_unreadable_images PRIVATE
+    "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
+  target_link_libraries(test_unreadable_images
+    class_loader::class_loader
+    rclcpp::rclcpp
+    rclcpp_components::component
+    ${sensor_msgs_TARGETS})
+  add_dependencies(test_unreadable_images ${PROJECT_NAME}_nodes)
+
   ament_add_gtest(test_blend_images_node test/test_blend_images_node.cpp)
   target_compile_definitions(test_blend_images_node PRIVATE
     "NODES_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}_nodes>\"")
