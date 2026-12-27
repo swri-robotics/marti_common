@@ -69,6 +69,7 @@ Changelog for package swri_cli_tools
 3.7.0 (2024-09-06)
 ------------------
 * Fix Unit Test Failures (`#740 <https://github.com/swri-robotics/marti_common/issues/740>`_)
+
   * Fixing inverse transform
   * Fixing various CI build failures.
 * Contributors: David Anthony
@@ -76,6 +77,7 @@ Changelog for package swri_cli_tools
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
@@ -92,7 +94,8 @@ Changelog for package swri_cli_tools
 
 3.5.2 (2023-05-30)
 ------------------
-* Add CLI Tools to ROS 2 (`#701 <https://github.com/danthony06/marti_common/issues/701>`_)
+* Add CLI Tools to ROS 2 (`#701 <https://github.com/swri-robotics/marti_common/issues/701>`_)
+
   * Add ability to document running system for either all nodes or a set of nodes.
 * Contributors: David Anthony
 

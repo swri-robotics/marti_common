@@ -54,6 +54,7 @@ Changelog for package swri_geometry_util
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -67,9 +68,10 @@ Changelog for package swri_geometry_util
 3.7.5 (2025-05-20)
 ------------------
 * Rolling Updates (`#767 <https://github.com/swri-robotics/marti_common/issues/767>`_)
+
   * Updating with new header file names
   * Removing deprecated ament calls
-  ---------
+
   Co-authored-by: David V. Lu!! <davidvlu@gmail.com>
 * [kilted] Update deprecated calls to ament_target_dependencies (`#763 <https://github.com/swri-robotics/marti_common/issues/763>`_)
 * Update geometry_util.h (`#766 <https://github.com/swri-robotics/marti_common/issues/766>`_)
@@ -98,6 +100,7 @@ Changelog for package swri_geometry_util
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
@@ -124,6 +127,7 @@ Changelog for package swri_geometry_util
 3.4.2 (2022-10-10)
 ------------------
 * Switch to C API (`#689 <https://github.com/swri-robotics/marti_common/issues/689>`_)
+
   * Switch to GEOS C API from C++ API
 * Contributors: David Anthony
 
@@ -169,7 +173,7 @@ Changelog for package swri_geometry_util
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)
@@ -228,8 +232,8 @@ Changelog for package swri_geometry_util
 
 1.1.0 (2017-08-31)
 ------------------
-* Add function for closest point to lines in 3d. (`#478 <https://github.com/pjreed/marti_common/issues/478>`_)
-* Add line intersection function. (`#473 <https://github.com/pjreed/marti_common/issues/473>`_)
+* Add function for closest point to lines in 3d. (`#478 <https://github.com/swri-robotics/marti_common/issues/478>`_)
+* Add line intersection function. (`#473 <https://github.com/swri-robotics/marti_common/issues/473>`_)
 * Contributors: Edward Venator, Marc Alban, P. J. Reed
 
 1.0.0 (2017-08-02)
@@ -237,7 +241,7 @@ Changelog for package swri_geometry_util
 
 0.3.0 (2017-06-20)
 ------------------
-* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/pjreed/marti_common/issues/443>`_)
+* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/swri-robotics/marti_common/issues/443>`_)
 * Add OpenCV dependency
 * Contributors: P. J. Reed
 
@@ -260,7 +264,7 @@ Changelog for package swri_geometry_util
 * Update FindGEOS to generate linker flags correctly in Ubuntu 16.04 (`#348 <https://github.com/swri-robotics/marti_common/issues/348>`_).
   The regexes to find the link directory and library name from the
   output of geos-config were too liberal, so the library name
-  regex would match on the `-linux` portion of the link directory,
+  regex would match on the ``-linux`` portion of the link directory,
   resulting in broken linker flags. This tightens up those regexes
   a bit to yield the correct library directory and name.
 * Fix a typedef conflict in Ubuntu 16.04 (`#347 <https://github.com/swri-robotics/marti_common/issues/347>`_)
@@ -277,7 +281,7 @@ Changelog for package swri_geometry_util
 0.1.4 (2016-05-12)
 ------------------
 * Fixing Jade compilation issues
-* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/evenator/marti_common/issues/307>`_)
+* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/swri-robotics/marti_common/issues/307>`_)
 * Contributors: Kim Mathiassen
 
 0.1.3 (2016-03-04)

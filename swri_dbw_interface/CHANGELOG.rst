@@ -48,6 +48,7 @@ Changelog for package swri_dbw_interface
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -79,6 +80,7 @@ Changelog for package swri_dbw_interface
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
@@ -138,7 +140,7 @@ Changelog for package swri_dbw_interface
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)

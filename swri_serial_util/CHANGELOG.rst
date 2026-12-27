@@ -48,6 +48,7 @@ Changelog for package swri_serial_util
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -79,6 +80,7 @@ Changelog for package swri_serial_util
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
@@ -142,7 +144,7 @@ Changelog for package swri_serial_util
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)
@@ -201,13 +203,13 @@ Changelog for package swri_serial_util
 
 0.3.0 (2017-06-20)
 ------------------
-* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/pjreed/marti_common/issues/443>`_)
+* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/swri-robotics/marti_common/issues/443>`_)
 * Contributors: P. J. Reed
 
 0.2.4 (2017-04-11)
 ------------------
 * Support higher serial baud rates
-  The system header `/usr/include/asm-generic/termbits.h` has constants for
+  The system header ``/usr/include/asm-generic/termbits.h`` has constants for
   supporting baud rates up to 4000000, but swri_serial_util only allows up
   to 230400.  Some devices support these higher rates and there's no reason
   to not support them, so this adds support for them.

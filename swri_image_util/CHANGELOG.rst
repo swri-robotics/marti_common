@@ -23,6 +23,7 @@ Changelog for package swri_image_util
 * Adding replace colors node for ROS 2 (`#796 <https://github.com/swri-robotics/marti_common/issues/796>`_)
 * Adding more robust package version compatibility checks (`#795 <https://github.com/swri-robotics/marti_common/issues/795>`_)
 * Lyrical Update (`#790 <https://github.com/swri-robotics/marti_common/issues/790>`_)
+
   * Deprecating swri_roscpp
   * Removing deprecated calls
   * Updating for new image transport interface
@@ -71,6 +72,7 @@ Changelog for package swri_image_util
 3.8.0 (2025-05-27)
 ------------------
 * Updates for Rolling (`#771 <https://github.com/swri-robotics/marti_common/issues/771>`_)
+
   * Removed obsolete ament macros
   * Removed boost in favor of standard library functionality
   * Deprecated swri_system_util
@@ -84,9 +86,10 @@ Changelog for package swri_image_util
 3.7.5 (2025-05-20)
 ------------------
 * Rolling Updates (`#767 <https://github.com/swri-robotics/marti_common/issues/767>`_)
+
   * Updating with new header file names
   * Removing deprecated ament calls
-  ---------
+
   Co-authored-by: David V. Lu!! <davidvlu@gmail.com>
 * [kilted] Update deprecated calls to ament_target_dependencies (`#763 <https://github.com/swri-robotics/marti_common/issues/763>`_)
 * Contributors: David Anthony, David V. Lu!!
@@ -117,6 +120,7 @@ Changelog for package swri_image_util
 3.6.1 (2023-09-11)
 ------------------
 * Fixing Buildfarm Issues (`#716 <https://github.com/swri-robotics/marti_common/issues/716>`_)
+
   * Cleaning up code to fix build farm errors
 * Contributors: David Anthony
 
@@ -143,8 +147,10 @@ Changelog for package swri_image_util
 3.4.2 (2022-10-10)
 ------------------
 * Add Humble Support (`#691 <https://github.com/swri-robotics/marti_common/issues/691>`_)
+
   * Adding Humble support based on @shrijitsingh99 PR in https://github.com/swri-robotics/marti_common/pull/685
 * Switch to C API (`#689 <https://github.com/swri-robotics/marti_common/issues/689>`_)
+
   * Switch to GEOS C API from C++ API
 * Contributors: David Anthony, Shrijit Singh
 
@@ -178,7 +184,7 @@ Changelog for package swri_image_util
 
 3.0.3 (2019-11-11)
 ------------------
-* Fix dependencies for swri_image_util (`#556 <https://github.com/pjreed/marti_common/issues/556>`_)
+* Fix dependencies for swri_image_util (`#556 <https://github.com/swri-robotics/marti_common/issues/556>`_)
 * Contributors: P. J. Reed
 
 3.0.2 (2019-11-11)
@@ -189,7 +195,7 @@ Changelog for package swri_image_util
 
 3.0.0 (2019-11-08)
 ------------------
-* ROS2 Dashing conversion (`#549 <https://github.com/pjreed/marti_common/issues/549>`_)
+* ROS2 Dashing conversion (`#549 <https://github.com/swri-robotics/marti_common/issues/549>`_)
 * Contributors: P. J. Reed
 
 2.10.0 (2019-09-04)
@@ -255,7 +261,7 @@ Changelog for package swri_image_util
 1.1.0 (2017-08-31)
 ------------------
 * Improving user feedback when checking parameter validity. Breaking apart parameter checks so it is clearer what the error is. Also making sure the user passes in non-negative values for RGB and gray values
-* Add a crosshairs nodelet to swri_image_util (`#461 <https://github.com/pjreed/marti_common/issues/461>`_)
+* Add a crosshairs nodelet to swri_image_util (`#461 <https://github.com/swri-robotics/marti_common/issues/461>`_)
 * Cloning OpenCV matrices to make sure values are not overwritten
 * Fixing conditions which would trigger a warning on node startup
 * Fixing problems caused by OpenCV matrices making shallow copies
@@ -269,14 +275,14 @@ Changelog for package swri_image_util
 1.0.0 (2017-08-02)
 ------------------
 
-* Create warp_image Nodelet (`#446 <https://github.com/evenator/marti_common/issues/446>`_)
+* Create warp_image Nodelet (`#446 <https://github.com/swri-robotics/marti_common/issues/446>`_)
   Add a nodelet to swri_image util that applies a 3x3 transformation matrix to an image using cv::warpPerspective and publishes the resulting image.
 * Contributors: Edward Venator
 
 0.3.0 (2017-06-20)
 ------------------
-* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/pjreed/marti_common/issues/443>`_)
-* Enable blending with transparency mask (`#439 <https://github.com/pjreed/marti_common/issues/439>`_)
+* Merge together the indigo, jade, and kinetic branches (`#443 <https://github.com/swri-robotics/marti_common/issues/443>`_)
+* Enable blending with transparency mask (`#439 <https://github.com/swri-robotics/marti_common/issues/439>`_)
 * Contributors: Jerry Towler, P. J. Reed
 
 0.2.4 (2017-04-11)
@@ -325,16 +331,17 @@ Changelog for package swri_image_util
   2. swri_image_util's geometry_util.test was being installed but should
   not have been; nothing else is in its "launch" directory, so I removed
   the whole directory from the install.
-* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/evenator/marti_common/issues/307>`_)
+* Fixed compile error when ros-indigo-opencv3 is installed (`#307 <https://github.com/swri-robotics/marti_common/issues/307>`_)
+
   * Fixed compile error when package ros-indigo-opencv3 is installed.
-  swri_geometry_util uses wrong version of OpenCV when the package
-  ros-indigo-opencv3 is installed. This patch fixes the issue.
+    swri_geometry_util uses wrong version of OpenCV when the package
+    ros-indigo-opencv3 is installed. This patch fixes the issue.
   * Updated all CMakeFiles.txt to specify OpenCV version 2
-  The find_package for OpenCV is now:
-  ./swri_opencv_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
-  ./swri_geometry_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
-  ./swri_image_util/CMakeLists.txt:find_package(OpenCV 2)
-  ./swri_transform_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
+    The find_package for OpenCV is now:
+    ./swri_opencv_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
+    ./swri_geometry_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
+    ./swri_image_util/CMakeLists.txt:find_package(OpenCV 2)
+    ./swri_transform_util/CMakeLists.txt:find_package(OpenCV 2 REQUIRED)
 * Contributors: Kim Mathiassen, Marc Alban
 
 0.1.3 (2016-03-04)
