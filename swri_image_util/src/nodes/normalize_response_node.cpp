@@ -27,9 +27,12 @@
 // *****************************************************************************
 
 #include <exception>
+#include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #ifdef USE_CVBRIDGE_H_FILES
 #include "cv_bridge/cv_bridge.h"
@@ -58,8 +61,6 @@ public:
     this->declare_parameter("filter_size", 9);
     this->declare_parameter("filter_cap", 31);
 
-    buffer_.create(1, 10000000, CV_8U);
-
     auto callback = [this](const sensor_msgs::msg::Image::ConstSharedPtr & image) -> void {
         if (image->encoding != sensor_msgs::image_encodings::MONO8) {
           RCLCPP_ERROR_THROTTLE(
@@ -70,12 +71,19 @@ public:
 
         try {
           cv_bridge::CvImageConstPtr cv_image = cv_bridge::toCvShare(image);
+          const int filter_size = this->get_parameter("filter_size").as_int();
+
+          // This is how much space NormalizeResponse() needs.
+          const size_t columns = static_cast<size_t>(cv_image->image.cols) +
+            std::max(filter_size, 0) + 1;
+          buffer_.resize(columns * sizeof(int) + 32);
+
           swri_image_util::NormalizeResponse(
             cv_image->image,
             normalized_,
-            this->get_parameter("filter_size").as_int(),
+            filter_size,
             this->get_parameter("filter_cap").as_int(),
-            buffer_.ptr());
+            buffer_.data());
         } catch (const std::exception & e) {
           RCLCPP_ERROR_THROTTLE(
             this->get_logger(), *this->get_clock(), 5000,
@@ -101,7 +109,7 @@ public:
 
 private:
   cv::Mat normalized_;
-  cv::Mat buffer_;
+  std::vector<uchar> buffer_;
 
 #ifndef USE_LEGACY_IMAGE_TRANSPORT_API
   image_transport::ImageTransport it_;

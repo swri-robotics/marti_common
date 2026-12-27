@@ -29,6 +29,7 @@
 #include <vector>
 
 #include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include "gtest/gtest.h"
 #include "swri_image_util/image_normalization.hpp"
@@ -93,6 +94,49 @@ TEST(NormalizeResponse, RejectsImagesItCannotRead)
   EXPECT_THROW(Normalize(Pattern(10, 1), normalized), std::invalid_argument);
   EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_8UC3), normalized), std::invalid_argument);
   EXPECT_THROW(Normalize(cv::Mat(10, 20, CV_16UC1), normalized), std::invalid_argument);
+  EXPECT_THROW(Normalize(cv::Mat(), normalized), std::invalid_argument);
+  EXPECT_THROW(Normalize(cv::Mat(0, 20, CV_8UC1), normalized), std::invalid_argument);
+}
+
+TEST(NormalizeResponse, RepeatsTheLastRowOfAShortImage)
+{
+  // The rows of the window that are past the end of the image used to be read
+  // from whatever is there, which is the rest of this one.
+  const cv::Mat image = Pattern(40, 20);
+  for (const int winsize : {3, 9, 21}) {
+    for (int rows = 1; rows <= 12; ++rows) {
+      SCOPED_TRACE(testing::Message() << rows << " rows, window of " << winsize);
+      const cv::Mat small = image.rowRange(0, rows);
+      cv::Mat extended;
+      cv::copyMakeBorder(
+        small, extended, 0, 30, 0, 0, cv::BORDER_REPLICATE | cv::BORDER_ISOLATED);
+
+      cv::Mat normalized;
+      cv::Mat expected;
+      Normalize(small, normalized, winsize);
+      Normalize(extended, expected, winsize);
+      ASSERT_EQ(small.size(), normalized.size());
+      EXPECT_EQ(0, cv::countNonZero(normalized != expected.rowRange(0, rows)));
+    }
+  }
+}
+
+TEST(NormalizeResponse, CapsTheLargestResponses)
+{
+  // With some sizes of window, the response to a single spot is larger than the
+  // table of capped values used to be.
+  const cv::Mat cross = cv::getStructuringElement(cv::MORPH_CROSS, cv::Size(3, 3));
+  for (int winsize = 3; winsize <= 90; ++winsize) {
+    SCOPED_TRACE(testing::Message() << "window of " << winsize);
+    cv::Mat image(200, 200, CV_8UC1, cv::Scalar(0));
+    image(cv::Rect(99, 99, 3, 3)).setTo(255, cross);
+    cv::Mat normalized;
+    Normalize(image, normalized, winsize);
+    EXPECT_EQ(62, normalized.at<uchar>(100, 100));
+
+    Normalize(255 - image, normalized, winsize);
+    EXPECT_EQ(0, normalized.at<uchar>(100, 100));
+  }
 }
 
 TEST(GenerateNormalizationImage, AveragesTheImagesFromZero)

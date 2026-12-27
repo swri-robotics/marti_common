@@ -133,14 +133,21 @@ protected:
     }
   }
 
-  /// Sends an image that the node can use until it publishes the result.
-  bool Works(const std::string & name)
+  /// Sends an image until the node publishes the result.
+  bool Uses(const Image & image)
   {
+    const std::string & name = image.header.frame_id;
     for (int i = 0; i < 50 && received_.count(name) == 0; ++i) {
-      image_pub_->publish(MakeImage(name, "mono8", 40, 20, 1));
+      image_pub_->publish(image);
       Spin(std::chrono::milliseconds(100));
     }
     return received_.count(name) > 0;
+  }
+
+  /// Checks that the node can still use an ordinary image.
+  bool Works(const std::string & name)
+  {
+    return Uses(MakeImage(name, "mono8", 40, 20, 1));
   }
 
   std::unique_ptr<class_loader::ClassLoader> loader_;
@@ -181,6 +188,7 @@ TEST_P(UnreadableImages, AreSkipped)
   // Nodes can use some of these, but none of them should stop a node.
   images = {
     MakeImage("empty", "mono8", 0, 0, 1),
+    MakeImage("no rows", "mono8", 40, 0, 1),
     MakeImage("one pixel", "mono8", 1, 1, 1),
     MakeImage("five channels", "8UC5", 40, 20, 5),
     MakeImage("signed", "32SC1", 40, 20, 4),
@@ -210,4 +218,21 @@ INSTANTIATE_TEST_SUITE_P(
     NodeCase{"ScaleImageNode", "image", "scaled_image", {rclcpp::Parameter("scale", 0.5)}},
     NodeCase{"WarpImageNode", "image", "warped_image",
       {rclcpp::Parameter("transform", std::vector<double>{1, 0, 0, 0, 1, 0, 0, 0, 1})}}),
+  [](const auto & info) {return info.param.name;});
+
+/// Sends images with unusual sizes to a node that should use them.
+class UnusualSizes : public UnreadableImages {};
+
+TEST_P(UnusualSizes, AreUsed)
+{
+  EXPECT_TRUE(Uses(MakeImage("one row", "mono8", 40, 1, 1)));
+  EXPECT_TRUE(Uses(MakeImage("three rows", "mono8", 40, 3, 1)));
+  // This needs more scratch space than the node used to have.
+  EXPECT_TRUE(Uses(MakeImage("wide", "mono8", 3000000, 1, 1)));
+  EXPECT_TRUE(Works("after"));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  Nodes, UnusualSizes, testing::Values(
+    NodeCase{"NormalizeResponseNode", "image", "normalized_image"}),
   [](const auto & info) {return info.param.name;});
