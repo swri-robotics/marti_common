@@ -72,7 +72,8 @@ void ContrastStretch(
    * Normalizes the illumination in an image using approach from OpenCV's
    * stereo block matching.
    *
-   * @param src     An 8-bit, single channel image at least 2 pixels wide.
+   * @param src     An 8-bit, single channel image at least 2 pixels wide, with
+   *                at least 1 row.
    * @param dst     The normalized image, resized to match src.
    * @param winsize The size of the window, at least 3.
    * @param ftzero  The cap on the normalized values.

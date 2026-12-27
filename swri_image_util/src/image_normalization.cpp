@@ -296,6 +296,9 @@ void NormalizeResponse(
   if (src.cols < 2) {
     throw std::invalid_argument("NormalizeResponse needs an image at least 2 pixels wide");
   }
+  if (src.rows < 1) {
+    throw std::invalid_argument("NormalizeResponse needs an image with at least 1 row");
+  }
   if (winsize < 3) {
     throw std::invalid_argument("NormalizeResponse needs a window size of at least 3");
   }
@@ -319,13 +322,20 @@ void NormalizeResponse(
     tab[x] = (uchar)(x - OFS < -ftzero ? 0 : x - OFS > ftzero ? ftzero * 2 : x - OFS + ftzero);
   }
 
+  // The responses for some sizes of window are outside of the table.
+  const auto cap = [&tab](int val) {
+      return tab[std::min(std::max(val + OFS, 0), TABSZ - 1)];
+    };
+
   for (x = 0; x < size.width; x++) {
     vsum[x] = (ushort)(sptr[x] * (wsz2 + 2));
   }
 
   for (y = 1; y < wsz2; y++) {
+    // As below, the last row repeats if the window is taller than the image.
+    const uchar * row = sptr + srcstep * MIN(y, size.height - 1);
     for (x = 0; x < size.width; x++) {
-      vsum[x] = (ushort)(vsum[x] + sptr[srcstep * y + x]);
+      vsum[x] = (ushort)(vsum[x] + row[x]);
     }
   }
 
@@ -352,19 +362,19 @@ void NormalizeResponse(
     }
 
     int val = ((curr[0] * 5 + curr[1] + prev[0] + next[0]) * scale_g - sum * scale_s) >> 10;
-    dptr[0] = tab[val + OFS];
+    dptr[0] = cap(val);
 
     for (x = 1; x < size.width - 1; x++) {
       sum += vsum[x + wsz2] - vsum[x - wsz2 - 1];
       val =
         ((curr[x] * 4 + curr[x - 1] + curr[x + 1] + prev[x] + next[x]) * scale_g - sum *
         scale_s) >> 10;
-      dptr[x] = tab[val + OFS];
+      dptr[x] = cap(val);
     }
 
     sum += vsum[x + wsz2] - vsum[x - wsz2 - 1];
     val = ((curr[x] * 5 + curr[x - 1] + prev[x] + next[x]) * scale_g - sum * scale_s) >> 10;
-    dptr[x] = tab[val + OFS];
+    dptr[x] = cap(val);
   }
 }
 
