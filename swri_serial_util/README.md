@@ -10,6 +10,9 @@ Part of the [marti_common](https://github.com/swri-robotics/marti_common) reposi
 sudo apt-get install ros-${ROS_DISTRO}-swri-serial-util
 ```
 
+It also builds from source on macOS. Open the `/dev/cu.*` device of a serial port there, because
+opening its `/dev/tty.*` device waits until the other side signals that it's connected.
+
 ## Usage
 
 In `CMakeLists.txt`:

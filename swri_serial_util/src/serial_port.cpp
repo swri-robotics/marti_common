@@ -30,17 +30,59 @@
 
 #include <errno.h>  // NOLINT
 #include <fcntl.h>
-#include <linux/serial.h>
-#include <linux/tty_flags.h>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <IOKit/serial/ioss.h>
+#else
+#include <linux/serial.h>
+#include <linux/tty_flags.h>
+#endif
 
 #include <cstring>
 
 namespace swri_serial_util
 {
+namespace
+{
+#ifdef __APPLE__
+// macOS doesn't define constants for these baud rates.  The ones that it does define
+// are the same as the baud rates.
+constexpr int32_t B460800 = 460800;
+constexpr int32_t B576000 = 576000;
+constexpr int32_t B921600 = 921600;
+constexpr int32_t B1000000 = 1000000;
+constexpr int32_t B1152000 = 1152000;
+constexpr int32_t B1500000 = 1500000;
+constexpr int32_t B2000000 = 2000000;
+constexpr int32_t B2500000 = 2500000;
+constexpr int32_t B3000000 = 3000000;
+constexpr int32_t B3500000 = 3500000;
+constexpr int32_t B4000000 = 4000000;
+#endif
+
+/// Applies settings to a serial port.  Returns false and sets errno if this fails.
+bool SetAttributes(int fd, const termios & term)
+{
+  if (tcsetattr(fd, TCSAFLUSH, &term) == 0) {
+    return true;
+  }
+#ifdef __APPLE__
+  speed_t speed = cfgetospeed(&term);
+  if (errno == EINVAL && speed > B230400) {
+    // Drivers can reject high baud rates here, although they support them.  Those have to
+    // be set separately, after all of the other settings.
+    termios slower_term = term;
+    cfsetspeed(&slower_term, B9600);
+    return tcsetattr(fd, TCSAFLUSH, &slower_term) == 0 && ioctl(fd, IOSSIOSPEED, &speed) == 0;
+  }
+#endif
+  return false;
+}
+}  // namespace
+
 SerialConfig::SerialConfig()
 : baud(B115200),
   data_bits(8),
@@ -173,7 +215,7 @@ bool SerialPort::Open(const std::string & device, SerialConfig config)
     return false;
   }
 
-  if (tcsetattr(fd_, TCSAFLUSH, &term) < 0) {
+  if (!SetAttributes(fd_, term)) {
     error_msg_ = "Unable to set serial port attributes <" + device + ">: " + strerror(errno);
     Close();
     return false;
@@ -194,6 +236,15 @@ bool SerialPort::SetLowLatencyMode()
     return false;
   }
 
+#ifdef __APPLE__
+  // The driver waits this long for more data before it passes on what it has received.  0
+  // would be the default of the driver.
+  unsigned long microseconds = 1;  // NOLINT(runtime/int)
+  if (ioctl(fd_, IOSSDATALAT, &microseconds) < 0) {
+    error_msg_ = "Failed to set low latency mode: " + std::string(strerror(errno));
+    return false;
+  }
+#else
   struct serial_struct serial_info;
 
   if (ioctl(fd_, TIOCGSERIAL, &serial_info) < 0) {
@@ -211,6 +262,7 @@ bool SerialPort::SetLowLatencyMode()
         errno));
     return false;
   }
+#endif
 
   return true;
 }
@@ -336,6 +388,11 @@ SerialPort::Result SerialPort::ReadBytes(
   if (result > 0) {
     return SUCCESS;
   } else if (result == 0) {
+    if (fds[0].revents & POLLHUP) {
+      // Without this, callers would keep trying to read from a device that is gone.
+      error_msg_ = "Error reading serial port: The device was disconnected.";
+      return ERROR;
+    }
     return INTERRUPTED;
   } else {
     int error_num = errno;
