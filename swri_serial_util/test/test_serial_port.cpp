@@ -32,6 +32,7 @@
 #include <unistd.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -130,10 +131,43 @@ TEST_F(SerialPortTest, ReportsAnErrorIfTheDeviceIsDisconnected)
   ASSERT_EQ(0, close(controller_));
   controller_ = -1;
 
-  std::vector<uint8_t> output = {'-'};
-  EXPECT_EQ(swri_serial_util::SerialPort::ERROR, port.ReadBytes(output, 0, 1000));
+  // 0 reads all of the available bytes.
+  for (const size_t max_bytes : {0, 10}) {
+    SCOPED_TRACE(max_bytes);
+    port.error_msg_.clear();
+    std::vector<uint8_t> output = {'-'};
+    EXPECT_EQ(swri_serial_util::SerialPort::ERROR, port.ReadBytes(output, max_bytes, 1000));
+    EXPECT_NE("", port.ErrorMsg());
+    EXPECT_EQ(std::vector<uint8_t>{'-'}, output);
+  }
+}
+
+TEST_F(SerialPortTest, SetsTheBaudRate)
+{
+  // The last ones don't have constants on macOS.
+  for (const int32_t baud : {9600, 115200, 230400, 460800, 921600, 4000000}) {
+    SCOPED_TRACE(baud);
+    swri_serial_util::SerialConfig config;
+    config.baud = baud;
+    swri_serial_util::SerialPort port;
+    ASSERT_TRUE(port.Open(device_, config)) << port.ErrorMsg();
+
+    // The speeds in the settings aren't always the same as the baud rates.
+    termios expected = {};
+    ASSERT_EQ(0, cfsetspeed(&expected, baud));
+    const termios settings = Settings();
+    EXPECT_EQ(cfgetospeed(&expected), cfgetospeed(&settings));
+    EXPECT_EQ(cfgetispeed(&expected), cfgetispeed(&settings));
+  }
+}
+
+TEST_F(SerialPortTest, RejectsAnInvalidBaudRate)
+{
+  swri_serial_util::SerialConfig config;
+  config.baud = 12345;
+  swri_serial_util::SerialPort port;
+  EXPECT_FALSE(port.Open(device_, config));
   EXPECT_NE("", port.ErrorMsg());
-  EXPECT_EQ(std::vector<uint8_t>{'-'}, output);
 }
 
 TEST(SerialPort, ReportsAnErrorIfTheSizeIsNotAvailable)
