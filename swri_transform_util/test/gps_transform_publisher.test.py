@@ -27,7 +27,7 @@
 #
 # *****************************************************************************
 
-"""gps_transform_publisher publishes a TF only for GPSFix messages with a position."""
+"""gps_transform_publisher publishes a TF only for fixes with a position."""
 
 import math
 import time
@@ -47,6 +47,12 @@ import rclpy
 from rclpy.qos import DurabilityPolicy
 from rclpy.qos import QoSProfile
 from tf2_msgs.msg import TFMessage
+
+try:
+    from gps_msgs.msg import GNSSFix
+except ImportError:
+    # gps_msgs 4.1.0 added this, and not every distro has it yet.
+    GNSSFix = None
 
 ORIGIN_LAT = 29.45
 ORIGIN_LON = -98.61
@@ -71,7 +77,15 @@ def generate_test_description():
                 plugin='swri_transform_util::GpsTransformPublisher',
                 name='position_only_publisher',
                 parameters=[{'parent_frame_id': 'map', 'child_frame_id': 'position_only'}],
-                remappings=[('gps', 'position_only_gps')]),
+                remappings=[
+                    ('gps', 'position_only_gps'), ('gnss_fix', 'position_only_gnss_fix')]),
+            # This one receives both kinds of messages.
+            ComposableNode(
+                package='swri_transform_util',
+                plugin='swri_transform_util::GpsTransformPublisher',
+                name='gnss_publisher',
+                parameters=[{'parent_frame_id': 'map', 'child_frame_id': 'gnss_link'}],
+                remappings=[('gps', 'both_gps'), ('gnss_fix', 'both_gnss_fix')]),
         ],
         output='screen',
     )
@@ -96,6 +110,17 @@ def gps_fix(latitude, longitude, status=GPSStatus.STATUS_FIX, track=0.0, altitud
     fix.longitude = longitude
     fix.altitude = altitude
     fix.track = track
+    return fix
+
+
+def gnss_fix(latitude, longitude, course=0.0, altitude=0.0):
+    """Return a GNSSFix, with its course in radians clockwise from north."""
+    fix = GNSSFix()
+    fix.status.status = GPSStatus.STATUS_FIX
+    fix.latitude = latitude
+    fix.longitude = longitude
+    fix.altitude = altitude
+    fix.course_over_ground = course
     return fix
 
 
@@ -137,7 +162,7 @@ class GpsTransformPublisherTest(unittest.TestCase):
                 if t.child_frame_id == child_frame and t.header.stamp.sec == stamp)
 
         subscription = self.node.create_subscription(TFMessage, '/tf', on_tf, 100)
-        publisher = self.node.create_publisher(GPSFix, topic, 10)
+        publisher = self.node.create_publisher(type(fix), topic, 10)
         deadline = time.monotonic() + 15.0
         next_publish = 0.0
         while not transforms and time.monotonic() < deadline:
@@ -176,6 +201,61 @@ class GpsTransformPublisherTest(unittest.TestCase):
                     'gps', 'base_link', stamp,
                     gps_fix(ORIGIN_LAT, ORIGIN_LON, track=track, altitude=altitude),
                     yaw=math.radians(yaw), altitude=expected_altitude)
+
+    @unittest.skipIf(GNSSFix is None, 'gps_msgs has no GNSSFix')
+    def test_gnss_fixes_move_the_frame(self):
+        # A course of 30 degrees from north is a yaw of 60 degrees from east.
+        cases = [
+            (math.radians(30.0), 200.0, 60.0, 200.0),
+            (math.nan, 210.0, 60.0, 210.0),
+            (math.radians(300.0), math.nan, 150.0, 210.0),
+        ]
+        for stamp, (course, altitude, yaw, expected_altitude) in enumerate(cases, start=1):
+            with self.subTest(course=course, altitude=altitude):
+                self.check_transform(
+                    'both_gnss_fix', 'gnss_link', stamp,
+                    gnss_fix(ORIGIN_LAT, ORIGIN_LON, course=course, altitude=altitude),
+                    yaw=math.radians(yaw), altitude=expected_altitude)
+
+    @unittest.skipIf(GNSSFix is None, 'gps_msgs has no GNSSFix')
+    def test_prefers_gnss_fixes_while_they_are_published(self):
+        stamps = []
+
+        def on_tf(msg):
+            stamps.extend(
+                t.header.stamp.sec for t in msg.transforms if t.child_frame_id == 'gnss_link')
+
+        self.node.create_subscription(TFMessage, '/tf', on_tf, 100)
+        gps_pub = self.node.create_publisher(GPSFix, 'both_gps', 10)
+        gnss_pub = self.node.create_publisher(GNSSFix, 'both_gnss_fix', 10)
+        gps = gps_fix(ORIGIN_LAT, ORIGIN_LON)
+        gps.header.stamp.sec = 100
+        gnss = gnss_fix(ORIGIN_LAT, ORIGIN_LON)
+        gnss.header.stamp.sec = 200
+
+        def publish_until(stamp, publishers):
+            deadline = time.monotonic() + 15.0
+            while stamp not in stamps and time.monotonic() < deadline:
+                for publisher, fix in publishers:
+                    publisher.publish(fix)
+                self.spin_for(0.2)
+            self.assertIn(stamp, stamps)
+
+        # Each one is used if it's the only one.
+        publish_until(100, [(gps_pub, gps)])
+        publish_until(200, [(gnss_pub, gnss)])
+
+        self.spin_for(0.5)
+        stamps.clear()
+        for _ in range(5):
+            gps_pub.publish(gps)
+            gnss_pub.publish(gnss)
+            self.spin_for(0.2)
+        self.assertIn(200, stamps)
+        self.assertNotIn(100, stamps)
+
+        # The other publisher still exists, but its messages have stopped.
+        publish_until(100, [(gps_pub, gps)])
 
     def test_only_fixes_with_a_position_move_the_frame(self, proc_output, container):
         transforms = []

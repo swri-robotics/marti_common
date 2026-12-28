@@ -44,7 +44,7 @@ from tf2_ros import TransformBroadcaster
 
 
 class InvalidFixException(Exception):
-    """Exception to throw when a GPSFix or NavSatFix message does not contain a valid fix."""
+    """Exception to throw when a GNSSFix, GPSFix or NavSatFix has no valid fix."""
 
     pass
 
@@ -61,12 +61,12 @@ DEFAULT_MAX_ORIGIN_DISTANCE = 10000.0
 
 def has_position(msg):
     """
-    Return whether a GPSFix or NavSatFix carries a usable latitude and longitude.
+    Return whether a GNSSFix, GPSFix or NavSatFix has a usable latitude and longitude.
 
     A fix status alone is not enough: a receiver can report a fix before it has
-    a position, and both messages use NaN for a position they do not have.
+    a position, and these messages use NaN for a position they do not have.
 
-    :param msg: A gps_msgs.msg.GPSFix or sensor_msgs.msg.NavSatFix.
+    :param msg: A gps_msgs.msg.GNSSFix, gps_msgs.msg.GPSFix or sensor_msgs.msg.NavSatFix.
     :return: True if the latitude and longitude are both finite.
     """
     return math.isfinite(msg.latitude) and math.isfinite(msg.longitude)
@@ -206,7 +206,8 @@ class OriginManager(object):
         :param float latitude: The latitude of the origin in degrees.
         :param float longitude: The longitude of the origin in degrees.
         :param float altitude: The altitude of the origin in meters.
-            Positive values correspond to altitude above the geoid.
+            Positive values correspond to altitude above the geoid. If it is not
+            finite, as in a 2D fix, 0 is used.
         :param rospy.Time stamp: The time to use for the origin's header.stamp field.
             If the argument is `None`, the stamp is not set and defaults to
             `rospy.Time(0)`. (default None).
@@ -216,6 +217,11 @@ class OriginManager(object):
         """
         if self.origin is not None:
             return
+        if not math.isfinite(altitude):
+            # Otherwise, every position relative to the origin would be NaN too.
+            self.node.get_logger().warning(
+                "The origin from '{}' source has no altitude; using 0".format(source))
+            altitude = 0.0
         origin = PoseStamped()
         origin.header.frame_id = self.local_xy_frame
         if stamp is not None:
@@ -321,6 +327,38 @@ class OriginManager(object):
         self.set_origin('gpsfix', msg.latitude, msg.longitude, msg.altitude, msg.header.stamp,
                         heading)
 
+    def set_origin_from_gnss(self, msg, use_course=False):
+        """
+        Set the local origin from a gps_msgs.msg.GNSSFix object.
+
+        :param gps_msgs.msg.GNSSFix msg: A GNSSFix message with the local origin
+        :param bool use_course: If True, point the local X axis along the course over
+            ground, provided that the course is finite and its uncertainty is finite and
+            positive; otherwise the heading is 0, pointing the X axis east. (default False).
+        :raises InvalidFixException: If `msg.status.status` is STATUS_NO_FIX, or the
+            latitude or longitude is not finite
+        """
+        # GNSSStatus has the same values as GPSStatus.
+        if msg.status.status == GPSStatus.STATUS_NO_FIX or not has_position(msg):
+            message = 'Cannot set origin from invalid GNSSFix. Waiting for a valid one...'
+            raise InvalidFixException(message)
+        heading = 0.0
+        if use_course:
+            if (math.isfinite(msg.course_over_ground)
+                    and math.isfinite(msg.err_course_over_ground)
+                    and msg.err_course_over_ground > 0.0):
+                # The course is in radians clockwise from north, while the origin's
+                # heading is in degrees ENU, counter-clockwise from east.
+                heading = 90.0 - math.degrees(msg.course_over_ground)
+            else:
+                self.node.get_logger().warning(
+                    'GNSSFix course {} with uncertainty {} is not usable, since the course '
+                    'must be finite and its uncertainty finite and positive; using a heading '
+                    'of 0 for the origin'.format(
+                        msg.course_over_ground, msg.err_course_over_ground))
+        self.set_origin('gnssfix', msg.latitude, msg.longitude, msg.altitude, msg.header.stamp,
+                        heading)
+
     def set_origin_from_navsat(self, msg):
         """
         Set the local origin from a sensor_msgs.msg.NavSatFix object.
@@ -366,6 +404,16 @@ class OriginManager(object):
             return
         self.update_current_position(msg.latitude, msg.longitude)
 
+    def update_current_position_from_gnss(self, msg):
+        """
+        Record the current position from a gps_msgs.msg.GNSSFix, if it is valid.
+
+        :param gps_msgs.msg.GNSSFix msg: A GNSSFix message with the current position.
+        """
+        if msg.status.status == GPSStatus.STATUS_NO_FIX or not has_position(msg):
+            return
+        self.update_current_position(msg.latitude, msg.longitude)
+
     def update_current_position_from_navsat(self, msg):
         """
         Record the current position from a sensor_msgs.msg.NavSatFix, if it is valid.
@@ -391,6 +439,9 @@ class OriginManager(object):
             if self.origin_source == 'gpsfix':
                 status.level = DiagnosticStatus.OK
                 status.message = 'Has Origin (GPSFix)'
+            elif self.origin_source == 'gnssfix':
+                status.level = DiagnosticStatus.OK
+                status.message = 'Has Origin (GNSSFix)'
             elif self.origin_source == 'navsat':
                 status.level = DiagnosticStatus.OK
                 status.message = 'Has Origin (NavSatFix)'

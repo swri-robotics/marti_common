@@ -40,6 +40,9 @@
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <gps_msgs/msg/gps_fix.hpp>
+#if HAS_GNSS_FIX
+#include <gps_msgs/msg/gnss_fix.hpp>
+#endif
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Transform.hpp>
 #include <tf2/LinearMath/Vector3.hpp>
@@ -74,8 +77,9 @@
  * <b>Subscribed Topics</b>
  * - \e /tf [geometry_msgs::Transform] - The transform from fixed_frame_id to
  *        target_frame_id must be published
- * - \e /local_xy_origin [gps_msgs::GPSFix, geographic_msgs::GeoPose, or
- *        geometry_msgs::PoseStamped] - This topic is used to initialize the
+ * - \e /local_xy_origin [gps_msgs::GNSSFix, gps_msgs::GPSFix,
+ *        geographic_msgs::GeoPose, or geometry_msgs::PoseStamped] - This topic
+ *        is used to initialize the
  *        WGS84 transformer. The node subscribes with whichever of these types
  *        the first publisher it discovers uses, and disconnects once it is
  *        initialized.
@@ -122,6 +126,9 @@ private:
   std::set<std::string> unsupported_origin_types_;  // Already warned about.
   std::shared_ptr<swri_transform_util::LocalXyWgs84Util> xy_wgs84_util_;
   rclcpp::Subscription<gps_msgs::msg::GPSFix>::SharedPtr gps_sub_;
+#if HAS_GNSS_FIX
+  rclcpp::Subscription<gps_msgs::msg::GNSSFix>::SharedPtr gnss_sub_;
+#endif
   rclcpp::Subscription<geographic_msgs::msg::GeoPose>::SharedPtr geopose_sub_;
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr posestamped_sub_;
   std::string frame_id_;
@@ -143,6 +150,12 @@ private:
         gps_sub_ = this->create_subscription<gps_msgs::msg::GPSFix>(
           kOriginTopic, qos,
           std::bind(&LatLonTFEchoNode::HandleGpsFix, this, std::placeholders::_1));
+#if HAS_GNSS_FIX
+      } else if (type == "gps_msgs/msg/GNSSFix") {
+        gnss_sub_ = this->create_subscription<gps_msgs::msg::GNSSFix>(
+          kOriginTopic, qos,
+          std::bind(&LatLonTFEchoNode::HandleGnssFix, this, std::placeholders::_1));
+#endif
       } else if (type == "geographic_msgs/msg/GeoPose") {
         geopose_sub_ = this->create_subscription<geographic_msgs::msg::GeoPose>(
           kOriginTopic, qos,
@@ -157,9 +170,9 @@ private:
         if (unsupported_origin_types_.insert(type).second) {
           RCLCPP_WARN(
             this->get_logger(),
-            "%s is published as %s; expected gps_msgs/msg/GPSFix, "
+            "%s is published as %s; expected %sgps_msgs/msg/GPSFix, "
             "geographic_msgs/msg/GeoPose or geometry_msgs/msg/PoseStamped",
-            kOriginTopic, type.c_str());
+            kOriginTopic, type.c_str(), HAS_GNSS_FIX ? "gps_msgs/msg/GNSSFix, " : "");
         }
         continue;
       }
@@ -182,6 +195,28 @@ private:
         msg->altitude));
     Unsubscribe();
   }
+
+#if HAS_GNSS_FIX
+  void HandleGnssFix(const gps_msgs::msg::GNSSFix::UniquePtr msg)
+  {
+    // NaN means that a value is unknown.
+    if (!std::isfinite(msg->latitude) || !std::isfinite(msg->longitude)) {
+      RCLCPP_WARN(this->get_logger(), "Ignoring a GNSSFix without a position");
+      return;
+    }
+    // The constructor takes degrees ENU (counter-clockwise from east);
+    // the course is in radians clockwise from north.
+    const double heading = 90.0 - msg->course_over_ground * swri_math_util::_rad_2_deg;
+    xy_wgs84_util_.reset(
+      new swri_transform_util::LocalXyWgs84Util(
+        msg->latitude,
+        msg->longitude,
+        // initialize_origin.py uses the same defaults.
+        std::isfinite(heading) ? heading : 0.0,
+        std::isfinite(msg->altitude) ? msg->altitude : 0.0));
+    Unsubscribe();
+  }
+#endif
 
   void HandleGeoPose(const geographic_msgs::msg::GeoPose::UniquePtr msg)
   {
@@ -211,6 +246,9 @@ private:
   void Unsubscribe()
   {
     gps_sub_.reset();
+#if HAS_GNSS_FIX
+    gnss_sub_.reset();
+#endif
     geopose_sub_.reset();
     posestamped_sub_.reset();
   }

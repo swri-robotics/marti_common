@@ -26,14 +26,21 @@
 //
 // *****************************************************************************
 
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
+#include <builtin_interfaces/msg/time.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <gps_msgs/msg/gps_fix.hpp>
 #include <gps_msgs/msg/gps_status.hpp>
+#if HAS_GNSS_FIX
+#include <gps_msgs/msg/gnss_fix.hpp>
+#endif
 #include <rclcpp/rclcpp.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2/LinearMath/Transform.hpp>
@@ -58,12 +65,36 @@ public:
   explicit GpsTransformPublisher(const rclcpp::NodeOptions & options);
 
   void HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps_fix);
+#if HAS_GNSS_FIX
+  void HandleGnss(const gps_msgs::msg::GNSSFix::UniquePtr gnss_fix);
+#endif
 
 private:
+  /// The parts of a GPSFix or a GNSSFix that are used.
+  struct Fix
+  {
+    const char * type;
+    builtin_interfaces::msg::Time stamp;
+    int16_t status;
+    double latitude;
+    double longitude;
+    double altitude;
+    /// The direction of travel, in radians counter-clockwise from east.
+    double yaw;
+  };
+
+  /// Publishes the transform for a fix.  Returns false if the fix has no position.
+  bool HandleFix(const Fix & fix);
+
   void InitTransformManager();
   void InitTransformBroadcaster();
 
   rclcpp::Subscription<gps_msgs::msg::GPSFix>::SharedPtr gps_sub_;
+#if HAS_GNSS_FIX
+  rclcpp::Subscription<gps_msgs::msg::GNSSFix>::SharedPtr gnss_sub_;
+  // When the last GNSSFix with a position arrived.
+  std::optional<std::chrono::steady_clock::time_point> last_gnss_time_;
+#endif
 
   std::shared_ptr<tf2_ros::TransformBroadcaster> tf_;
 
@@ -72,7 +103,7 @@ private:
 
   std::shared_ptr<swri_transform_util::TransformManager> tf_manager_;
 
-  // The last known values, for when a GPSFix has a position but not these.
+  // The last known values, for when a fix has a position but not these.
   double yaw_ = 0.0;
   double altitude_ = 0.0;
 };
@@ -87,6 +118,12 @@ GpsTransformPublisher::GpsTransformPublisher(const rclcpp::NodeOptions & options
     "gps",
     100,
     std::bind(&GpsTransformPublisher::HandleGps, this, std::placeholders::_1));
+#if HAS_GNSS_FIX
+  gnss_sub_ = this->create_subscription<gps_msgs::msg::GNSSFix>(
+    "gnss_fix",
+    100,
+    std::bind(&GpsTransformPublisher::HandleGnss, this, std::placeholders::_1));
+#endif
 }
 
 void GpsTransformPublisher::InitTransformManager()
@@ -115,41 +152,73 @@ void GpsTransformPublisher::InitTransformBroadcaster()
 
 void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps_fix)
 {
-  // A GPSFix without a fix, or with a NaN position, has no position to publish:
+#if HAS_GNSS_FIX
+  // A driver can publish each fix as both messages.  Using both would publish two
+  // transforms with the same time, so only use this one if no GNSSFix is arriving.
+  if (last_gnss_time_) {
+    const std::chrono::duration<double> age =
+      std::chrono::steady_clock::now() - *last_gnss_time_;
+    if (age.count() < 3.0) {
+      return;
+    }
+  }
+#endif
+  const double yaw = (90.0 - gps_fix->track) * swri_math_util::_deg_2_rad;
+  HandleFix(
+    {"GPSFix", gps_fix->header.stamp, gps_fix->status.status, gps_fix->latitude,
+      gps_fix->longitude, gps_fix->altitude, yaw});
+}
+
+#if HAS_GNSS_FIX
+void GpsTransformPublisher::HandleGnss(const gps_msgs::msg::GNSSFix::UniquePtr gnss_fix)
+{
+  // Unlike the track of a GPSFix, the course is in radians.  Both are clockwise from north.
+  const double yaw = swri_math_util::_half_pi - gnss_fix->course_over_ground;
+  const bool has_position = HandleFix(
+    {"GNSSFix", gnss_fix->header.stamp, gnss_fix->status.status, gnss_fix->latitude,
+      gnss_fix->longitude, gnss_fix->altitude, yaw});
+  if (has_position) {
+    last_gnss_time_ = std::chrono::steady_clock::now();
+  }
+}
+#endif
+
+bool GpsTransformPublisher::HandleFix(const Fix & fix)
+{
+  // A message without a fix, or with a NaN position, has no position to publish:
   // broadcasting it would move the child frame to 0N 0E, or hand tf2 a NaN
-  // transform, which it rejects.
-  if (gps_fix->status.status == gps_msgs::msg::GPSStatus::STATUS_NO_FIX ||
-    !std::isfinite(gps_fix->latitude) || !std::isfinite(gps_fix->longitude))
+  // transform, which it rejects.  GPSStatus and GNSSStatus have the same values.
+  if (fix.status == gps_msgs::msg::GPSStatus::STATUS_NO_FIX ||
+    !std::isfinite(fix.latitude) || !std::isfinite(fix.longitude))
   {
     RCLCPP_WARN_THROTTLE(
       this->get_logger(), *this->get_clock(), 10000,
-      "Ignoring a GPSFix without a position (status %d)", gps_fix->status.status);
-    return;
+      "Ignoring a %s without a position (status %d)", fix.type, fix.status);
+    return false;
   }
 
   tf2::Transform transform;
 
-  // Get the orientation from the GPS track.
+  // Get the orientation from the direction of travel.
   // NOTE: This will be unreliable when the vehicle is stopped or moving at low
   //       speed.
-  if (std::isfinite(gps_fix->track)) {
-    yaw_ = swri_math_util::WrapRadians(
-      (90.0 - gps_fix->track) * swri_math_util::_deg_2_rad, swri_math_util::_pi);
+  if (std::isfinite(fix.yaw)) {
+    yaw_ = swri_math_util::WrapRadians(fix.yaw, swri_math_util::_pi);
   } else {
     RCLCPP_WARN_THROTTLE(
       this->get_logger(), *this->get_clock(), 10000,
-      "GPSFix has no track; using the last known yaw of %f radians", yaw_);
+      "%s has no direction of travel; using the last known yaw of %f radians", fix.type, yaw_);
   }
   tf2::Quaternion orientation;
   orientation.setRPY(0, 0, yaw_);
   transform.setRotation(orientation);
 
-  if (std::isfinite(gps_fix->altitude)) {
-    altitude_ = gps_fix->altitude;
+  if (std::isfinite(fix.altitude)) {
+    altitude_ = fix.altitude;
   } else {
     RCLCPP_WARN_THROTTLE(
       this->get_logger(), *this->get_clock(), 10000,
-      "GPSFix has no altitude; using the last known altitude of %f meters", altitude_);
+      "%s has no altitude; using the last known altitude of %f meters", fix.type, altitude_);
   }
 
   if (!tf_manager_) {
@@ -163,7 +232,7 @@ void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps
       global_frame, swri_transform_util::_wgs84_frame, tf2::TimePointZero,
       to_local_xy))
   {
-    tf2::Vector3 position(gps_fix->longitude, gps_fix->latitude, altitude_);
+    tf2::Vector3 position(fix.longitude, fix.latitude, altitude_);
     position = to_local_xy * position;
     transform.setOrigin(position);
 
@@ -171,7 +240,7 @@ void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps
     tf_stamped.transform = tf2::toMsg(transform);
     tf_stamped.child_frame_id = this->get_parameter("child_frame_id").as_string();
     tf_stamped.header.frame_id = global_frame;
-    tf_stamped.header.stamp = gps_fix->header.stamp;
+    tf_stamped.header.stamp = fix.stamp;
 
     if (!tf_) {
       InitTransformBroadcaster();
@@ -179,6 +248,7 @@ void GpsTransformPublisher::HandleGps(const gps_msgs::msg::GPSFix::UniquePtr gps
 
     tf_->sendTransform(tf_stamped);
   }
+  return true;
 }
 }  // namespace swri_transform_util
 

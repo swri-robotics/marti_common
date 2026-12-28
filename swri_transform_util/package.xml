@@ -31,6 +31,7 @@
   <depend>yaml_cpp_vendor</depend>
 
   <!-- Used by the nodes and the .cpp files, never by the installed headers. -->
+  <build_depend>builtin_interfaces</build_depend>
   <build_depend>geographic_msgs</build_depend>
   <build_depend>geographiclib</build_depend>
   <build_depend>gps_msgs</build_depend>
@@ -38,6 +39,7 @@
   <build_depend>rcl_interfaces</build_depend>
   <build_depend>rclcpp_components</build_depend>
 
+  <exec_depend>builtin_interfaces</exec_depend>
   <exec_depend>geographic_msgs</exec_depend>
   <exec_depend>geographiclib</exec_depend>
   <exec_depend>gps_msgs</exec_depend>
