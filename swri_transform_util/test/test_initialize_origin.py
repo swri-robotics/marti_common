@@ -43,6 +43,12 @@ from ros2topic.api import get_msg_class
 from sensor_msgs.msg import NavSatFix
 from sensor_msgs.msg import NavSatStatus
 
+try:
+    from gps_msgs.msg import GNSSFix
+except ImportError:
+    # gps_msgs 4.1.0 added this, and not every distro has it yet.
+    GNSSFix = None
+
 PKG = 'swri_transform_util'
 NAME = 'test_initialize_origin'
 
@@ -236,6 +242,33 @@ class TestAutoOriginFromGPSFix(TestInitializeOrigin):
         self.waitForOrigin(gps_pub, gps_msg)
 
 
+class TestAutoOriginFromGNSSFix(TestInitializeOrigin):
+
+    def __init__(self, course=swri['heading'], err_course=0.0, expected_heading=0.0):
+        """
+        Publish a GNSSFix and check the origin initialized from it.
+
+        :param float course: The course of the published GNSSFix in degrees from north.
+        :param float err_course: The course uncertainty of the published GNSSFix in degrees.
+        :param float expected_heading: The heading the published origin should have, in
+            degrees ENU.
+        """
+        super().__init__(expected_heading)
+        self.node = rclpy.create_node('test_auto_origin_from_gnss_fix')
+        gnss_pub = self.node.create_publisher(GNSSFix, 'gnss_fix', 2)
+        self.subscribeToOrigin()
+        self.test_stamp = True
+        gnss_msg = GNSSFix()
+        gnss_msg.status.status = GPSStatus.STATUS_FIX
+        gnss_msg.latitude = swri['latitude']
+        gnss_msg.longitude = swri['longitude']
+        gnss_msg.altitude = swri['altitude']
+        gnss_msg.course_over_ground = math.radians(course)
+        gnss_msg.err_course_over_ground = math.radians(err_course)
+        gnss_msg.header.stamp = msg_stamp
+        self.waitForOrigin(gnss_pub, gnss_msg)
+
+
 class TestInvalidGPSFix(TestInvalidOrigin):
 
     def __init__(self):
@@ -356,6 +389,8 @@ if __name__ == '__main__':
     args = [float(arg) for arg in sys.argv[2:]]
     if sys.argv[1] == 'auto_gps':
         test = TestAutoOriginFromGPSFix(*args)
+    elif sys.argv[1] == 'auto_gnss':
+        test = TestAutoOriginFromGNSSFix(*args)
     elif sys.argv[1] == 'auto_navsat':
         test = TestAutoOriginFromNavSatFix()
     elif sys.argv[1] == 'invalid_gps':

@@ -49,14 +49,15 @@ target_link_libraries(my_target PRIVATE swri_transform_util::swri_transform_util
 
 Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializes and publishes the local XY origin. An example launch file is provided in `launch/initialize_origin.launch`.
 
-- **Subscribed topics:** `gps` (`gps_msgs/msg/GPSFix`, configurable via `local_xy_gpsfix_topic`), `fix` (`sensor_msgs/msg/NavSatFix`, configurable via `local_xy_navsatfix_topic`).
+- **Subscribed topics:** `gps` (`gps_msgs/msg/GPSFix`, configurable via `local_xy_gpsfix_topic`), `gnss_fix` (`gps_msgs/msg/GNSSFix`, configurable via `local_xy_gnssfix_topic`), `fix` (`sensor_msgs/msg/NavSatFix`, configurable via `local_xy_navsatfix_topic`).
 - **Published topics:** `/local_xy_origin` (`geometry_msgs/msg/PoseStamped`, transient local), `/diagnostics` (`diagnostic_msgs/msg/DiagnosticArray`), and an identity TF (`<local_xy_frame>__identity` -> `<local_xy_frame>`).
 - **Parameters:**
   - `local_xy_frame` (`string`, default `"map"`): target local XY frame ID.
   - `local_xy_origin` (`string`, default `"auto"`): `"auto"` to initialize from the first valid GPS fix, or the name of a preset in `local_xy_origins`.
   - `local_xy_gpsfix_topic` (`string`, default `"gps"`): `GPSFix` input topic.
+  - `local_xy_gnssfix_topic` (`string`, default `"gnss_fix"`): `GNSSFix` input topic.
   - `local_xy_navsatfix_topic` (`string`, default `"fix"`): `NavSatFix` input topic.
-  - `local_xy_use_gpsfix_track` (`bool`, default `false`): use the GPS fix track as origin heading.
+  - `local_xy_use_gpsfix_track` (`bool`, default `false`): use the track of the `GPSFix`, or the course over ground of the `GNSSFix`, as origin heading.
   - `local_xy_origins`: either a `[lat, lon, alt, heading]` list or a YAML string of named origin dicts. Required unless `local_xy_origin` is `"auto"`; the node exits with an error if it is missing or invalid.
   - `local_xy_max_origin_distance` (`double`, default `10000.0`): maximum distance in meters from a valid fix when checking origin consistency.
 
@@ -65,10 +66,12 @@ Python node (`ros2 run swri_transform_util initialize_origin.py`) that initializ
 | Component / Default Node Name | Subscribed Topics | Published Topics | Parameters (defaults) |
 | :--- | :--- | :--- | :--- |
 | `swri_transform_util::DynamicTransformPublisher` (`dynamic_transform_publisher`) | — | `/tf` | `parent_frame` (`""`), `child_frame` (`""`), `rate` (`50.0`), `stamp_offset` (`1.0`), `x`/`y`/`z` (`0.0`), `roll`/`pitch`/`yaw` (`0.0`) |
-| `swri_transform_util::GpsTransformPublisher` (`gps_transform_publisher`) | `gps` (`gps_msgs/msg/GPSFix`), `/tf`, `/local_xy_origin` | `/tf` | `parent_frame_id` (`"map"`), `child_frame_id` (`"base_link"`) |
+| `swri_transform_util::GpsTransformPublisher` (`gps_transform_publisher`) | `gps` (`gps_msgs/msg/GPSFix`), `gnss_fix` (`gps_msgs/msg/GNSSFix`), `/tf`, `/local_xy_origin` | `/tf` | `parent_frame_id` (`"map"`), `child_frame_id` (`"base_link"`) |
 | `swri_transform_util::ObstacleTransformer` (`obstacle_transformer`) | `object_array` (`marti_nav_msgs/msg/ObstacleArray`), `/tf`, `/local_xy_origin` | `viz_array` (`marti_nav_msgs/msg/ObstacleArray`) | `output_frame` (`"/wgs84"`) |
 
-If a `GPSFix` has a position but its track or altitude is NaN, `GpsTransformPublisher` uses the last known value, or a yaw or altitude of 0 if there is none yet.
+`GNSSFix` needs `gps_msgs` 4.1.0 or newer when this package is built. `GpsTransformPublisher` ignores `GPSFix` messages while it receives `GNSSFix` messages with a position, and uses them again 3 seconds after those stop.
+
+If a `GPSFix` or `GNSSFix` has a position but its direction of travel or altitude is NaN, `GpsTransformPublisher` uses the last known value, or a yaw or altitude of 0 if there is none yet.
 
 `GpsTransformPublisher` and `ObstacleTransformer` also have the [local XY origin parameters](#local-xy-origin-parameters), which they declare when their first input message arrives. Set them when starting the node.
 

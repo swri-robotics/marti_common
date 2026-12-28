@@ -7,6 +7,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
+find_package(builtin_interfaces REQUIRED)
 find_package(geographic_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(gps_msgs REQUIRED)
@@ -54,6 +55,13 @@ if("${tf2_ros_VERSION}" VERSION_GREATER_EQUAL "0.46.1")
   set(USE_NEW_TF2_ROS_CTORS 1)
 else()
   set(USE_NEW_TF2_ROS_CTORS 0)
+endif()
+
+# gps_msgs 4.1.0 added GNSSFix, which supersedes GPSFix.  Not every distro has it yet.
+if("${gps_msgs_VERSION}" VERSION_GREATER_EQUAL "4.1.0")
+  set(HAS_GNSS_FIX 1)
+else()
+  set(HAS_GNSS_FIX 0)
 endif()
 
 find_package(PkgConfig REQUIRED)
@@ -140,13 +148,14 @@ target_include_directories(${PROJECT_NAME}_nodes
     ${PROJ_INCLUDE_DIRS})
 
 target_compile_definitions(${PROJECT_NAME}_nodes
-  PRIVATE "COMPOSITION_BUILDING_DLL")
+  PRIVATE "COMPOSITION_BUILDING_DLL" HAS_GNSS_FIX=${HAS_GNSS_FIX})
 
 rclcpp_components_register_nodes(${PROJECT_NAME}_nodes "swri_transform_util::DynamicTransformPublisher")
 rclcpp_components_register_nodes(${PROJECT_NAME}_nodes "swri_transform_util::GpsTransformPublisher")
 rclcpp_components_register_nodes(${PROJECT_NAME}_nodes "swri_transform_util::ObstacleTransformer")
 target_link_libraries(${PROJECT_NAME}_nodes PRIVATE
   ${PROJECT_NAME}
+  ${builtin_interfaces_TARGETS}
   ${geographic_msgs_TARGETS}
   ${gps_msgs_TARGETS}
   ${marti_nav_msgs_TARGETS}
@@ -163,6 +172,8 @@ target_include_directories(lat_lon_tf_echo
   SYSTEM
   INTERFACE
   ${PROJ_INCLUDE_DIRS})
+
+target_compile_definitions(lat_lon_tf_echo PRIVATE HAS_GNSS_FIX=${HAS_GNSS_FIX})
 
 target_link_libraries(lat_lon_tf_echo PRIVATE
   ${PROJECT_NAME}
@@ -238,6 +249,9 @@ if(BUILD_TESTING)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_origin_invalid.test.py)
   # The "custom" functionality appears to be gone in ROS 2.
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_origin_auto_gps.test.py TIMEOUT 180)
+  if(HAS_GNSS_FIX)
+    add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_origin_auto_gnss.test.py TIMEOUT 180)
+  endif()
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_origin_auto_navsat.test.py)
   add_launch_test(${CMAKE_CURRENT_SOURCE_DIR}/test/initialize_origin_manual.test.py TIMEOUT 180)
 

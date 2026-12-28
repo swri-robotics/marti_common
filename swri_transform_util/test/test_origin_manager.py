@@ -42,6 +42,15 @@ from swri_transform_util.origin_manager import InvalidFixException
 from swri_transform_util.origin_manager import OriginManager
 from swri_transform_util.origin_manager import planar_distance
 
+try:
+    from gps_msgs.msg import GNSSFix
+    from gps_msgs.msg import GNSSStatus
+except ImportError:
+    # gps_msgs 4.1.0 added this, and not every distro has it yet.
+    GNSSFix = None
+
+needs_gnss_fix = pytest.mark.skipif(GNSSFix is None, reason='gps_msgs has no GNSSFix')
+
 SWRI = {'latitude': 29.45196669, 'longitude': -98.61370577, 'altitude': 233.719}
 
 # One degree of latitude along a sphere of the earth's mean radius.
@@ -210,6 +219,15 @@ def gps_fix(latitude, longitude):
     return msg
 
 
+def gnss_fix(latitude, longitude):
+    msg = GNSSFix()
+    msg.status.status = GNSSStatus.STATUS_FIX
+    msg.latitude = latitude
+    msg.longitude = longitude
+    msg.altitude = SWRI['altitude']
+    return msg
+
+
 def navsat_fix(latitude, longitude):
     msg = NavSatFix()
     msg.status.status = NavSatStatus.STATUS_FIX
@@ -222,6 +240,7 @@ def navsat_fix(latitude, longitude):
 @pytest.mark.parametrize('make_fix,update', [
     (gps_fix, 'update_current_position_from_gps'),
     (navsat_fix, 'update_current_position_from_navsat'),
+    pytest.param(gnss_fix, 'update_current_position_from_gnss', marks=needs_gnss_fix),
 ])
 @pytest.mark.parametrize('latitude,longitude', NON_FINITE_POSITIONS)
 def test_fixes_without_a_position_do_not_update_the_position(
@@ -240,12 +259,48 @@ def test_fixes_without_a_position_cannot_set_the_origin(manager, latitude, longi
         manager.set_origin_from_navsat(navsat_fix(latitude, longitude))
 
 
-def test_a_fix_without_an_altitude_can_set_the_origin(manager):
+@needs_gnss_fix
+@pytest.mark.parametrize('latitude,longitude', NON_FINITE_POSITIONS)
+def test_gnss_fixes_without_a_position_cannot_set_the_origin(manager, latitude, longitude):
+    with pytest.raises(InvalidFixException):
+        manager.set_origin_from_gnss(gnss_fix(latitude, longitude))
+
+
+@pytest.mark.parametrize('make_fix,set_origin', [
+    (gps_fix, 'set_origin_from_gps'),
+    (navsat_fix, 'set_origin_from_navsat'),
+    pytest.param(gnss_fix, 'set_origin_from_gnss', marks=needs_gnss_fix),
+])
+def test_a_fix_without_an_altitude_can_set_the_origin(manager, make_fix, set_origin):
     # A 2D fix has no altitude but is still a position.
-    manager.set_origin_from_navsat(navsat_fix(SWRI['latitude'], SWRI['longitude']))
-    two_d = gps_fix(SWRI['latitude'], SWRI['longitude'])
+    two_d = make_fix(SWRI['latitude'], SWRI['longitude'])
     two_d.altitude = math.nan
-    manager.set_origin_from_gps(two_d)
+    getattr(manager, set_origin)(two_d)
+    # A NaN altitude would make every position relative to the origin NaN too.
+    assert manager.origin.pose.position.z == 0.0
+    assert manager.origin.pose.position.y == SWRI['latitude']
+
+
+@needs_gnss_fix
+def test_a_gnss_fix_sets_the_origin_and_the_position(manager):
+    invalid = gnss_fix(SWRI['latitude'], SWRI['longitude'])
+    invalid.status.status = GNSSStatus.STATUS_NO_FIX
+    with pytest.raises(InvalidFixException):
+        manager.set_origin_from_gnss(invalid)
+    manager.update_current_position_from_gnss(invalid)
+    assert manager.current_position is None
+
+    manager.set_origin_from_gnss(gnss_fix(SWRI['latitude'], SWRI['longitude']))
+    status = status_of(manager)
+    assert status.level == DiagnosticStatus.OK
+    assert status.message == 'Has Origin (GNSSFix)'
+    assert manager.origin.pose.position.y == SWRI['latitude']
+    assert manager.origin.pose.position.x == SWRI['longitude']
+    assert manager.origin.pose.position.z == SWRI['altitude']
+
+    manager.update_current_position_from_gnss(
+        gnss_fix(SWRI['latitude'] + 0.5, SWRI['longitude']))
+    assert status_of(manager).level == DiagnosticStatus.WARN
 
 
 def test_whole_numbers_can_set_the_origin(manager):

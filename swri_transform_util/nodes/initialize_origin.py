@@ -42,6 +42,12 @@ from swri_transform_util.origin_manager import InvalidFixException
 from swri_transform_util.origin_manager import OriginManager
 import yaml
 
+try:
+    from gps_msgs.msg import GNSSFix
+except ImportError:
+    # gps_msgs 4.1.0 added this, and not every distro has it yet.
+    GNSSFix = None
+
 
 class OriginInitializer(rclpy.node.Node):
 
@@ -67,6 +73,12 @@ class OriginInitializer(rclpy.node.Node):
             descriptor=rclpy.node.ParameterDescriptor(
                 name='local_xy_gpsfix_topic',
                 type=rclpy.parameter.ParameterType.PARAMETER_STRING))
+        self.gnssfix_topic_param = self.declare_parameter(
+            'local_xy_gnssfix_topic',
+            'gnss_fix',
+            descriptor=rclpy.node.ParameterDescriptor(
+                name='local_xy_gnssfix_topic',
+                type=rclpy.parameter.ParameterType.PARAMETER_STRING))
         self.navsatfix_topic_param = self.declare_parameter(
             'local_xy_navsatfix_topic',
             'fix',
@@ -80,7 +92,8 @@ class OriginInitializer(rclpy.node.Node):
                 name='local_xy_use_gpsfix_track',
                 type=rclpy.parameter.ParameterType.PARAMETER_BOOL,
                 description='Point the local X axis along the '
-                            'GPSFix track when the track is finite '
+                            'GPSFix track, or the GNSSFix course over '
+                            'ground, when it is finite '
                             'and its uncertainty is finite and '
                             'positive, rather than east'))
         self.local_xy_origins_param = self.declare_parameter(
@@ -174,6 +187,11 @@ class OriginInitializer(rclpy.node.Node):
                                      self.navsatfix_topic_param.value,
                                      self.navsat_callback, 2)
         ]
+        if GNSSFix is not None:
+            self.subscribers.append(
+                self.create_subscription(GNSSFix,
+                                         self.gnssfix_topic_param.value,
+                                         self.gnss_callback, 2))
         self.manager.start()
 
     def navsat_callback(self, msg):
@@ -186,6 +204,18 @@ class OriginInitializer(rclpy.node.Node):
                 self.get_logger().warning('%s' % str(e))
                 return
         self.manager.update_current_position_from_navsat(msg)
+
+    def gnss_callback(self, msg):
+        if self.manager.origin is None:
+            try:
+                self.get_logger().info('Got GNSSFix message.')
+                self.manager.set_origin_from_gnss(
+                    msg, use_course=self.use_gpsfix_track_param.value)
+                self.get_logger().info('Successfully set origin.')
+            except InvalidFixException as e:
+                self.get_logger().warning('%s' % str(e))
+                return
+        self.manager.update_current_position_from_gnss(msg)
 
     def gps_callback(self, msg):
         if self.manager.origin is None:

@@ -41,6 +41,12 @@ from launch_testing.util.proc_lookup import NoMatchingProcessException
 import pytest
 import rclpy
 
+try:
+    from gps_msgs.msg import GNSSFix
+except ImportError:
+    # gps_msgs 4.1.0 added this, and not every distro has it yet.
+    GNSSFix = None
+
 ORIGIN_LAT = 29.45
 ORIGIN_LON = -98.61
 # The compass bearing of the local X axis, clockwise from north. 30 degrees
@@ -69,6 +75,16 @@ def gps_fix_origin():
     return fix
 
 
+def gnss_fix_origin():
+    fix = GNSSFix()
+    fix.latitude = ORIGIN_LAT
+    fix.longitude = ORIGIN_LON
+    # A 2D fix has no altitude.
+    fix.altitude = math.nan
+    fix.course_over_ground = math.radians(TRACK)
+    return fix
+
+
 def pose_stamped_origin():
     pose = PoseStamped()
     pose.pose.position.y = ORIGIN_LAT
@@ -81,13 +97,18 @@ def pose_stamped_origin():
     return pose
 
 
-# Both origins describe the same local frame, so the node's report must be the
-# same for each. It must also be the same if ROS arguments come before the frames.
-@pytest.mark.launch_test
-@launch_testing.parametrize('origin, ros_arguments', [
+ORIGINS = [
     (gps_fix_origin(), []),
     (pose_stamped_origin(), ['--ros-args', '--remap', 'unused:=also_unused', '--']),
-])
+]
+if GNSSFix is not None:
+    ORIGINS.append((gnss_fix_origin(), []))
+
+
+# All of the origins describe the same local frame, so the node's report must be the
+# same for each. It must also be the same if ROS arguments come before the frames.
+@pytest.mark.launch_test
+@launch_testing.parametrize('origin, ros_arguments', ORIGINS)
 def generate_test_description(origin, ros_arguments):
     echo = Node(
         package='swri_transform_util',
